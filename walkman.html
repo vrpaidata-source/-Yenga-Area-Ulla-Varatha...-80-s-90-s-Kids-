@@ -182,7 +182,7 @@ window.addEventListener('message',function(e){if(String(e.origin).indexOf('youtu
 window.Walkman={open:function(){open(true)},close:function(){open(false)}};
 })();
 
-if(window.parent!==window){document.documentElement.classList.add('emb');open(true);document.getElementById('x').onclick=function(){parent.postMessage('wm-close','*')};document.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopImmediatePropagation();parent.postMessage('wm-close','*')}},true);}
+if(window.parent!==window){document.documentElement.classList.add('emb');Walkman.open();document.getElementById('x').onclick=function(){parent.postMessage('wm-close','*')};document.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopImmediatePropagation();parent.postMessage('wm-close','*')}},true);}
 </script>
 </body>
 </html>

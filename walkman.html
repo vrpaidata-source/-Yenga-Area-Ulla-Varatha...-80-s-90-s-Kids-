@@ -61,6 +61,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS","Segoe
 .spin .rl,.spin~.sp,.sp.spin{animation:rot 1.1s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html.emb,html.emb body{background:transparent}.emb .hint,.emb #tab,.emb #bk{display:none!important}.emb #dr{width:100%;transition:none}
 </style>
 </head>
 <body>
@@ -90,7 +91,7 @@ var CFG={url:'',key:'',table:'yau_songs'}; /* fill url + anon key to load songs 
 /* yt_id = official YouTube upload that allows embedding.  audio_url = ONLY files you own or CC0 / CC-BY (add artist, license, credit_url so credit shows). */
 var SONGS=[
  {title:'Demo Tune (built-in)',movie:'Test cassette',year:1990,demo:1},
- {title:'கொடியிலே..!!',movie:'கடலோரக் கவிதைகள்',year:1986,yt_id:'0svzPkfKLpI'},
+ {title:'Your Song 1',movie:'Movie name',year:1985,yt_id:''},
  {title:'CC example',movie:'',year:2020,audio_url:'',artist:'Artist name',license:'CC BY 4.0',license_url:'https://creativecommons.org/licenses/by/4.0/',credit_url:''}
 ];
 (function(){
@@ -180,6 +181,8 @@ window.addEventListener('message',function(e){if(String(e.origin).indexOf('youtu
  if(d&&d.event==='onError'){pause();say(d.info==100?'⚠ Indha video remove aagiduchu':d.info==153?'⚠ YouTube config error 153. GitHub link-la (https) thirandhu paarunga, adhuvum varalana keezha YouTube link use pannunga':'⚠ Indha video embed-ku allow illa. Keezha YouTube link use pannunga');var c=$('cr');if(c.hidden&&loaded>-1)credit(SONGS[loaded])}});
 window.Walkman={open:function(){open(true)},close:function(){open(false)}};
 })();
+
+if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('emb');open(true);document.getElementById('x').onclick=function(){parent.postMessage('wm-close',location.origin)};document.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopImmediatePropagation();parent.postMessage('wm-close',location.origin)}},true)}
 </script>
 </body>
 </html>

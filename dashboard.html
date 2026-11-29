@@ -366,7 +366,7 @@ async function check(){
 
 /* after posting / commenting / sending a message */
 document.addEventListener('click',e=>{
-  if(e.target.closest('#createPost,#cmtSend,#sendMessage'))setTimeout(check,1500)
+  if(e.target.closest('#createPost,#cmtSend,#sendMessage'))[1500,4500,9000].forEach(t=>setTimeout(check,t))
 },true);
 
 /* SUSPENDED error (banned in the middle of the session) */

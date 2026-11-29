@@ -653,5 +653,14 @@ start();
 (function(){var i=document.getElementById('up-pass'),b=document.getElementById('pwBar');if(!i||!b)return;
 i.addEventListener('input',function(){var v=i.value,n=0;if(v.length>=8)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;b.className='pw-bar'+(n?' s'+n:'');});})();
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("Yenga Area PWA Ready"))
+      .catch(err => console.error("SW Error:", err));
+  });
+}
+</script>
 </body>
 </html>

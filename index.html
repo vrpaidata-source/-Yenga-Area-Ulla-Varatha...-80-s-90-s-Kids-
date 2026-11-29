@@ -290,7 +290,7 @@ body:has(#f-up.on) .btn{height:56px;font-size:1.2rem;margin-top:18px}
 body:has(#f-up.on) .row{font-size:.95rem;margin-top:14px}
 body:has(#f-up.on) .msg{font-size:.92rem;min-height:1.3em}
 body:has(#f-up.on) .tick{font-size:.88rem}
-.ts-row{display:flex;gap:10px;align-items:center;margin-top:14px}.ts-row .ts{flex:0 0 auto;min-height:65px;display:flex;align-items:center;justify-content:center}.ts-row .btn{margin-top:0!important;flex:1;min-width:112px;height:56px!important}@media(max-width:340px){.ts-row{flex-wrap:wrap}.ts-row .btn{flex:1 1 100%}}</style>
+.ts.hide{display:none!important}.ts-hint{margin:10px 2px 0;font-size:.82rem;opacity:.85;text-align:center}#in-btn:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.6)}#in-btn:disabled::after{display:none}.ts-row .ts{width:120px;height:112px;flex:0 0 120px;overflow:visible}.ts-row .ts>div{transform:scale(.8);transform-origin:0 0}.ts-row{display:flex;gap:10px;align-items:center;margin-top:14px}.ts-row .ts{flex:0 0 auto;min-height:65px;display:flex;align-items:center;justify-content:center}.ts-row .btn{margin-top:0!important;flex:1;min-width:112px;height:56px!important}@media(max-width:340px){.ts-row{flex-wrap:wrap}.ts-row .btn{flex:1 1 100%}}</style>
 
 <!-- Supabase JS SDK: main CDN + 2 fallbacks (unpkg, then local supabase.js) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -382,7 +382,7 @@ addEventListener('resize',fit);addEventListener('orientationchange',fit)})();
 <p class="hint">The guards are waiting at the gate</p>
 <div class="f"><svg class="i"><use href="#usr"/></svg><input id="in-id" type="text" autocomplete="username" placeholder="Email Address" aria-label="Email address"></div>
 <div class="f"><svg class="i"><use href="#lock"/></svg><input id="in-pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button type="button" class="eye" aria-label="Show password"><svg class="i"><use href="#eye"/></svg></button></div>
-<div class="ts-row"><div id="ts-in" class="ts"></div><button class="btn" type="submit">Sign In</button></div>
+<p class="ts-hint" id="in-hint">Email &amp; password போட்டதும் ✔ box வரும்</p><div class="ts-row"><div id="ts-in" class="ts hide"></div><button class="btn" type="submit" id="in-btn" disabled>Sign In</button></div>
 <p class="msg" aria-live="polite"></p>
 <div class="row"><button type="button" class="link" data-go="forgot">Forgot Password?</button><br>New here? <button type="button" class="link" data-go="up">Sign Up</button></div>
 </form>
@@ -472,13 +472,16 @@ $('up-dob').addEventListener('input',function(){var d=this.value;if(d.length===1
 var TS_KEY='0x4AAAAAAGVs25dPw_NjOuxG',TS={in:{id:null,tok:'',res:null},up:{id:null,tok:'',res:null},fg:{id:null,tok:'',res:null}},TS_BOX={in:'#ts-in',up:'#ts-up',fg:'#ts-fg'};
 function tsDraw(k){if(!TS_KEY||!window.turnstile||TS[k].id!==null||!document.querySelector(TS_BOX[k]))return;
  TS[k].id=turnstile.render(TS_BOX[k],{sitekey:TS_KEY,size:'compact',appearance:'always',retry:'auto','refresh-expired':'auto',
-  callback:function(t){TS[k].tok=t;if(TS[k].res){TS[k].res(t);TS[k].res=null}},
-  'expired-callback':function(){TS[k].tok=''},'error-callback':function(){TS[k].tok=''}})}
+  callback:function(t){TS[k].tok=t;if(TS[k].res){TS[k].res(t);TS[k].res=null}if(k==='in')inSync()},
+  'expired-callback':function(){TS[k].tok='';if(k==='in')inSync()},'error-callback':function(){TS[k].tok='';if(k==='in')inSync()}})}
+function inReady(){return em.test(v('in-id'))&&$('in-pass').value.length>0}
+function inSync(){var ok=inReady();$('ts-in').classList.toggle('hide',!ok);$('in-hint').style.display=ok?'none':'block';if(ok&&TS_KEY)tsDraw('in');$('in-btn').disabled=TS_KEY?!TS.in.tok:false}
+$('in-id').addEventListener('input',inSync);$('in-pass').addEventListener('input',inSync);
 function tsReset(k){k=k||'in';TS[k].tok='';if(window.turnstile&&TS[k].id!==null){try{turnstile.reset(TS[k].id)}catch(_){}}}
 function tsWait(k,form){var T=TS[k];if(T.tok)return Promise.resolve(T.tok);msg(form,'Human check நடக்குது… கொஞ்சம் பொறுங்க ⏳','ok');
  return new Promise(function(res){var done=false,fin=function(t){if(!done){done=true;T.res=null;res(t||'')}};T.res=fin;setTimeout(fin,20000)})}
-if(TS_KEY){window.onTsLoad=function(){tsDraw('in');if(F.up.classList.contains('on'))tsDraw('up');if(F.forgot.classList.contains('on'))tsDraw('fg')};
- document.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var g=b.dataset.go;setTimeout(function(){if(g==='in')tsDraw('in');if(g==='up')tsDraw('up');if(g==='forgot')tsDraw('fg')},60)});
+if(TS_KEY){window.onTsLoad=function(){inSync();if(F.up.classList.contains('on'))tsDraw('up');if(F.forgot.classList.contains('on'))tsDraw('fg')};
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var g=b.dataset.go;setTimeout(function(){if(g==='in')inSync();if(g==='up')tsDraw('up');if(g==='forgot')tsDraw('fg')},60)});
  var tsS=document.createElement('script');tsS.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad';tsS.async=true;tsS.defer=true;document.head.appendChild(tsS)}
 F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-dob');
  if(!v('up-name')||!em.test(v('up-email')))return fail(F.up,'Enter your name and a valid email.','Name or email is missing.');
@@ -504,7 +507,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
 function playWelcomeVideo(){return new Promise(function(resolve){
  var screen=document.getElementById('welcomeVideoScreen'),vid=document.getElementById('welcomeLoginVideo'),fallback=document.getElementById('welcomeVideoFallback');
  screen.classList.add('show');vid.currentTime=0;fallback.style.display='none';
- vid.onended=function(){location.replace(AUTH_REDIRECT);resolve()};
+ vid.onended=function(){try{sessionStorage.setItem('yau_welcome','1')}catch(_){}location.replace(AUTH_REDIRECT);resolve()};
  vid.onerror=function(){fallback.style.display='flex'};
  var p=vid.play();if(p&&p.catch)p.catch(function(){fallback.style.display='flex'});
  fallback.onclick=function(){vid.play().catch(function(){})};
@@ -535,8 +538,8 @@ F.in.addEventListener('submit',async function(e){
   else if(/fetch|network/i.test(m))t='Network problem. Check your connection.';
   else if(/fetch|network|offline/i.test(m))t='இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
   else t='Login செய்ய முடியவில்லை. விவரங்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
-  signing=false;btn.disabled=false;btn.innerHTML=old;
-  fail(F.in,t,'Access denied. '+t);
+  signing=false;btn.innerHTML=old;
+  fail(F.in,t,'Access denied. '+t);$('in-pass').value='';tsReset('in');inSync();try{$('in-pass').focus()}catch(_){}
  }
 });
 

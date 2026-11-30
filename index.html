@@ -455,7 +455,7 @@ function dobBad(d){return d<'1980-01-01'||d>'1999-12-31'}
 /* ===== SUPABASE CLIENT (lazy init, retries if SDK loaded late) ===== */
 var SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co',
     SUPABASE_ANON_KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8',
-    AUTH_REDIRECT='dashboard.html',
+    AUTH_REDIRECT='dashboard.html?fresh='+Date.now(),
     LIB_ERR='சேவையை இணைக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து refresh செய்யவும்.';
 var sb=null;
 function initSb(){
@@ -596,7 +596,7 @@ function R(){var s=sod(),sc=scene(s),t=Date.now(),W=wake>t&&(sc==='rot'||sc==='p
  if($('clk'))$('clk').textContent=hm(s)+' IST';
  if(sc!==cur){trans(sc);cur=sc}
  if(sc==='open')return;
- var nightVideo=$('nightGuardVideo'),videoOnly=!!nightVideo&&nightVideo.readyState>=2&&s>=76200;N.classList.toggle('video-only',videoOnly);
+ var nightVideo=$('nightGuardVideo'),videoOnly=!!nightVideo&&nightVideo.readyState>=2;N.classList.toggle('video-only',videoOnly);
  if(nightVideo){if(videoOnly){nightVideo.play().catch(function(){});}else{nightVideo.pause();}}
  N.classList.toggle('dawn',sc==='tea');
  var i=Math.floor(s/7),w=s%7<2.3,a={x:150,m:{}},k={x:490,d:-1,m:{}},tx=null,tw=null,T={x:900,m:{}},watch=s%45<4?'Hmm… '+hm(s)+'. Still a long night.':null;

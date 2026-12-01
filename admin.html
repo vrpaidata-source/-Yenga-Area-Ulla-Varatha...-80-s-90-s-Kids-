@@ -29,14 +29,14 @@ img.pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-t
 <section id="vEnroll" class="card hidden center"><h1>Set up 2-step verification</h1><p class="small">Authenticator app-ல் (Google Authenticator / Authy) இந்த QR scan பண்ணுங்க.</p><img id="qr" class="qr" alt="QR code"><p class="small">Scan ஆகலைன்னா key: <code id="sec"></code></p><input id="enCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="enGo" style="width:100%">Verify &amp; continue</button></section>
 <section id="vMfa" class="card hidden center"><h1>2-step verification</h1><p class="small">Authenticator app-ல் உள்ள 6-digit code போடுங்க.</p><input id="mfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="mfGo" style="width:100%">Verify</button></section>
 <section id="vApp" class="hidden">
-<div class="tabs" role="tablist"><button data-t="reports" class="on">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button></div>
+<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button></div>
 <div id="list"></div></section>
 </main>
 <script>
 (()=>{
 const sb=supabase.createClient('https://geinocdanrtpjbscfxhn.supabase.co','sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8');
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const V=['vLogin','vEnroll','vMfa','vApp'];let tab='reports',idle;
+const V=['vLogin','vEnroll','vMfa','vApp'];let tab='stats',idle;
 function view(v){V.forEach(x=>$(x).classList.toggle('hidden',x!==v));$('out').classList.toggle('hidden',v==='vLogin');if(v==='vApp')bump()}
 function say(t,ok){$('msg').textContent=t||'';$('msg').className=ok?'ok':''}
 function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signOut();say('Inactive — signed out.');view('vLogin')},15*60*1000)}
@@ -70,6 +70,10 @@ async function load(){const L=$('list');L.innerHTML='<div class="card small">Loa
   if(tab==='gender'){const r=await sb.rpc('admin_gender_corrections');if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>`<div class="card"><b>${esc(x.username||'Member')}</b><p class="small">${esc(x.current_gender)} → <b>${esc(x.requested_gender)}</b> · ${ago(x.created_at)}</p><div class="body">${esc(x.reason||'—')}</div><div class="row" data-g="${x.id}"><button data-k="gok">Approve</button><button data-k="gno" class="s">Reject</button></div></div>`).join('')||'<div class="card small center">Pending requests இல்லை</div>';return}
   if(tab==='users'){L.innerHTML='<div class="card"><input id="uq" placeholder="Username தேடு" aria-label="Search username"><div id="ur"></div></div>';let t;$('uq').oninput=()=>{clearTimeout(t);t=setTimeout(users,300)};users();return}
+  if(tab==='stats'){const r=await sb.rpc('admin_daily_stats',{p_days:14});if(r.error)return say(r.error.message);const D=r.data||[],t=D[0]||{},n=v=>Number(v||0);
+    const box=(l,v,c)=>`<div class="card center" style="margin:0"><div class="small">${l}</div><div style="font:800 1.8rem var(--disp);color:${c}">${n(v)}</div></div>`;
+    L.innerHTML=`<div class="card"><h2>இன்று (${esc(t.day||'')})</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${box('📝 Posts',t.posts,'var(--teal)')}${box('🆕 Sign up',t.signups,'var(--ink)')}${box('🔑 Sign in',t.logins,'var(--gold)')}${box('🗑️ Deleted',t.deletions,'var(--red)')}</div><p class="small">Sign in: ${n(t.login_users)} தனித்தனி users</p></div>
+    <div class="card" style="overflow-x:auto"><h2>கடைசி 14 நாள்</h2><table style="width:100%;border-collapse:collapse;font-size:.9rem"><tr class="small"><th align="left">Date</th><th>Posts</th><th>Signup</th><th>Signin</th><th>Delete</th></tr>${D.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.day)}</td><td align="center">${n(x.posts)}</td><td align="center">${n(x.signups)}</td><td align="center">${n(x.logins)}</td><td align="center">${n(x.deletions)}</td></tr>`).join('')}</table></div><button class="s" id="stRef" style="width:100%">🔄 Refresh</button>`;$('stRef').onclick=load;return}
   const r=await sb.rpc('admin_log');if(r.error)return say(r.error.message);
   L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill">${esc(x.action)}</span> <b>${esc(x.target_name||'')}</b><p class="small">by ${esc(x.admin_name||'admin')} · ${ago(x.created_at)}</p>${x.note?`<div class="body">${esc(x.note)}</div>`:''}</div>`).join('')||'<div class="card small center">Log காலி</div>'}
 async function signImgs(){const RX=/\/storage\/v1\/object\/public\/(post-photos|profile-photos)\/([^?#]+)/;

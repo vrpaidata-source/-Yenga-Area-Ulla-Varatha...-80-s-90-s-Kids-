@@ -158,9 +158,14 @@ h2{font-size:1.3em;margin:.1em 0}
 /* ===== NIGHT DUTY SYSTEM ===== */
 body.closed .hero,body.closed nav,body.closed .foot{visibility:hidden}
 #night{position:fixed;inset:0;z-index:50;display:none;overflow:hidden;background:rgba(2,5,18,.93);touch-action:manipulation}
-#night.on{display:block}#night.dawn{background:rgba(20,34,90,.62)}
+#night.on{display:block}#night.dawn{background:rgba(20,34,90,.62)}#night.night-idle #nightVideoLayer{background:#000}
 #night.out{opacity:0;transition:opacity 2s;pointer-events:none}
 #night.inst *{transition:none!important}#night.paused *{animation-play-state:paused!important}
+#nightVideoLayer{position:absolute;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#dcecff;text-align:center;touch-action:manipulation}
+#nightVideoLayer video{width:100%;height:100%;object-fit:cover;background:#000;display:none}
+#nightVideoLayer.playing video{display:block}#nightVideoLayer .night-prompt{padding:24px;font:700 1rem/1.6 system-ui;letter-spacing:.04em;opacity:.88}
+#nightVideoLayer .night-prompt small{display:block;color:#82baff;font-weight:500;margin-top:8px}
+#nightVideoLayer.playing .night-prompt{display:none}
 #sh{position:absolute;inset:0;z-index:1;transform:translateY(-101%);transition:transform 1.6s cubic-bezier(.55,0,.3,1.12);background:repeating-linear-gradient(#5b647d 0 14px,#262c3f 14px 18px);filter:brightness(.45);box-shadow:0 14px 30px #000}
 #night.shut #sh{transform:none}
 #sh:after{content:"";position:absolute;left:50%;bottom:10px;width:90px;height:14px;translate:-50% 0;border-radius:7px;background:#8892ab}
@@ -636,10 +641,18 @@ var A0=cl('big','nA'),K0=cl('kid','nK');
 function ex(sx){return '<g class="bm" style="--bx:'+(sx+8)+'px"><polygon points="0,-12 470,-130 470,120 0,12" fill="url(#nbm)" opacity=".85"/></g><rect class="tq" x="'+(sx-2)+'" y="-124" width="14" height="30" rx="4" fill="#222"/><text class="zz" x="30" y="-290">Z</text><text class="zz z2" x="54" y="-318">z</text><g class="gls" transform="translate(24,-212)"><path d="M-11-14h22l-3 30h-16z" fill="#e3e9f2"/><path d="M-9-6h18l-2 20h-14z" fill="#c9792b"/></g>'}
 var chair='<g fill="#3b3f55"><rect x="-52" y="-150" width="10" height="150"/><rect x="-46" y="-62" width="92" height="12"/><rect x="-40" y="-50" width="8" height="50"/><rect x="34" y="-50" width="8" height="50"/></g>';
 var tea='<g id="nT" class="g tea" data-s="1"><g class="wh"><circle cx="-62" cy="-36" r="34" fill="none" stroke="#9aa3b8" stroke-width="4"/><path d="M-62-70V-2M-96-36H-28" stroke="#9aa3b8" stroke-width="2"/></g><g class="wh"><circle cx="62" cy="-36" r="34" fill="none" stroke="#9aa3b8" stroke-width="4"/><path d="M62-70V-2M28-36H96" stroke="#9aa3b8" stroke-width="2"/></g><path d="M-62-36L-10-92H40L62-36M-10-92L10-36M-30-108H-8M-52-100L-62-36" stroke="#2c3248" stroke-width="5" fill="none"/><rect x="40" y="-152" width="46" height="60" rx="10" fill="#cfd6e2"/><rect x="44" y="-160" width="38" height="10" rx="4" fill="#9aa3b8"/><path class="stm" d="M40-120C10-118 0-90-4-62" stroke="#c9792b" stroke-width="4" fill="none"/><rect x="-14" y="-70" width="10" height="14" fill="#e8eef7"/><rect x="2" y="-70" width="10" height="14" fill="#e8eef7"/><path d="M-8-96L-26-46" stroke="#f4f1e6" stroke-width="16" stroke-linecap="round"/><rect x="-30" y="-176" width="34" height="62" rx="12" fill="#e9d9a8"/><path d="M-26-174Q-8-146 8-174" stroke="#c0392b" stroke-width="8" fill="none"/><path d="M-24-150L-54-110" stroke="#b9783f" stroke-width="9" stroke-linecap="round"/><circle class="bell" cx="-58" cy="-106" r="7" fill="#ffd21f"/><circle cx="-14" cy="-198" r="17" fill="#b9783f"/><path d="M-30-204Q-14-224 2-204Z" fill="#222"/><path d="M-26-192Q-14-185-2-192" stroke="#222" stroke-width="3" fill="none"/></g>';
-N.innerHTML='<div id="sh"><div class="sign">Closed for the night<small>Gate reopens at 5:30 AM IST</small></div></div><div class="nst"><div class="bub chat" id="nb" hidden><b class="tag"></b><span class="tx"></span></div><svg viewBox="0 0 640 520"><defs><linearGradient id="nbm" x1="0" x2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#fff3a8" stop-opacity="0"/></linearGradient></defs><g id="c1" transform="translate(150,495)">'+chair+'</g><g id="c2" transform="translate(490,495)">'+chair+'</g>'+tea+A0.outerHTML+K0.outerHTML+'</svg></div>';
+N.innerHTML='<div id="sh"><div class="sign">Closed for the night<small>Gate reopens at 5:30 AM IST</small></div></div><div class="nst"><div class="bub chat" id="nb" hidden><b class="tag"></b><span class="tx"></span></div><svg viewBox="0 0 640 520"><defs><linearGradient id="nbm" x1="0" x2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#fff3a8" stop-opacity="0"/></linearGradient></defs><g id="c1" transform="translate(150,495)">'+chair+'</g><g id="c2" transform="translate(490,495)">'+chair+'</g>'+tea+A0.outerHTML+K0.outerHTML+'</svg></div><div id="nightVideoLayer" aria-label="Touch to play the scheduled night scene"><video id="nightSceneVideo" playsinline muted preload="metadata"></video><div class="night-prompt">NIGHT DUTY · STANDBY<small>தொடர்புடைய காட்சியை இயக்க திரையைத் தொடவும்</small></div></div>';
 document.body.appendChild(N);
 var nA=$('nA'),nK=$('nK'),nT=$('nT'),nb=$('nb');
 nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(48));
+ var nightLayer=$('nightVideoLayer'),nightVid=$('nightSceneVideo'),nightClip='',nightPlaying=false;
+ var NIGHT_FILES={leave:'guard-startled.mp4',patrol:'guard-walking.mp4',sleep:'guard-sleeping.mp4',wake:'guard-startled.mp4',tea:'guard-tea.mp4',laugh:'guard-laughing.mp4',alert:'guard-alert.mp4'};
+ function scheduledNightClip(sec,sc){if(sc==='leave')return NIGHT_FILES.leave;if(sc==='patrol')return NIGHT_FILES.patrol;if(sc==='tea')return (sec-SC.tea)%3600>=1800?NIGHT_FILES.laugh:NIGHT_FILES.tea;if(sc==='rot'){var c=(((sec-SC.rot+86400)%86400)/60)%40;return (c>=14&&c<16)||(c>=30&&c<32)?NIGHT_FILES.wake:NIGHT_FILES.sleep}return NIGHT_FILES.alert}
+ function setNightClip(sec,sc){var f=scheduledNightClip(sec,sc);if(f!==nightClip){nightClip=f;nightVid.pause();nightVid.removeAttribute('src');nightVid.load();nightVid.src=f;nightVid.load();nightPlaying=false;nightLayer.classList.remove('playing');N.classList.add('night-idle')}}
+ function playNightClip(){if(!nightClip||document.hidden)return;try{nightVid.pause();nightVid.currentTime=0;nightLayer.classList.add('playing');N.classList.remove('night-idle');nightPlaying=true;var p=nightVid.play();if(p&&p.catch)p.catch(function(){nightPlaying=false;nightLayer.classList.remove('playing')})}catch(e){nightPlaying=false}}
+ nightVid.addEventListener('ended',function(){nightPlaying=false;nightVid.pause();nightLayer.classList.remove('playing');N.classList.add('night-idle')});
+ nightLayer.addEventListener('pointerdown',function(e){e.preventDefault();if(!nightPlaying)playNightClip()});
+ document.addEventListener('visibilitychange',function(){if(document.hidden){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}else{var ss=sod(),scn=scene(ss);setNightClip(ss,scn)}});
 
 function P(g,o){var s=+g.dataset.s;g.style.transitionDuration=((o.ms||2200)*(window.YAV?YAV.SLOW:1))+'ms';g.style.transform='translate('+o.x+'px,'+(495+(o.y||0))+'px) scale('+((o.d||1)*s)+','+s+')';var m=o.m||{};
  ['walking:walk','sleep:sleep','fl:fl','off:off','talking:talk','gl:gl','laugh:laugh'].forEach(function(p){p=p.split(':');g.classList.toggle(p[0],!!m[p[1]])});
@@ -653,9 +666,10 @@ function trans(sc){var o=cur;
  if(o==='open'){N.className='on';P(nA,{x:250,ms:0,m:{}});P(nK,{x:390,ms:0,d:-1,m:{}});N.offsetWidth;N.classList.add('shut');setTimeout(function(){lock(true)},1700)}}
 
 function R(){var s=sod(),sc=scene(s),t=Date.now(),W=wake>t&&(sc==='rot'||sc==='patrol');
+  if(sc!=='open')setNightClip(s,sc);
  if($('clk'))$('clk').textContent=hm(s)+' IST';
  if(sc!==cur){trans(sc);cur=sc}
- if(sc==='open')return;
+ if(sc==='open'){if(nightVid){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}return;}
  N.classList.toggle('dawn',sc==='tea');
  var i=Math.floor(s/7),w=s%7<2.3,a={x:150,m:{}},k={x:490,d:-1,m:{}},tx=null,tw=null,T={x:900,m:{}},watch=s%45<4?'Hmm… '+hm(s)+'. Still a long night.':null;
  function pat(xs){return{x:xs[i%4],d:i%2?-1:1,m:{walk:w,fl:1}}}
@@ -689,7 +703,7 @@ function R(){var s=sod(),sc=scene(s),t=Date.now(),W=wake>t&&(sc==='rot'||sc==='p
 
 function poke(ev){if(document.hidden||!body.classList.contains('closed')||(cur!=='rot'&&cur!=='patrol'))return;var p=ev.touches&&ev.touches[0]||ev,n=Date.now();
  if(ev.type==='pointermove'&&n-last<400)return;last=n;wx=p.clientX!=null?p.clientX/innerWidth:.5;wake=n+8000;R();setTimeout(R,8100)}
-['pointermove','pointerdown','touchstart','click'].forEach(function(n){document.addEventListener(n,poke,{passive:true})});
+/* Night scenes are now driven by the scheduled video layer; no pointer-move wake trigger. */
 
 document.addEventListener('yau:login-error',function(){if(cur!=='open'||!window.YAU)return;var b=$('big'),k=$('kid'),Y=window.YAU;
  Y.mv(b,Y.H.b+95,500);Y.mv(k,Y.H.k+70,500);k.classList.add('off','talking','startle');setTimeout(function(){k.classList.remove('startle')},1200)});

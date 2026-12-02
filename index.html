@@ -305,6 +305,18 @@ body:has(#f-up.on) .tick{font-size:.88rem}
 .sleep .zz{animation-duration:calc(2.6s*var(--slow))}
 .fl .bm{animation-duration:calc(3.2s*var(--slow))}
 .roll .wh{animation-duration:calc(.8s*var(--slow))}
+
+/* ===== DAY + NIGHT VIDEO LAYOUT UPDATE ===== */
+.stage{width:min(100%,420px)!important;height:auto!important;aspect-ratio:16/9!important;overflow:hidden!important;margin:0 auto!important;border-radius:16px!important}
+.stage .security-video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;clip-path:none!important;filter:none!important;background:#000!important}
+.night-duty{display:none;flex:none;position:relative;width:min(100%,420px);aspect-ratio:16/9;max-height:22vh;margin:0 auto .25rem;overflow:hidden;border:1px solid rgba(255,210,31,.55);border-radius:12px;background:#000;box-shadow:0 0 18px rgba(0,0,0,.45)}
+.night-duty.on{display:block}
+.night-duty video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.night-duty .night-touch{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#fff;font-weight:900;font-size:clamp(.8rem,3vw,1rem);letter-spacing:.04em;background:rgba(0,0,0,.55);border:0;cursor:pointer}
+.night-duty .night-touch[hidden]{display:none}
+.night-duty .night-time{position:absolute;top:5px;left:7px;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.72);color:#ffd21f;font-size:.68rem;font-weight:900;pointer-events:none}
+@media(min-width:900px){.night-duty{width:min(100%,560px);max-height:24vh}}
+
 </style>
 
 <!-- Supabase JS SDK: main CDN + 2 fallbacks (unpkg, then local supabase.js) -->
@@ -429,6 +441,11 @@ window.YAV=(function(){
 </section>
 </div>
 <p class="foot">© All Rights Reserved VRPAIData &nbsp;|&nbsp; <a href="privacy.html">Privacy</a> &nbsp;|&nbsp; <a href="terms.html">Terms</a></p>
+<section class="night-duty" id="nightDuty" aria-label="Night duty video player">
+ <video id="nightDutyVideo" playsinline muted preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate">Your browser does not support video.</video>
+ <div class="night-time" id="nightDutyTime">NIGHT DUTY · IST</div>
+ <button class="night-touch" id="nightDutyTouch" type="button">Touch to start Night Duty</button>
+</section>
 
 <script>
 (function(){
@@ -586,90 +603,22 @@ F.forgot.addEventListener('submit',async function(e){e.preventDefault();
 })();
 </script>
 <script>
+/* ===== NIGHT DUTY FOOTER VIDEO SCHEDULE · IST ===== */
 (function(){
-var nb=document.getElementById('netBanner');function net(){nb.classList.toggle('on',!navigator.onLine)}window.addEventListener('online',net);window.addEventListener('offline',net);net();
-var DEBUG=false;
-var $=function(i){return document.getElementById(i)},body=document.body,off=0,cur=null,wake=0,wx=.5,timer,last=0,
-SC={open:19800,close:75599,back:75605,rot:84600,tea:16200};
-function real(){var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(p){o[p.type]=+p.value});return o.hour*3600+o.minute*60+o.second}
-function sod(){return(real()+off+86400)%86400}
-function setClock(h){var a=h.split(':').map(Number);off=a[0]*3600+a[1]*60+(a[2]||0)-real()}
-function hm(s){var h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(h%12||12)+':'+('0'+m).slice(-2)+(h<12?' AM':' PM')}
-function scene(s){return s>=SC.open&&s<SC.close?'open':s>=SC.close&&s<SC.back?'leave':s>=SC.back&&s<SC.rot?'patrol':s>=SC.tea&&s<SC.open?'tea':'rot'}
-var q=/[?&]t=(\d\d):(\d\d)(?::(\d\d))?/.exec(location.search);if(DEBUG&&q)setClock(q[1]+':'+q[2]+':'+(q[3]||0));
-
-var N=document.createElement('div');N.id='night';N.setAttribute('role','img');N.setAttribute('aria-label','Website closed. Security guards on night duty. Reopens at 5:30 AM IST.');
-function cl(id,nid){var c=$(id).cloneNode(true);c.id=nid;c.removeAttribute('style');c.setAttribute('class','g char pose-cross');return c}
-var A0=cl('big','nA'),K0=cl('kid','nK');
-function ex(sx){return '<g class="bm" style="--bx:'+(sx+8)+'px"><polygon points="0,-12 470,-130 470,120 0,12" fill="url(#nbm)" opacity=".85"/></g><rect class="tq" x="'+(sx-2)+'" y="-124" width="14" height="30" rx="4" fill="#222"/><text class="zz" x="30" y="-290">Z</text><text class="zz z2" x="54" y="-318">z</text><g class="gls" transform="translate(24,-212)"><path d="M-11-14h22l-3 30h-16z" fill="#e3e9f2"/><path d="M-9-6h18l-2 20h-14z" fill="#c9792b"/></g>'}
-var chair='<g fill="#3b3f55"><rect x="-52" y="-150" width="10" height="150"/><rect x="-46" y="-62" width="92" height="12"/><rect x="-40" y="-50" width="8" height="50"/><rect x="34" y="-50" width="8" height="50"/></g>';
-var tea='<g id="nT" class="g tea" data-s="1"><g class="wh"><circle cx="-62" cy="-36" r="34" fill="none" stroke="#9aa3b8" stroke-width="4"/><path d="M-62-70V-2M-96-36H-28" stroke="#9aa3b8" stroke-width="2"/></g><g class="wh"><circle cx="62" cy="-36" r="34" fill="none" stroke="#9aa3b8" stroke-width="4"/><path d="M62-70V-2M28-36H96" stroke="#9aa3b8" stroke-width="2"/></g><path d="M-62-36L-10-92H40L62-36M-10-92L10-36M-30-108H-8M-52-100L-62-36" stroke="#2c3248" stroke-width="5" fill="none"/><rect x="40" y="-152" width="46" height="60" rx="10" fill="#cfd6e2"/><rect x="44" y="-160" width="38" height="10" rx="4" fill="#9aa3b8"/><path class="stm" d="M40-120C10-118 0-90-4-62" stroke="#c9792b" stroke-width="4" fill="none"/><rect x="-14" y="-70" width="10" height="14" fill="#e8eef7"/><rect x="2" y="-70" width="10" height="14" fill="#e8eef7"/><path d="M-8-96L-26-46" stroke="#f4f1e6" stroke-width="16" stroke-linecap="round"/><rect x="-30" y="-176" width="34" height="62" rx="12" fill="#e9d9a8"/><path d="M-26-174Q-8-146 8-174" stroke="#c0392b" stroke-width="8" fill="none"/><path d="M-24-150L-54-110" stroke="#b9783f" stroke-width="9" stroke-linecap="round"/><circle class="bell" cx="-58" cy="-106" r="7" fill="#ffd21f"/><circle cx="-14" cy="-198" r="17" fill="#b9783f"/><path d="M-30-204Q-14-224 2-204Z" fill="#222"/><path d="M-26-192Q-14-185-2-192" stroke="#222" stroke-width="3" fill="none"/></g>';
-N.innerHTML='<div id="sh"><div class="sign">Closed for the night<small>Gate reopens at 5:30 AM IST</small></div></div><div class="nst"><div class="bub chat" id="nb" hidden><b class="tag"></b><span class="tx"></span></div><svg viewBox="0 0 640 520"><defs><linearGradient id="nbm" x1="0" x2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#fff3a8" stop-opacity="0"/></linearGradient></defs><g id="c1" transform="translate(150,495)">'+chair+'</g><g id="c2" transform="translate(490,495)">'+chair+'</g>'+tea+A0.outerHTML+K0.outerHTML+'</svg><video id=\"nightGuardVideo\" autoplay muted playsinline preload=\"auto\"><source src=\"security-night.webm\" type=\"video/webm\"></video></div>';
-document.body.appendChild(N);
-var nA=$('nA'),nK=$('nK'),nT=$('nT'),nb=$('nb');if(window.YAV)YAV.reg($('nightGuardVideo'));
-nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(48));
-
-function P(g,o){var s=+g.dataset.s;g.style.transitionDuration=((o.ms||2200)*(window.YAV?YAV.SLOW:1))+'ms';g.style.transform='translate('+o.x+'px,'+(495+(o.y||0))+'px) scale('+((o.d||1)*s)+','+s+')';var m=o.m||{};
- ['walking:walk','sleep:sleep','fl:fl','off:off','talking:talk','gl:gl','laugh:laugh'].forEach(function(p){p=p.split(':');g.classList.toggle(p[0],!!m[p[1]])});
- g.classList.remove('pose-cross','pose-walk','pose-talk','pose-cuff');g.classList.add(m.talk||m.gl?'pose-talk':(m.walk||m.fl)?'pose-walk':'pose-cross')}
-function say(t,who){if(!t){nb.hidden=true;return}nb.hidden=false;nb.querySelector('.tag').textContent=who||'GUARD ALPHA';nb.querySelector('.tx').textContent=t}
-function lock(c){body.classList.toggle('closed',c);[].forEach.call(document.querySelectorAll('nav,.hero,.foot'),function(e){e.inert=c})}
-
-function trans(sc){var o=cur;
- if(o===null){if(sc!=='open'){N.className='on shut inst';lock(true);setTimeout(function(){N.classList.remove('inst')},80)}return}
- if(sc==='open'){N.classList.add('out');N.classList.remove('shut');lock(false);setTimeout(function(){N.className=''},2300);if(window.YAU)YAU.welcome();return}
- if(o==='open'){N.className='on';P(nA,{x:250,ms:0,m:{}});P(nK,{x:390,ms:0,d:-1,m:{}});N.offsetWidth;N.classList.add('shut');setTimeout(function(){lock(true)},1700)}}
-
-function R(){var s=sod(),sc=scene(s),t=Date.now(),W=wake>t&&(sc==='rot'||sc==='patrol');
- if($('clk'))$('clk').textContent=hm(s)+' IST';
- if(sc!==cur){trans(sc);cur=sc}
- if(sc==='open')return;
- var nightVideo=$('nightGuardVideo'),videoOnly=!!nightVideo&&nightVideo.readyState>=2;N.classList.toggle('video-only',videoOnly);
- if(nightVideo){if(videoOnly){if(!nightVideo.__started){nightVideo.__started=1;if(window.YAV)YAV.replay(nightVideo);}}else if(!nightVideo.__started){nightVideo.pause();}}
- N.classList.toggle('dawn',sc==='tea');
- var i=Math.floor(s/7),w=s%7<2.3,a={x:150,m:{}},k={x:490,d:-1,m:{}},tx=null,tw=null,T={x:900,m:{}},watch=s%45<4?'Hmm… '+hm(s)+'. Still a long night.':null;
- function pat(xs){return{x:xs[i%4],d:i%2?-1:1,m:{walk:w,fl:1}}}
- if(sc==='leave'){a={x:-170,ms:5000,m:{walk:1}};k={x:810,d:-1,ms:5000,m:{walk:1}}}
- else if(sc==='patrol'){a=pat([110,260,180,330]);k=pat([540,400,480,300]);k.d=-k.d}
- else if(sc==='rot'){var c=(((s-SC.rot+86400)%86400)/60)%40;
-  if(c<14){a={x:150,y:26,m:{sleep:1}};k=pat([380,300,420,340]);if(watch){tx=watch;tw='GUARD JUNIOR'}}
-  else if(c<16){a={x:250,m:{walk:1,fl:1}};k={x:490,d:-1,m:{}};tx='Okay okay, my turn to sit, da.';tw='GUARD JUNIOR'}
-  else if(c<30){a=pat([250,330,290,380]);k={x:490,y:26,d:-1,m:{sleep:1}};if(watch)tx=watch}
-  else if(c<32){a={x:150,m:{}};k={x:490,d:-1,m:{off:1}};tx='Hmm? I was not sleeping, na!';tw='GUARD JUNIOR'}
-  else if(c<38){a={x:150,y:26,m:{sleep:1}};k={x:490,y:26,d:-1,m:{sleep:1}}}
-  else{a={x:150,m:{off:1}};k={x:490,d:-1,m:{}};tx='Who is snoring? Not me!'}
-  if(c<14||(c>=16&&c<30)||c>=32)a.d=a.d||1}
- else if(sc==='tea'){var e=s-SC.tea,m,tl=[[6,8,'a','Ting ting! Tea anna is here!'],[12,14,'a','Anna, one tea please!'],[14,18,'k','Me too! Me too!'],[20,26,'a','Aahh… tea is perfect.'],[28,30,'k','Aiyo, hot hot hot!'],[30,38,'a','Ha ha ha! Remember old days?'],[38,41,'t','See you tomorrow, boys!']];
-  a={x:150,m:{}};k={x:260,m:{}};T={x:e<1?900:470,ms:5000,m:{}};
-  if(e>=1&&e<6)T.m={roll:1};if(e>=6&&e<9)T.m={ring:1};
-  if(e>=8&&e<11){a={x:350,m:{walk:1}};k={x:410,m:{walk:1}}}
-  else if(e>=11&&e<38){a={x:350,m:{}};k={x:410,m:{}}}
-  if(e>=14&&e<20)T.m={pour:1};
-  if(e>=20&&e<28)a.m={gl:1};if(e>=22&&e<28)k.m={gl:1};
-  if(e>=28&&e<30)k.m={off:1,talk:1};if(e>=30&&e<38){a.m={talk:1,laugh:1};k.m={talk:1,laugh:1}}
-  if(e>=38){T={x:900,d:-1,ms:9000,m:{roll:1}};a={x:350,m:{}};k={x:410,m:{}}}
-  if(e>=48){a={x:150,m:{}};k={x:260,m:{}}}
-  tl.forEach(function(r){if(e>=r[0]&&e<r[1]){tx=r[3];tw=r[2]==='k'?'GUARD JUNIOR':r[2]==='t'?'TEA SELLER':'GUARD ALPHA'}})}
- if(W){var d=wx>.5?1:-1,left=(wake-t)/1000;a.y=0;k.y=0;a.d=k.d=d;a.m={fl:1};k.m={talk:1};a.ms=k.ms=600;
-  if(left>4){tx='Anna! Someone is at the entrance. Go check!';tw='GUARD JUNIOR'}else{tx='Hmm… I will check. Stay alert!';tw='GUARD ALPHA'}}
- P(nA,a);P(nK,k);P(nT,T);
- nT.classList.toggle('roll',!!T.m.roll);nT.classList.toggle('ring',!!T.m.ring);nT.classList.toggle('pour',!!T.m.pour);
- $('c1').style.opacity=$('c2').style.opacity=sc==='rot'?1:0;
- say(tx,tw)}
-
-function poke(ev){if(document.hidden||!body.classList.contains('closed')||(cur!=='rot'&&cur!=='patrol'))return;var p=ev.touches&&ev.touches[0]||ev,n=Date.now();
- if(ev.type==='pointermove'&&n-last<400)return;last=n;wx=p.clientX!=null?p.clientX/innerWidth:.5;wake=n+8000;var nv=$('nightGuardVideo');if(window.YAV&&nv&&ev.type!=='pointermove'&&(nv.ended||nv.__done))YAV.replay(nv);R();setTimeout(R,8100)}
-['pointermove','pointerdown','touchstart','click'].forEach(function(n){document.addEventListener(n,poke,{passive:true})});
-
-document.addEventListener('yau:login-error',function(){if(cur!=='open'||!window.YAU)return;var b=$('big'),k=$('kid'),Y=window.YAU;
- Y.mv(b,Y.H.b+95,500);Y.mv(k,Y.H.k+70,500);k.classList.add('off','talking','startle');setTimeout(function(){k.classList.remove('startle')},1200)});
-
-function start(){clearInterval(timer);R();timer=setInterval(R,1000)}
-document.addEventListener('visibilitychange',function(){N.classList.toggle('paused',document.hidden);if(document.hidden)clearInterval(timer);else start()});
-
-if(DEBUG){var D=document.createElement('div');D.id='dbg';D.innerHTML='<b id="clk"></b><select aria-label="Preview time"><option value="">Live IST</option><option>12:00:00</option><option>20:59:56</option><option>21:10:00</option><option>23:40:00</option><option>23:47:00</option><option>00:03:00</option><option>04:30:05</option><option>05:29:50</option></select>';
- D.querySelector('select').onchange=function(){this.value?setClock(this.value):off=0;wake=0;R()};document.body.appendChild(D)}
-start();
+ var panel=document.getElementById('nightDuty'),video=document.getElementById('nightDutyVideo'),touch=document.getElementById('nightDutyTouch'),clock=document.getElementById('nightDutyTime');
+ if(!panel||!video||!touch)return;
+ var currentKey='',played=false,sleepFlip=0,hiddenByPage=false;
+ var clips={leave:'night-leave.webm',patrol:'guard-patrol.mp4',sleepA:'night-sleep-a.webm',sleepB:'night-sleep-b.webm',tea:'night-tea.webm'};
+ function secondsIST(){var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};parts.forEach(function(p){o[p.type]=Number(p.value)});return o.hour*3600+o.minute*60+o.second}
+ function schedule(sec){if(sec>=20*3600+59*60&&sec<21*3600)return{key:'leave',src:clips.leave,label:'Duty handover · Bag எடுத்துக்கொண்டு வெளியேறும் நேரம்'};if(sec>=21*3600||sec<5*3600+30*60){if(sec>=21*3600&&sec<23*3600+30*60)return{key:'patrol',src:clips.patrol,label:'Night Patrol · Torch Duty'};if(sec>=23*3600+30*60||sec<4*3600+30*60)return{key:'sleep',src:null,label:'Night Rest Rotation'};return{key:'tea',src:clips.tea,label:'Morning Tea · Duty முடிவதற்கு முன்'}}return null}
+ function chooseClip(item){if(!item)return;var src=item.src;if(item.key==='sleep'){src=(sleepFlip++%2===0)?clips.sleepA:clips.sleepB}return src}
+ function blackScreen(message){video.pause();try{video.currentTime=0}catch(e){}touch.hidden=false;touch.textContent=message||'Action முடிந்தது · மீண்டும் Touch செய்யவும்';played=false}
+ function applySchedule(){var sec=secondsIST(),item=schedule(sec);if(!item){panel.classList.remove('on');video.pause();currentKey='';return}panel.classList.add('on');clock.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date())+' IST · '+item.label;if(item.key!==currentKey){currentKey=item.key;video.pause();video.removeAttribute('src');video.load();blackScreen(item.key==='leave'?'8:59 PM · Touch to play Duty Handover':'Touch to play '+item.label)}if(document.hidden){blackScreen('திரும்ப வந்துவிட்டீர்கள் · Touch செய்து மீண்டும் Play செய்யவும்')}}
+ function playCurrent(){if(document.hidden||!currentKey)return;var item=schedule(secondsIST());if(!item)return;var src=chooseClip(item);if(!src)return;var full=new URL(src,document.baseURI).href;if(video.src!==full){video.src=src;video.load()}video.currentTime=0;video.muted=true;video.playsInline=true;video.play().then(function(){played=true;touch.hidden=true}).catch(function(){touch.hidden=false;touch.textContent='Play செய்ய Touch செய்யவும்'})}
+ touch.addEventListener('click',function(){playCurrent()});video.addEventListener('ended',function(){blackScreen('Action முடிந்தது · மீண்டும் Touch செய்யவும்')});video.addEventListener('error',function(){blackScreen('Video கிடைக்கவில்லை · video file upload செய்யப்பட்டுள்ளதா பார்க்கவும்')});
+ document.addEventListener('visibilitychange',function(){if(document.hidden){hiddenByPage=true;blackScreen('Website-க்கு திரும்பியுள்ளீர்கள் · Touch செய்து Play செய்யவும்')}else if(hiddenByPage){hiddenByPage=false;applySchedule();if(panel.classList.contains('on'))blackScreen('Touch செய்து Night Action-ஐ மீண்டும் Play செய்யவும்')}});
+ window.addEventListener('pageshow',function(){if(document.hidden)return;applySchedule()});
+ applySchedule();setInterval(applySchedule,1000);
 })();
 </script>
 <div id="welcomeVideoScreen" aria-label="Welcome animation">
@@ -682,13 +631,57 @@ start();
 i.addEventListener('input',function(){var v=i.value,n=0;if(v.length>=8)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;b.className='pw-bar'+(n?' s'+n:'');});})();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("Yenga Area PWA Ready"))
-      .catch(err => console.error("SW Error:", err));
+/* ===== SERVICE WORKER UPDATE FIX ===== */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+
+  var BUILD_ID = "2026-12-02-2";
+  var RELOAD_KEY = "yau_sw_reloaded_build";
+  var hadController = !!navigator.serviceWorker.controller;
+
+  // Clear the one-time reload guard after the new page has loaded.
+  try {
+    if (sessionStorage.getItem(RELOAD_KEY) === BUILD_ID) {
+      sessionStorage.removeItem(RELOAD_KEY);
+    }
+  } catch (_) {}
+
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    // Do not reload on the very first installation. Reload only when an
+    // already-controlled page receives a replacement worker.
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(RELOAD_KEY) === BUILD_ID) return;
+      sessionStorage.setItem(RELOAD_KEY, BUILD_ID);
+    } catch (_) {}
+    window.location.reload();
   });
-}
+
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js?v=" + BUILD_ID, {
+      updateViaCache: "none"
+    }).then(function (registration) {
+      console.log("Yenga Area PWA Ready", registration.scope);
+      // Ask the browser to check for a newer sw.js immediately.
+      return registration.update().catch(function (err) {
+        console.warn("Service worker update check skipped:", err);
+      });
+    }).catch(function (err) {
+      console.error("SW Error:", err);
+    });
+  });
+
+  // Re-check when the user returns to the app after it was in the background.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    navigator.serviceWorker.getRegistration().then(function (registration) {
+      if (registration) registration.update().catch(function () {});
+    }).catch(function () {});
+  });
+})();
 </script>
 </body>
 </html>

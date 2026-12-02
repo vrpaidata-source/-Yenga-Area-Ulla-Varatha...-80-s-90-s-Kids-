@@ -104,7 +104,21 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
 .flash{animation:fl 1.8s}@keyframes fl{from{box-shadow:0 0 0 5px var(--gold)}}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}.sw input{width:24px;height:24px;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--teal);flex:none}
 @media(min-width:1100px){.nav .cnt{right:14px;top:50%;transform:translateY(-50%)}}
-</style></head><body><div id="net">இணைய இணைப்பு இல்லை — connection check செய்யுங்கள்.</div>
+</style><style id="yau-media-protection">
+/* Yenga Area media protection: discourage save/drag/long-press actions */
+img, video, audio, picture, canvas,
+.media, .post-media, .story-media, .avatar img {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+}
+img, video, picture, canvas {
+  -webkit-user-drag: none !important;
+}
+</style>
+</head><body><div id="net">இணைய இணைப்பு இல்லை — connection check செய்யுங்கள்.</div>
 <header><div class="top"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#0B3B3C"/><g fill="#F5A524"><circle cx="17" cy="7" r="2.4"/><circle cx="7" cy="17" r="2.4"/><circle cx="27" cy="17" r="2.4"/><circle cx="17" cy="27" r="2.4"/></g><circle cx="17" cy="17" r="3.4" fill="#FFC857"/></svg><div>Yenga Area<small>இது நம்ம ஏரியா., நம்ம இடம்</small></div></div><div class="actions"><button id="openProfile" class="avatar" aria-label="My profile">Y</button><button class="logout" id="hdProfile">Profile</button></div></div></header>
 <div id="loading" class="card" style="max-width:420px;margin:14vh auto;text-align:center"><div class="spin"></div>Checking your gate pass…<p id="loadmsg" class="status">Please wait</p></div>
 <main id="app" class="shell hidden">
@@ -894,7 +908,64 @@ const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 })();
 </script>
 <!-- ===== Yenga Area FULL add-on (replaces yenga_addon.html + yenga_addon2.html) =====
-     Paste ONCE, just before </body>, after your last <script>.
+     Paste ONCE, just before 
+<script id="yau-media-protection-script">
+(() => {
+  'use strict';
+  const isProtectedMedia = (node) => {
+    if (!node || !node.closest) return false;
+    return !!node.closest('img, video, audio, picture, canvas, .media, .post-media, .story-media, .avatar img');
+  };
+
+  // Disable context menus and drag-to-save on media, including dynamically added feed items.
+  document.addEventListener('contextmenu', (event) => {
+    if (isProtectedMedia(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  document.addEventListener('dragstart', (event) => {
+    if (isProtectedMedia(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  // Prevent long-press selection/callout on touch devices without blocking normal scrolling.
+  document.addEventListener('selectstart', (event) => {
+    if (isProtectedMedia(event.target)) event.preventDefault();
+  }, true);
+
+  // Apply attributes to media inserted later by the dashboard's rendering scripts.
+  const harden = (root) => {
+    const nodes = [];
+    if (root && root.matches && root.matches('img, video, audio')) nodes.push(root);
+    if (root && root.querySelectorAll) nodes.push(...root.querySelectorAll('img, video, audio'));
+    for (const media of nodes) {
+      media.setAttribute('draggable', 'false');
+      media.setAttribute('oncontextmenu', 'return false');
+      if (media.tagName === 'VIDEO') {
+        media.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback nofullscreen');
+        media.setAttribute('disablePictureInPicture', '');
+        media.setAttribute('disableRemotePlayback', '');
+      }
+    }
+  };
+
+  harden(document);
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === 1) harden(node);
+      }
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
+</body>, after your last <script>.
      Needs yenga_reg_setup.sql run once in Supabase (for Reg No). -->
 <style>
 :root{--lcd:#FFC400;--disp:'Bricolage Grotesque','Latha','Mukta Malar','Noto Sans Tamil',system-ui,sans-serif}

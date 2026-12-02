@@ -66,12 +66,26 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
 .story-ring>span{width:100%;height:100%;border:3px solid #fff;border-radius:50%;background:var(--mint);display:grid;place-items:center;overflow:hidden;font-weight:700;font-size:1.2rem}
 .story-ring img{width:100%;height:100%;object-fit:cover}
 .story-chip b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.story-add .story-ring{background:var(--mint);border:2px dashed var(--teal);padding:2px}
-.story-add .story-ring>span{color:var(--teal);font-size:1.7rem}
+.story-add .story-ring{background:linear-gradient(135deg,#f5a524,#e34b74);padding:3px;position:relative}
+.story-add .story-ring>span{position:relative;color:var(--teal);font-size:1.7rem}
+.story-add .story-plus{position:absolute;right:-3px;bottom:-3px;width:23px;height:23px;border:2px solid #fff;border-radius:50%;background:var(--gold);color:var(--ink);font:bold 17px/19px sans-serif;z-index:2}
 .story-media{display:block;width:100%;max-height:65vh;object-fit:contain;background:#102526;border-radius:18px}
 .story-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
 .story-viewers{margin-top:12px;padding:12px;border-radius:14px;background:#f6faf9}
 .story-viewer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.story-reactions{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 8px;margin-top:8px;border-radius:18px;background:#f4f8f7}
+.story-reaction{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:#fff;font-size:1.65rem;display:grid;place-items:center;box-shadow:0 3px 10px rgba(11,59,60,.08)}
+.story-reaction:active{transform:scale(.88)}
+.story-reaction.active{border:2px solid var(--gold);background:#fff8e4}
+.story-heart{font-size:1.8rem}
+.story-caption-emoji{font-size:2rem;text-align:center;min-height:42px;padding:4px}
+.story-fall-layer{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
+.story-fall-emoji{position:absolute;top:-12vh;font-size:clamp(2.2rem,9vw,4.5rem);filter:drop-shadow(0 8px 8px rgba(0,0,0,.18));animation:storyFall 2.25s cubic-bezier(.2,.65,.35,1) forwards}
+@keyframes storyFall{0%{transform:translate3d(0,-12vh,0) rotate(-25deg) scale(.65);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate3d(var(--drift),112vh,0) rotate(380deg) scale(1.15);opacity:0}}
+.story-video::-webkit-media-controls-overflow-button{display:none!important}
+.story-video::-webkit-media-controls-download-button{display:none!important}
+.story-video::-webkit-media-controls-picture-in-picture-button{display:none!important}
+.story-video{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
 .nav,.tile{position:relative}.cnt{position:absolute;top:2px;right:calc(50% - 24px);min-width:20px;height:20px;padding:0 4px;border-radius:5px;background:var(--red);color:#fff;font:700 .68rem/20px 'Hind Madurai',sans-serif;text-align:center;font-style:normal;outline:2px dotted #fff;outline-offset:-2px}.tile .cnt{top:10px;right:10px}
 .lk{cursor:pointer}.lk:hover{text-decoration:underline}
@@ -135,6 +149,7 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
     <div id="storyViewerBody"></div>
   </div>
 </div>
+<div id="storyFallLayer" class="story-fall-layer" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="panel" id="pvPanel"><div class="box wide"><div class="head"><h2>Profile</h2><button class="close" data-close aria-label="Close">×</button></div><div id="pvBody"></div></div></div>
 <div class="panel" id="searchPanel"><div class="box wide"><div class="head"><h2>Search</h2><button class="close" data-close aria-label="Close">×</button></div><input id="gSearch" class="search" placeholder="நபர் பெயர் / area தேடு" autocomplete="off"><div class="chips" id="sChips"></div><div id="gRes"></div></div></div>
@@ -1504,6 +1519,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
  const close=()=>{['storyCreatePanel','storyViewerPanel'].forEach(id=>$(id)?.classList.remove('show'));document.body.style.overflow=''};
  const panel=id=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));$(id).classList.add('show');document.body.style.overflow='hidden'};
  const avatar=(p)=>p?.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc((p?.username||'Y').slice(0,1).toUpperCase());
+ const apiAvatar=()=>document.querySelector('#openProfile img')?.src||'';
  function setStatus(id,msg){const e=$(id);if(e)e.textContent=msg}
  function fileKind(f){return f?.type?.startsWith('video/')?'video':'image'}
  async function init(){
@@ -1534,8 +1550,10 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
  }
  function renderStrip(){
    const host=$('storiesStrip');if(!host)return;
-   const own=groups.findIndex(g=>g.uid===me.id);
-   let out='<button class="story-chip story-add" id="storyAdd"><span class="story-ring"><span>＋</span></span><b>Your story</b></button>';
+   const own=groups.find(g=>g.uid===me.id);
+   const myProfile=own?.profile||{username:'Your story',avatar_url:apiAvatar()};
+   let out='<button class="story-chip story-add" id="storyAdd"><span class="story-ring"><span>'+avatar(myProfile)+'</span><i class="story-plus">+</i></span><b>Your story</b></button>';
+   if(own)out+='<button class="story-chip" data-story-user="'+esc(me.id)+'"><span class="story-ring '+(own.items.some(x=>!x.seen)?'':'seen')+'"><span>'+avatar(myProfile)+'</span></span><b>My story</b></button>';
    out+=groups.filter(g=>g.uid!==me.id).map(g=>{
      const unseen=g.items.some(x=>!x.seen),p=g.profile;
      return '<button class="story-chip" data-story-user="'+esc(g.uid)+'"><span class="story-ring '+(unseen?'':'seen')+'"><span>'+avatar(p)+'</span></span><b>'+esc(p.username||'Member')+'</b></button>';
@@ -1578,12 +1596,25 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      const signed=await sb.storage.from('stories').createSignedUrl(story.media_path,900);
      if(signed.error)throw signed.error;
      const url=signed.data.signedUrl;
-     const media=story.media_type==='video'?'<video class="story-media" controls playsinline autoplay src="'+esc(url)+'"></video>':'<img class="story-media" src="'+esc(url)+'" alt="Story">';
      const owner=story.user_id===me.id;
+     const media=story.media_type==='video'
+       ?'<video class="story-media story-video" controls playsinline autoplay controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture disableRemotePlayback oncontextmenu="return false" src="'+esc(url)+'"></video>'
+       :'<img class="story-media" src="'+esc(url)+'" alt="Story">';
      const views=owner?await sb.from('story_views').select('viewer_id,viewed_at',{count:'exact'}).eq('story_id',story.id).order('viewed_at',{ascending:false}):{data:[],count:0};
      const names={};
      if(owner&&views.data?.length){const ids=[...new Set(views.data.map(x=>x.viewer_id))];const pr=await sb.from('profiles').select('id,username,avatar_url').in('id',ids);(pr.data||[]).forEach(x=>names[x.id]=x)}
-     body.innerHTML=media+(story.caption?'<p class="bodytext">'+esc(story.caption)+'</p>':'')+
+     let myReaction=null, reactionCounts={};
+     if(!owner){
+       const rr=await sb.from('story_reactions').select('viewer_id,emoji').eq('story_id',story.id);
+       if(!rr.error){(rr.data||[]).forEach(x=>{reactionCounts[x.emoji]=(reactionCounts[x.emoji]||0)+1;if(x.viewer_id===me.id)myReaction=x.emoji})}
+     }else{
+       const rr=await sb.from('story_reactions').select('emoji').eq('story_id',story.id);
+       if(!rr.error)(rr.data||[]).forEach(x=>reactionCounts[x.emoji]=(reactionCounts[x.emoji]||0)+1);
+     }
+     const reactionBar=owner
+       ?'<div class="story-caption-emoji">'+Object.entries(reactionCounts).map(([e,n])=>e+' '+n).join('　')+'</div>'
+       :'<div class="story-reactions" aria-label="Story reactions">'+['❤️','😊','😢','😡'].map(e=>'<button class="story-reaction '+(myReaction===e?'active':'')+'" data-story-emoji="'+e+'" aria-label="React '+e+'">'+e+'</button>').join('')+'</div><div class="story-caption-emoji" id="storyEmojiCaption">'+(myReaction||'')+'</div>';
+     body.innerHTML=media+reactionBar+
        '<div class="story-meta"><span class="small">'+new Date(story.created_at).toLocaleString()+'</span><span class="small">'+(owner?((views.count||0)+' views'):'')+'</span></div>'+
        (owner?'<div class="story-viewers"><b>👀 Seen by</b>'+(views.data||[]).map(x=>'<div class="feeditem">'+esc(names[x.viewer_id]?.username||'Member')+' <span class="small">'+new Date(x.viewed_at).toLocaleString()+'</span></div>').join('')+'</div>':'')+
        '<div class="story-viewer-actions">'+(currentIndex>0?'<button class="btn secondary" id="storyPrev">← Previous</button>':'')+(currentIndex<g.items.length-1?'<button class="btn secondary" id="storyNext">Next →</button>':'')+(owner?'<button class="btn danger" id="storyDelete">Delete Story</button>':'')+'</div>';
@@ -1594,7 +1625,28 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      $('storyPrev')?.addEventListener('click',()=>{currentIndex--;showCurrent()});
      $('storyNext')?.addEventListener('click',()=>{currentIndex++;showCurrent()});
      $('storyDelete')?.addEventListener('click',deleteCurrent);
+     body.querySelectorAll('[data-story-emoji]').forEach(btn=>btn.addEventListener('click',()=>react(story,btn.dataset.storyEmoji)));
    }catch(e){body.innerHTML='<div class="empty">Story திறக்க முடியவில்லை: '+esc(e.message||e)+'</div>'}
+ }
+ function fallEmoji(emoji){
+   const layer=$('storyFallLayer');if(!layer)return;
+   for(let i=0;i<18;i++){
+     const el=document.createElement('span');el.className='story-fall-emoji';el.textContent=emoji;
+     el.style.left=(Math.random()*92)+'%';el.style.setProperty('--drift',((Math.random()-.5)*180)+'px');
+     el.style.animationDelay=(Math.random()*.55)+'s';layer.appendChild(el);
+     setTimeout(()=>el.remove(),3100);
+   }
+ }
+ async function react(story,emoji){
+   if(!['❤️','😊','😢','😡'].includes(emoji))return;
+   const buttons=[...document.querySelectorAll('[data-story-emoji]')];buttons.forEach(b=>b.disabled=true);
+   try{
+     const r=await sb.from('story_reactions').upsert({story_id:story.id,viewer_id:me.id,emoji},{onConflict:'story_id,viewer_id'});
+     if(r.error)throw r.error;
+     buttons.forEach(b=>{b.classList.toggle('active',b.dataset.storyEmoji===emoji);b.disabled=false});
+     const cap=$('storyEmojiCaption');if(cap)cap.textContent=emoji;
+     fallEmoji(emoji);
+   }catch(e){buttons.forEach(b=>b.disabled=false);toast('Reaction save ஆகவில்லை: '+(e.message||e))}
  }
  async function deleteCurrent(){
    const g=groups[currentGroup],story=g?.items[currentIndex];if(!story||story.user_id!==me.id)return;

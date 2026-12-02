@@ -162,7 +162,7 @@ body.closed .hero,body.closed nav,body.closed .foot{visibility:hidden}
 #night.out{opacity:0;transition:opacity 2s;pointer-events:none}
 #night.inst *{transition:none!important}#night.paused *{animation-play-state:paused!important}
 #nightVideoLayer{position:absolute;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#dcecff;text-align:center;touch-action:manipulation}
-#nightVideoLayer video{width:100%;height:100%;object-fit:cover;background:#000;display:none}
+#nightVideoLayer video{width:100%;height:100%;object-fit:contain;background:#000;display:none}
 #nightVideoLayer.playing video{display:block}#nightVideoLayer .night-prompt{padding:24px;font:700 1rem/1.6 system-ui;letter-spacing:.04em;opacity:.88}
 #nightVideoLayer .night-prompt small{display:block;color:#82baff;font-weight:500;margin-top:8px}
 #nightVideoLayer.playing .night-prompt{display:none}
@@ -646,10 +646,34 @@ document.body.appendChild(N);
 var nA=$('nA'),nK=$('nK'),nT=$('nT'),nb=$('nb');
 nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(48));
  var nightLayer=$('nightVideoLayer'),nightVid=$('nightSceneVideo'),nightClip='',nightPlaying=false;
- var NIGHT_FILES={leave:'guard-startled.mp4',patrol:'guard-walking.mp4',sleep:'guard-sleeping.mp4',wake:'guard-startled.mp4',tea:'guard-tea.mp4',laugh:'guard-laughing.mp4',alert:'guard-alert.mp4'};
- function scheduledNightClip(sec,sc){if(sc==='leave')return NIGHT_FILES.leave;if(sc==='patrol')return NIGHT_FILES.patrol;if(sc==='tea')return (sec-SC.tea)%3600>=1800?NIGHT_FILES.laugh:NIGHT_FILES.tea;if(sc==='rot'){var c=(((sec-SC.rot+86400)%86400)/60)%40;return (c>=14&&c<16)||(c>=30&&c<32)?NIGHT_FILES.wake:NIGHT_FILES.sleep}return NIGHT_FILES.alert}
+ /* Actual video filenames confirmed in the uploaded GitHub root folder. */
+ var NIGHT_FILES={leave:'night-leave.webm',patrol:'guard-talking.mp4',sleepA:'night-sleep-a.webm',sleepB:'night-sleep-b.webm',wake:'guard-startled.mp4',tea:'night-tea.webm',alert:'guard-startled.mp4'};
+ function scheduledNightClip(sec,sc){
+  if(sc==='leave')return NIGHT_FILES.leave;
+  if(sc==='patrol')return NIGHT_FILES.patrol;
+  if(sc==='tea')return NIGHT_FILES.tea;
+  if(sc==='rot'){
+   var c=(((sec-SC.rot+86400)%86400)/60)%40;
+   if((c>=14&&c<16)||(c>=30&&c<32)||c>=38)return NIGHT_FILES.wake;
+   return (c<14||c>=32)?NIGHT_FILES.sleepA:NIGHT_FILES.sleepB;
+  }
+  return NIGHT_FILES.alert;
+ }
  function setNightClip(sec,sc){var f=scheduledNightClip(sec,sc);if(f!==nightClip){nightClip=f;nightVid.pause();nightVid.removeAttribute('src');nightVid.load();nightVid.src=f;nightVid.load();nightPlaying=false;nightLayer.classList.remove('playing');N.classList.add('night-idle')}}
- function playNightClip(){if(!nightClip||document.hidden)return;try{nightVid.pause();nightVid.currentTime=0;nightLayer.classList.add('playing');N.classList.remove('night-idle');nightPlaying=true;var p=nightVid.play();if(p&&p.catch)p.catch(function(){nightPlaying=false;nightLayer.classList.remove('playing')})}catch(e){nightPlaying=false}}
+ var dayClip='';
+ var DAY_FILES={morning:'security.webm',afternoon:'day-cuffs.webm',evening:'guard-patrol.mp4'};
+ function setDayClip(sec){
+  var f=sec<12*3600?DAY_FILES.morning:(sec<17*3600?DAY_FILES.afternoon:DAY_FILES.evening);
+  if(f===dayClip)return;
+  dayClip=f;var dv=$('dayGuardVideo');if(!dv)return;
+  dv.pause();dv.src=f;dv.load();var p=dv.play();if(p&&p.catch)p.catch(function(){});
+ }
+ function playNightClip(){
+  if(!nightClip||document.hidden)return;
+  try{nightVid.pause();nightVid.currentTime=0;nightLayer.classList.add('playing');N.classList.remove('night-idle');nightPlaying=true;
+   var p=nightVid.play();if(p&&p.catch)p.catch(function(){nightPlaying=false;nightLayer.classList.remove('playing');N.classList.add('night-idle')});
+  }catch(e){nightPlaying=false;nightLayer.classList.remove('playing');N.classList.add('night-idle')}
+ }
  nightVid.addEventListener('ended',function(){nightPlaying=false;nightVid.pause();nightLayer.classList.remove('playing');N.classList.add('night-idle')});
  nightLayer.addEventListener('pointerdown',function(e){e.preventDefault();if(!nightPlaying)playNightClip()});
  document.addEventListener('visibilitychange',function(){if(document.hidden){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}else{var ss=sod(),scn=scene(ss);setNightClip(ss,scn)}});
@@ -669,7 +693,7 @@ function R(){var s=sod(),sc=scene(s),t=Date.now(),W=wake>t&&(sc==='rot'||sc==='p
   if(sc!=='open')setNightClip(s,sc);
  if($('clk'))$('clk').textContent=hm(s)+' IST';
  if(sc!==cur){trans(sc);cur=sc}
- if(sc==='open'){if(nightVid){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}return;}
+ if(sc==='open'){setDayClip(s);if(nightVid){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}return;}
  N.classList.toggle('dawn',sc==='tea');
  var i=Math.floor(s/7),w=s%7<2.3,a={x:150,m:{}},k={x:490,d:-1,m:{}},tx=null,tw=null,T={x:900,m:{}},watch=s%45<4?'Hmm… '+hm(s)+'. Still a long night.':null;
  function pat(xs){return{x:xs[i%4],d:i%2?-1:1,m:{walk:w,fl:1}}}

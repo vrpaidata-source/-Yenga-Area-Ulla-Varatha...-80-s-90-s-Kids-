@@ -236,7 +236,7 @@ async function pe(){const bs=[...$('people').querySelectorAll('.follow:not([data
 async function share(a,id){const url=location.origin+location.pathname+'#post/'+id,text=(a.querySelector('.bodytext')?.textContent||'').slice(0,100);if(navigator.share){try{await navigator.share({title:'Yenga Area',text,url})}catch(_){}return}try{await navigator.clipboard.writeText(url);toast('🔗 Link copy ஆச்சு!')}catch(_){prompt('Link:',url)}}
 async function blockUser(id,name){if(!confirm((name||'இவரை')+' block பண்ணவா? இவர் posts உங்களுக்கு தெரியாது.'))return false;const r=await sb.from('blocks').insert({blocker_id:me.id,blocked_id:id});if(r.error){fail(r.error);return false}blocked.add(id);document.querySelectorAll('#feed .post').forEach(a=>{if(a.dataset.uid===id)a.remove()});toast('🚫 Block ஆச்சு');return true}
 async function openCmt(id,uid){cp={id,uid};showP('commentsPanel');$('cmtBody').value='';await loadCmt()}
-async function loadCmt(){const r=await sb.from('comments').select('*').eq('post_id',cp.id).order('created_at');if(r.error)return fail(r.error);const rows=(r.data||[]).filter(x=>!blocked.has(x.user_id)),m=await names(rows.map(x=>x.user_id));$('cmtList').innerHTML=rows.map(x=>'<div class="feeditem prow" data-uid="'+x.user_id+'"><div class="avatar sm">'+av(m[x.user_id]?.avatar_url,m[x.user_id]?.username)+'</div><div><b>'+esc(m[x.user_id]?.username||'Member')+'</b> <span class="small">'+ago(x.created_at)+'</span><div>'+esc(x.body)+'</div></div></div>').join('')||'<div class="empty">முதல் கருத்து நீங்களே!</div>'}
+async function loadCmt(){await YAUCM.load($('cmtList'),{postId:cp.id,ownerId:cp.uid})}
 async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.from('user_settings').select('is_private,hide_area').eq('user_id',id).maybeSingle(),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.is_private&&!fol,ha=!mine&&s.data?.hide_area;
 B.innerHTML='<div class="pvh"><div class="avatar big">'+av(P.avatar_url,P.username)+'</div><h3>'+esc(P.username)+'</h3>'+(ha?'':'<div class="small">📍 '+esc(P.area||'—')+'</div>')+'<p>'+esc(P.bio||'')+'</p><div class="row2">'+(mine?'<button class="btn secondary" id="pvEdit">✏️ Edit profile</button><button class="btn secondary" id="pvSet">⚙️ Privacy</button>':'<button class="btn" id="pvFol">'+(fol?'Following ✓':'Follow')+'</button><button class="btn secondary" id="pvMsg">✉️ Message</button><button class="btn danger" id="pvBlk" aria-label="Block">🚫</button>')+'</div><div class="stats"><button class="stat on" data-t="posts"><b>'+(n.count||0)+'</b>Posts</button><button class="stat" data-t="followers"><b>'+(a.count||0)+'</b>Followers</button><button class="stat" data-t="following"><b>'+(b.count||0)+'</b>Following</button></div></div><div id="pvList"></div>';
 const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(30);L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
@@ -1152,7 +1152,7 @@ async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" 
  S.querySelectorAll('.rlc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})})});
  if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
 async function openCm(id){cur=posts.find(x=>String(x.id)===String(id));$('rlCm').classList.add('open');$('rlCi').value='';await loadCm()}
-async function loadCm(){const r=await sb.from('comments').select('*').eq('post_id',cur.id).order('created_at'),rows=r.data||[];await regs(rows.map(x=>x.user_id));$('rlCl').innerHTML=rows.map(x=>'<div class="rlcr"><b>'+R(REG[x.user_id])+'</b>'+esc(x.body)+'</div>').join('')||'<div class="empty">முதல் கருத்து நீங்களே!</div>'}
+async function loadCm(){await YAUCM.load($('rlCl'),{postId:cur.id,ownerId:cur.user_id,reg:true,onProfile:()=>$('rlX').click()})}
 function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 
 /* ---------- empathy characters ---------- */
@@ -1479,8 +1479,9 @@ const detail=YAU.detail={id:null,
    const my=(l.data||[]).some(x=>x.user_id===api.me.id),a=N[P.user_id]||{};detail.P=P;detail.cnt={l:(l.data||[]).length,s:(s.data||[]).length,c:rows.length};
    B.innerHTML='<div class="pdh"><div class="avatar">'+api.av(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+api.ago(P.created_at)+'</div></div></div><div class="pdb">'+tokens.html(P.body||'')+'</div><div class="pdm">'+media+'</div>'
     +'<div class="pda"><button data-a="like" class="'+(my?'on':'')+'"><b>'+(my?'❤️':'🤍')+'</b> <span>'+detail.cnt.l+'</span></button><button data-a="shr">↗️ <span>'+detail.cnt.s+'</span></button></div>'
-    +'<div id="pdCm">'+(rows.map(x=>'<div class="pdc"><b>'+esc((N[x.user_id]||{}).username||'Member')+'</b><span class="small">'+api.ago(x.created_at)+'</span><div>'+esc(x.body)+'</div></div>').join('')||'<div class="empty">முதல் கருத்து நீங்களே!</div>')+'</div>'
-    +'<div class="composer" style="margin-top:10px"><input id="pdIn" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" data-a="send">Send</button></div>'}
+    +'<div id="pdCm"></div>'
+    +'<div class="composer" style="margin-top:10px"><input id="pdIn" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" data-a="send">Send</button></div>';
+   await YAUCM.load($('pdCm'),{postId:P.id,ownerId:P.user_id})}
   catch(e){B.innerHTML='<div class="empty">'+esc(api.hint(e))+'</div>'}},
  async click(e){const b=e.target.closest('[data-a]');if(!b||!detail.P)return;const P=detail.P,k=b.dataset.a;
   if(k==='like'){const on=b.classList.contains('on');b.disabled=true;const r=on?await api.sb.from('likes').delete().eq('post_id',P.id).eq('user_id',api.me.id):await api.sb.from('likes').insert({post_id:P.id,user_id:api.me.id});b.disabled=false;if(r.error)return api.toast(/LIMIT_LIKES/.test(r.error.message)?'❤️ இன்னைக்கு likes முடிஞ்சுது':r.error.message);
@@ -1761,4 +1762,107 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 })();
 </script>
 
+<style id="yau-cm-css">
+.cm{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere;text-align:left}
+.cm.re{margin-left:44px}.cm-m{flex:1;min-width:0}.cm .avatar{width:36px;height:36px}.cm button.avatar{cursor:pointer}
+.cm-n{font-weight:700}.cm-t{font-size:.75rem;opacity:.65;margin-left:6px}.cm-b{white-space:pre-wrap;margin:2px 0}
+.cm-a{display:flex;flex-wrap:wrap;gap:2px}.cm-a button{border:0;background:none;color:inherit;font:inherit;font-size:.8rem;font-weight:700;opacity:.75;padding:6px 8px;min-height:32px;cursor:pointer}
+.cm-a button.on{color:var(--red,#C8312B);opacity:1}
+.cm-f{display:flex;gap:6px;margin-top:6px}.cm-f input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px}
+.cm-f button{border:0;border-radius:12px;padding:0 12px;font-weight:700;cursor:pointer;background:var(--mint,#E3EFED);color:#0B3B3C}
+.cm-h{font-size:.82rem;opacity:.7}
+</style>
+<script id="yau-comments">
+/* comments: like · reply · edit · delete · hide  (feed panel, post page, reels) */
+(()=>{
+'use strict';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=d=>{const s=(Date.now()-new Date(d))/1000;return s<60?'இப்போது':s<3600?Math.floor(s/60)+' நிமிடம் முன்':s<86400?Math.floor(s/3600)+' மணி முன்':Math.floor(s/86400)+' நாள் முன்'};
+const say=m=>{const t=document.getElementById('toast');if(window.YAU&&YAU.api&&t)YAU.api.toast(m);else alert(m)};
+const err=e=>alert(/column|relation|schema cache|does not exist|permission|policy/i.test(e.message||'')?'⚠️ setup_comments.sql-ஐ Supabase SQL Editor-ல் run பண்ணுங்க.\n\n'+e.message:e.message);
+const sb=()=>window.__sb;
+const S=new WeakMap();
+
+async function load(el,o){
+ let st=S.get(el);
+ if(!st){st={};S.set(el,st);el.addEventListener('click',e=>click(el,e));el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.cm-f'))e.target.closest('.cm-f').querySelector('[data-c=ok]').click()})}
+ if(String(st.o?.postId)!==String(o.postId))el.innerHTML='<div class="empty">⏳</div>';
+ st.o=o;const seq=st.seq=(st.seq||0)+1;
+ const me=(await sb().auth.getSession()).data.session?.user.id;
+ const r=await sb().from('comments').select('*').eq('post_id',o.postId).order('created_at');
+ if(seq!==st.seq)return;
+ if(r.error){el.innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
+ const all=r.data||[],ids=all.map(x=>x.id),uids=[...new Set(all.map(x=>x.user_id))],none={data:[]};
+ const[p,l,h,b,g]=await Promise.all([
+  uids.length?sb().from('profiles').select('id,username,avatar_url').in('id',uids):none,
+  ids.length?sb().from('comment_likes').select('comment_id,user_id').in('comment_id',ids):none,
+  ids.length?sb().from('comment_hides').select('comment_id').eq('user_id',me).in('comment_id',ids):none,
+  sb().from('blocks').select('blocked_id').eq('blocker_id',me),
+  o.reg&&uids.length?sb().rpc('get_reg_nos',{p_ids:uids}):none]);
+ if(seq!==st.seq)return;
+ const P={},REG={},likes={},mine=new Set(),hid=new Set((h.data||[]).map(x=>String(x.comment_id))),blk=new Set((b.data||[]).map(x=>x.blocked_id));
+ (p.data||[]).forEach(x=>P[x.id]=x);(g.data||[]).forEach(x=>REG[x.user_id]=x.reg_no);
+ (l.data||[]).forEach(x=>{const k=String(x.comment_id);likes[k]=(likes[k]||0)+1;if(x.user_id===me)mine.add(k)});
+ const name=u=>o.reg?(REG[u]!=null?'YAU-'+String(REG[u]).padStart(5,'0'):'YAU-?????'):(P[u]?.username||'Member');
+ /* reels show register numbers, so no real photo there */
+ const face=u=>o.reg?'👤':P[u]?.avatar_url?'<img src="'+esc(P[u].avatar_url)+'" alt="">':esc((P[u]?.username||'M').slice(0,1).toUpperCase());
+ const rows=all.filter(x=>!blk.has(x.user_id)),by=new Map(all.map(x=>[String(x.id),x]));
+ const kids={};rows.forEach(x=>{const k=x.parent_id!=null?String(x.parent_id):'';(kids[k]=kids[k]||[]).push(x)});
+ const one=(x,re)=>{const k=String(x.id),head='<div class="cm'+(re?' re':'')+'" data-id="'+esc(k)+'">';
+  if(hid.has(k))return head+'<div class="cm-m cm-a"><span class="cm-h">🙈 Comment hide பண்ணியிருக்கீங்க</span><button data-c="unhide">Unhide</button></div></div>';
+  const own=x.user_id===me,n=likes[k]||0;
+  return head+'<button type="button" class="avatar sm lk" data-c="dp" data-uid="'+esc(x.user_id)+'" aria-label="Profile">'+face(x.user_id)+'</button>'
+   +'<div class="cm-m"><span class="cm-n">'+esc(name(x.user_id))+'</span><span class="cm-t">'+ago(x.created_at)+(x.edited_at?' · edited':'')+'</span>'
+   +'<div class="cm-b">'+esc(x.body)+'</div><div class="cm-a">'
+   +'<button data-c="like" class="'+(mine.has(k)?'on':'')+'">'+(mine.has(k)?'❤️':'🤍')+' Like'+(n?' '+n:'')+'</button>'
+   +'<button data-c="reply">↩️ Reply</button>'
+   +(own?'<button data-c="edit">✏️ Edit</button><button data-c="del">🗑️ Delete</button>':'')
+   +'<button data-c="hide">🙈 Hide</button></div></div></div>'
+   };
+ const under=id=>(kids[String(id)]||[]).flatMap(c=>[c,...under(c.id)]);
+ el.innerHTML=(kids['']||[]).map(x=>one(x)+(hid.has(String(x.id))?'':under(x.id).map(c=>one(c,true)).join(''))).join('')||'<div class="empty">முதல் கருத்து நீங்களே!</div>';
+ Object.assign(st,{me,by,all,mine,name});
+}
+
+function bump(postId,d){document.querySelectorAll('#feed .post[data-id="'+CSS.escape(String(postId))+'"] [data-a=cmt],#rlS [data-id="'+CSS.escape(String(postId))+'"] [data-a=cmt]').forEach(c=>{c.dataset.n=Math.max(0,+c.dataset.n+d);const s=c.querySelector('span');if(s)s.textContent=+c.dataset.n||''})}
+const notify=(to,me,text)=>{if(to&&to!==me)sb().from('notifications').insert({user_id:to,actor_id:me,kind:'comment',content:text.slice(0,120)}).then(()=>{})};
+
+function form(row,type,value,ph){
+ row.parentElement.querySelectorAll('.cm-f').forEach(f=>f.remove());
+ row.querySelector('.cm-m').insertAdjacentHTML('beforeend','<div class="cm-f" data-type="'+type+'"><input maxlength="500" placeholder="'+esc(ph||'')+'" aria-label="'+type+'"><button data-c="ok">'+(type==='edit'?'Save':'Send')+'</button><button data-c="no" aria-label="Cancel">✕</button></div>');
+ const i=row.querySelector('.cm-f input');i.value=value;i.focus();
+}
+
+async function click(el,e){
+ const b=e.target.closest('[data-c]');if(!b)return;
+ const st=S.get(el),o=st.o,k=b.dataset.c,row=b.closest('.cm'),id=row.dataset.id,x=st.by?.get(id);if(!x)return;
+ if(k==='dp'){if(o.onProfile)o.onProfile();return} /* the .lk handler opens the profile */
+ if(k==='reply')return form(row,'reply','',st.name(x.user_id)+'-க்கு reply…');
+ if(k==='edit')return form(row,'edit',x.body);
+ if(k==='no')return b.closest('.cm-f').remove();
+ if(b.disabled)return;b.disabled=true;
+ let r;
+ try{
+  if(k==='like'){const on=st.mine.has(id);r=on?await sb().from('comment_likes').delete().eq('comment_id',id).eq('user_id',st.me):await sb().from('comment_likes').insert({comment_id:id,user_id:st.me})}
+  else if(k==='hide')r=await sb().from('comment_hides').insert({comment_id:id,user_id:st.me});
+  else if(k==='unhide')r=await sb().from('comment_hides').delete().eq('comment_id',id).eq('user_id',st.me);
+  else if(k==='del'){
+   const tree=i=>st.all.filter(c=>String(c.parent_id)===i).reduce((n,c)=>n+tree(String(c.id)),1),n=tree(id);
+   if(!confirm(n>1?'இந்த comment-ஐயும் அதோட '+(n-1)+' reply-ஐயும் delete பண்ணவா?':'இந்த comment-ஐ delete பண்ணவா?'))return;
+   r=await sb().from('comments').delete().eq('id',id).eq('user_id',st.me).select();
+   if(!r.error&&!r.data?.length)throw Error('Delete ஆகல (permission). setup_comments.sql run பண்ணுங்க.');
+   if(!r.error)bump(o.postId,-n)}
+  else if(k==='ok'){
+   const f=b.closest('.cm-f'),t=f.querySelector('input').value.trim();if(!t)return;
+   if(f.dataset.type==='edit'){r=await sb().from('comments').update({body:t,edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',st.me).select();
+    if(!r.error&&!r.data?.length)throw Error('Edit ஆகல (permission). setup_comments.sql run பண்ணுங்க.')}
+   else{r=await sb().from('comments').insert({post_id:o.postId,user_id:st.me,body:t,parent_id:x.parent_id??x.id});
+    if(!r.error){bump(o.postId,1);notify(x.user_id,st.me,t);if(o.ownerId!==x.user_id)notify(o.ownerId,st.me,t)}}}
+  if(r?.error)return err(r.error);
+  await load(el,st.o);
+ }catch(ex){say(ex.message)}finally{b.disabled=false}
+}
+window.YAUCM={load};
+})();
+</script>
 </body></html>

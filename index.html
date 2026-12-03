@@ -343,6 +343,11 @@ body:not(:has(#f-up.on)) .btn{height:calc(var(--u)*2.8)!important}
  .bub{font-size:.75rem;line-height:1.25;padding:5px 9px 6px;border-radius:10px}
  .bub .tag{font-size:.6rem}
 }
+/* ===== Video fills the full 16:9 box; bubble sits ABOVE the video (not on it) ===== */
+.guards{position:relative!important;padding-top:2.8em!important}
+.stage{overflow:visible!important;aspect-ratio:16/9!important}
+.security-video{object-fit:cover!important;border-radius:14px!important;transform:none!important;clip-path:none!important}
+.stage .bub{top:auto!important;bottom:100%!important;margin:0 0 5px!important;left:50%!important;translate:-50% 0!important;width:max-content!important;max-width:100%!important}
 /* Night duty intentionally uses the existing animated SVG guards and scenes. */
 
 </style>

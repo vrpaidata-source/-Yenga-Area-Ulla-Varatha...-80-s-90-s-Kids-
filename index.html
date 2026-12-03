@@ -316,7 +316,29 @@ body:has(#f-up.on) .tick{font-size:.88rem}
  .stage{width:min(100%,520px);height:auto;aspect-ratio:16/9;overflow:hidden}
  .security-video{object-fit:contain;object-position:center center;transform:none;clip-path:none}
 }
+/* FIX: .guards was shrink-to-fit and its only content (video) is absolutely positioned,
+   so .stage's % width resolved to 0 -> day video + bubble were invisible. Give it a real width. */
+@media (max-width:899px){.guards{width:min(50vw,340px)}.stage{width:100%}}
+html.fitm .guards{width:min(230px,50vw)}
+html.fitm .stage{width:100%;height:auto;aspect-ratio:16/9}
 .bub{z-index:6}
+/* ===== ONE LAYOUT for mobile + desktop (bigger video, small bubble on top of it) ===== */
+:root{--u:clamp(8px,min(1.95dvh,3.8vw),17px)!important}
+nav{justify-content:center!important;gap:clamp(10px,3vw,34px)!important;padding:.5em .6em .2em!important}
+nav a{font-size:1.05em!important}
+.hero{max-width:760px!important;width:100%!important;margin:0 auto!important;padding:0 12px!important;gap:.7em!important;align-content:center!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"copy guards" "card card"!important}
+.copy{font-size:1em!important;text-align:left!important}
+.copy h1{font-size:1.75em!important}
+.swoosh{width:70%!important;margin:.2em 0 .7em!important}
+.feats{justify-content:flex-start!important;flex-wrap:nowrap!important;margin-top:.8em!important}
+.guards{width:min(56vw,400px)!important;max-width:none!important;justify-self:end!important}
+.stage{width:100%!important;height:auto!important;aspect-ratio:16/9!important;overflow:hidden!important}
+.security-video{object-fit:contain!important;object-position:center!important;transform:none!important;clip-path:none!important}
+.stage .bub{top:3%!important;left:50%!important;right:auto!important;margin:0!important;translate:-50% 0!important;width:min(84%,240px)!important;font-size:.6rem!important;line-height:1.2!important;padding:3px 7px 4px!important;border-radius:8px!important}
+.stage .bub .tag{font-size:.48rem!important}
+body:not(:has(#f-up.on)) .card{max-width:min(100%,460px)!important;justify-self:center!important;padding:.9em 1em 1em!important}
+body:not(:has(#f-up.on)) .f input{height:calc(var(--u)*2.5)!important}
+body:not(:has(#f-up.on)) .btn{height:calc(var(--u)*2.8)!important}
 @media (max-width:899px){
  .bub{font-size:.75rem;line-height:1.25;padding:5px 9px 6px;border-radius:10px}
  .bub .tag{font-size:.6rem}
@@ -333,7 +355,7 @@ body:has(#f-up.on) .tick{font-size:.88rem}
 (function(){var h=document.documentElement;
 function fit(){var b=document.body;if(!b)return;
  var vw=innerWidth,vh=innerHeight,q=/[?&]fit=(\d)/.exec(location.search),
- on=q?q[1]==='1':(matchMedia('(pointer:coarse)').matches&&vw>=700),tall=vh>vw*.9,DW=tall?412:1100,DH=640;
+ on=false,tall=vh>vw*.9,DW=tall?412:1100,DH=640;
  h.classList.toggle('fit',on&&!tall);h.classList.toggle('fitm',on&&tall);
  if(!on){b.style.cssText='';return}
  var s=tall?vw/DW:Math.min(vw/DW,vh/DH);
@@ -482,16 +504,21 @@ function reset(){[big,kid].forEach(function(c){c.classList.remove('off','wink','
 async function glance(e){big.classList.add('off');kid.classList.add('off');say(e,'chat','GUARD','Hey… yes, you. Born 1980–1999?').catch(function(){});await w(e,1300);kid.classList.add('wink');await w(e,800);kid.classList.remove('wink');await w(e,700);big.classList.remove('off');kid.classList.remove('off');hide()}
 async function patrol(e){walk(big,1);walk(kid,1);mv(big,140,2200);mv(kid,500,2200);await w(e,2300);mv(big,H.b,2200);mv(kid,H.k,2200);await w(e,2300);walk(big,0);walk(kid,0)}
 async function cycle(e){try{while(e===epoch){await w(e,4500);await glance(e);await w(e,3500);await patrol(e)}}catch(x){}}
-async function intro(){var e=++epoch;reset();if(window.YAV)YAV.replay(DV);try{mv(big,-130,0);mv(kid,770,0);big.getBoundingClientRect();if(RM){reset();return}
+async function intro(){var e=++epoch;reset();pv();try{mv(big,-130,0);mv(kid,770,0);big.getBoundingClientRect();if(RM){reset();return}
  walk(big,1);walk(kid,1);mv(big,H.b,3200);mv(kid,H.k,3200);await w(e,3300);walk(big,0);walk(kid,0);
  await say(e,'chat','GUARD','Halt! Only 80’s & 90’s kids beyond this gate.');await w(e,1800);hide();cycle(e)}catch(x){}}
-async function radio(text){var e=++epoch;reset();if(window.YAV)YAV.replay(DV);try{big.classList.add('talking');pose(big,'talk');await say(e,'radio','● LIVE · GUARD-AI RADIO','Control, Guard Alpha here. '+text+' Over.');await w(e,2200);reset();cycle(e)}catch(x){}}
-async function cuffs(yr){var e=++epoch;reset();if(window.YAV)YAV.replay(DV);try{stage.classList.add('alert');big.classList.add('off');kid.classList.add('off');pose(big,'cuff');await say(e,'cuff','● ALERT · ARREST MODE','STOP right there! Born in '+yr+'? Only 1980–1999 allowed. Cuffs on, da!');await w(e,3400);reset();cycle(e)}catch(x){}}
-async function welcome(){var e=++epoch;reset();if(window.YAV)YAV.replay(DV);try{big.classList.add('off');kid.classList.add('off','wink');await say(e,'chat','GUARD','Welcome in, machi! Gate’s open.');await w(e,2500);reset();cycle(e)}catch(x){}}
+async function radio(text){var e=++epoch;reset();pv('guard-startled.mp4');try{big.classList.add('talking');pose(big,'talk');await say(e,'radio','● LIVE · GUARD-AI RADIO','Control, Guard Alpha here. '+text+' Over.');await w(e,2200);reset();cycle(e)}catch(x){}}
+async function cuffs(yr){var e=++epoch;reset();pv('day-cuffs.webm');try{stage.classList.add('alert');big.classList.add('off');kid.classList.add('off');pose(big,'cuff');await say(e,'cuff','● ALERT · ARREST MODE','STOP right there! Born in '+yr+'? Only 1980–1999 allowed. Cuffs on, da!');await w(e,3400);reset();cycle(e)}catch(x){}}
+async function welcome(){var e=++epoch;reset();pv();try{big.classList.add('off');kid.classList.add('off','wink');await say(e,'chat','GUARD','Welcome in, machi! Gate’s open.');await w(e,2500);reset();cycle(e)}catch(x){}}
 window.YAU={welcome:welcome,intro:intro,radio:radio,mv:mv,H:H};
+/* Play a specific clip in the day video box (alerts get their own clip; no arg = current time-of-day clip) */
+function pv(f){f=f||(window.dayBase?dayBase():'security.webm');
+ try{if(!DV.__fb2){DV.__fb2=1;DV.addEventListener('error',function(){if(DV.getAttribute('src')!=='security.webm'){DV.src='security.webm';DV.load();var q=DV.play();if(q&&q.catch)q.catch(function(){})}},true)}
+  if((DV.getAttribute('src')===f)||(DV.currentSrc&&DV.currentSrc.indexOf(f)>-1)){if(window.YAV)YAV.replay(DV);return}
+  DV.pause();DV.src=f;DV.load();DV.muted=true;DV.playbackRate=.6;var p=DV.play();if(p&&p.catch)p.catch(function(){})}catch(x){}}
 /* DAY: touch anywhere (outside the form/nav) -> video replays + Halt bubble */
 var tBusy=0;
-function touchHalt(){var e=++epoch;reset();if(window.YAV)YAV.replay(DV);
+function touchHalt(){var e=++epoch;reset();pv();
  say(e,'chat','GUARD','Halt! Only 80’s & 90’s kids beyond this gate.').then(function(){return w(e,2600)}).then(function(){hide();cycle(e)}).catch(function(){})}
 document.addEventListener('pointerdown',function(ev){if(document.body.classList.contains('closed'))return;
  if(ev.target.closest&&ev.target.closest('.card,nav,a,button,input,label,#welcomeVideoScreen'))return;
@@ -638,7 +665,7 @@ F.forgot.addEventListener('submit',async function(e){e.preventDefault();
 <script>
 (function(){
 var nb=document.getElementById('netBanner');function net(){nb.classList.toggle('on',!navigator.onLine)}window.addEventListener('online',net);window.addEventListener('offline',net);net();
-var DEBUG=true; /* TEST MODE: set to false before going live */
+var DEBUG=false; /* live mode: debug clock + ?t= override disabled */
 var $=function(i){return document.getElementById(i)},body=document.body,off=0,cur=null,wake=0,wx=.5,timer,last=0,
 SC={open:19800,close:75594,back:75605,rot:84600,tea:16200};
 function real(){var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(p){o[p.type]=+p.value});return o.hour*3600+o.minute*60+o.second}
@@ -673,7 +700,7 @@ nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(4
   return NIGHT_FILES.alert;
  }
  function setNightClip(sec,sc){var f=scheduledNightClip(sec,sc);if(f!==nightClip){nightClip=f;nightVid.pause();nightVid.removeAttribute('src');nightVid.load();nightVid.src=f;nightVid.load();nightPlaying=false;nightLayer.classList.remove('playing');N.classList.add('night-idle');playNightClip()}}
- var dayClip='';
+ var dayClip='';window.dayBase=function(){return dayClip||'security.webm'};
  var DAY_FILES={morning:'security.webm',afternoon:'day-cuffs.webm',evening:'guard-patrol.mp4'};
  function setDayClip(sec){
   var f=sec<12*3600?DAY_FILES.morning:(sec<17*3600?DAY_FILES.afternoon:DAY_FILES.evening);

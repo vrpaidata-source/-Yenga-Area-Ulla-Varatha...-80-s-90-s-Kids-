@@ -369,6 +369,8 @@ fit();document.addEventListener('DOMContentLoaded',fit);
 addEventListener('resize',fit);addEventListener('orientationchange',fit)})();
 </script>
 <style id="yau-media-protection">
+a,button,.btn,.link,nav,.tabs,.eye{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none!important;-webkit-user-select:none;user-select:none}
+a[data-href]{cursor:pointer}.tick a[data-href],.foot a[data-href]{text-decoration:underline}nav a[data-href]{text-decoration:none}
 img,video,audio,canvas{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}
 </style>
 </head>
@@ -846,8 +848,18 @@ i.addEventListener('input',function(){var v=i.value,n=0;if(v.length>=8)n++;if(/[
   });
 })();
 </script>
+<script id="yau-nolink-script">
+/* Links open by JS (no href) -> no URL preview/"copy link" on long-press, no URL in the status bar on hover */
+(function(){
+ function conv(a){var h=a.getAttribute('href');if(!h)return;a.setAttribute('data-href',h);a.setAttribute('data-blank',a.target==='_blank'?'1':'');a.removeAttribute('href');a.removeAttribute('target');a.setAttribute('role','link');a.tabIndex=0}
+ function go(a){var h=a.getAttribute('data-href');if(!h)return;if(a.getAttribute('data-blank')==='1')window.open(h,'_blank','noopener');else location.href=h}
+ [].forEach.call(document.querySelectorAll('a[href]'),conv);
+ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-href]');if(a){e.preventDefault();go(a)}});
+ document.addEventListener('keydown',function(e){if(e.key==='Enter'){var a=e.target.closest&&e.target.closest('a[data-href]');if(a)go(a)}});
+})();
+</script>
 <script id="yau-media-protection-script">
-(function(){var S='img,video,audio,canvas';
+(function(){var S='img,video,audio,canvas,a,button';
 function m(e){return e.target&&e.target.closest&&e.target.closest(S)}
 ['contextmenu','dragstart','selectstart'].forEach(function(n){document.addEventListener(n,function(e){if(m(e)){e.preventDefault();e.stopPropagation()}},true)});
 function h(r){var l=[];if(r.matches&&r.matches(S))l.push(r);if(r.querySelectorAll)l.push.apply(l,r.querySelectorAll(S));l.forEach(function(x){x.setAttribute('draggable','false');if(x.tagName==='VIDEO'){x.setAttribute('controlsList','nodownload noremoteplayback');x.setAttribute('disablePictureInPicture','')}})}

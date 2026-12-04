@@ -136,7 +136,27 @@ img, video, picture, canvas {
   -webkit-user-drag: none !important;
 }
 </style>
-</head><body><div id="net">இணைய இணைப்பு இல்லை — connection check செய்யுங்கள்.</div>
+</head><body><div id="yauSplash" role="status" aria-label="Loading">
+<style>
+#yauSplash{position:fixed;inset:0;z-index:99990;overflow:hidden;background:#fff;color:#0B3B3C;font:700 1.15rem system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+#yauSplash .hd{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;border-bottom:1px solid #D9E4E2}
+#yauSplash .sp{width:18px;height:18px;margin-left:auto;border:3px solid #D9E4E2;border-top-color:#14787A;border-radius:50%;animation:yauSp .8s linear infinite}
+#yauSplash i{position:absolute;bottom:-90px;border-radius:50%;border:1.5px solid #14787a66;background:radial-gradient(circle at 32% 30%,#fff 8%,#bfe9f255 30%,#14787a22);animation:yauUp linear infinite}
+@keyframes yauSp{to{transform:rotate(1turn)}}
+@keyframes yauUp{0%{transform:translate(0,0) scale(.6);opacity:0}8%{opacity:1}50%{transform:translate(18px,-48vh) scale(1)}86%{transform:translate(-10px,-80vh) scale(1.05);opacity:1}92%{transform:translate(-10px,-84vh) scale(1.6);opacity:.25;border-style:dashed}100%{transform:translate(-10px,-85vh) scale(1.9);opacity:0}}
+</style>
+<div class="hd">Yenga Area<span class="sp"></span></div><div>Loading…</div>
+<script>(()=>{const s=document.getElementById('yauSplash');for(let n=0;n<22;n++){const b=document.createElement('i'),z=14+Math.random()*52,d=2.6+Math.random()*3;b.style.cssText='left:'+Math.random()*92+'%;width:'+z+'px;height:'+z+'px;animation-duration:'+d+'s;animation-delay:-'+Math.random()*d+'s';s.appendChild(b)}})();</script>
+</div>
+<script>
+/* hide the half-built page until the add-ons have applied */
+(()=>{const t0=Date.now();let shown=0;const t=setInterval(()=>{const s=document.getElementById('yauSplash'),a=document.getElementById('app'),m=document.getElementById('loadmsg'),now=Date.now();
+ if(a&&!a.classList.contains('hidden')&&!shown)shown=now;
+ const ready=shown&&now-t0>1500&&((now-shown>900&&document.querySelector('#feed .dots'))||now-shown>2500);
+ const problem=!shown&&m&&m.textContent.trim()!=='Please wait';
+ if(ready||problem||now-t0>10000){clearInterval(t);s&&s.remove()}},100)})();
+</script>
+<div id="net">இணைய இணைப்பு இல்லை — connection check செய்யுங்கள்.</div>
 <header><div class="top"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#0B3B3C"/><g fill="#F5A524"><circle cx="17" cy="7" r="2.4"/><circle cx="7" cy="17" r="2.4"/><circle cx="27" cy="17" r="2.4"/><circle cx="17" cy="27" r="2.4"/></g><circle cx="17" cy="17" r="3.4" fill="#FFC857"/></svg><div>Yenga Area<small>இது நம்ம ஏரியா., நம்ம இடம்</small></div></div><div class="actions"><button id="openProfile" class="avatar" aria-label="My profile">Y</button><button class="logout" id="hdProfile">Profile</button></div></div></header>
 <div id="loading" class="card" style="max-width:420px;margin:14vh auto;text-align:center"><div class="spin"></div>Checking your gate pass…<p id="loadmsg" class="status">Please wait</p></div>
 <main id="app" class="shell hidden">
@@ -1921,6 +1941,11 @@ addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot()});
 /* ===== download with YAU mark + date ===== */
 const VID=/\.(mp4|webm|mov|m4v)(\?|$)/i,AUD=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i;
 function mediaOf(host){const m=host&&[...host.querySelectorAll('img,video')].find(x=>!x.closest('.posthead,.pdh,.avatar,button'));return m&&m.src&&!AUD.test(m.src)?m:null}
+const counted=new Map();let cb;
+function counts(){clearTimeout(cb);cb=setTimeout(async()=>{const bs=[...document.querySelectorAll('[data-dl]')],idOf=b=>String(b.closest('.rlc,article.post')?.dataset.id||window.YAU?.detail?.id||'');
+ const need=[...new Set(bs.map(idOf))].filter(i=>i&&!counted.has(i));
+ if(need.length){const r=await sb.rpc('download_counts',{p_ids:need});if(r.error)return;need.forEach(i=>counted.set(i,0));(r.data||[]).forEach(x=>counted.set(String(x.post_id),Number(x.n)))}
+ bs.forEach(b=>{const n=counted.get(idOf(b))||0,s='⬇️'+(n?' '+n:'');if(b.textContent!==s)b.textContent=s})},300)}
 function addButtons(){
  document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&mediaOf(a.closest('.post')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
@@ -1930,9 +1955,9 @@ function mark(g,w,h,text){let s=Math.max(11,Math.round(Math.min(w,h)*.04));g.fon
  const bw=g.measureText(text).width+s,bh=s*1.7,x=w-bw-s*.4,y=h-bh-s*.4;
  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,y,bw,bh);g.fillStyle='#FFC400';g.textBaseline='middle';g.fillText(text,x+s*.5,y+bh/2)}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('⬇️ Download ஆச்சு')}
-async function image(blob,text,name){const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');
- g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0);mark(g,c.width,c.height,text);
- const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!out)throw Error('Image தயாரிக்க முடியல');save(out,name+'.jpg')}
+async function image(blob,text,name){const bm=await createImageBitmap(blob),c=document.createElement('canvas');const k=Math.min(1,1080/Math.max(bm.width,bm.height));c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);mark(g,c.width,c.height,text);
+ const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));if(!out)throw Error('Image தயாரிக்க முடியல');save(out,name+'.jpg')}
 function video(blob,text,name){return new Promise((done,fail)=>{
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return fail(Error('இந்த browser-ல் video download வேலை செய்யாது. Chrome-ல் try பண்ணுங்க.'));
  document.body.insertAdjacentHTML('beforeend','<div id="dlOv"><div><p id="dlSt">Video-ல் mark சேர்க்க, video ஓடும் நேரம் ஆகும். இந்த screen-ஐ மூடாதீங்க.</p><button class="btn" id="dlGo">▶ தொடங்கு</button> <button class="btn secondary" id="dlNo">Cancel</button></div></div>');
@@ -1943,21 +1968,19 @@ function video(blob,text,name){return new Promise((done,fail)=>{
  $('dlGo').onclick=async()=>{try{$('dlGo').remove();
   ac=new(window.AudioContext||window.webkitAudioContext)();const dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest);ac.resume();
   await v.play();
-  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext('2d');
+  const c=document.createElement('canvas');const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k/2)*2;c.height=Math.round(v.videoHeight*k/2)*2;const g=c.getContext('2d');
   const draw=()=>{g.drawImage(v,0,0,c.width,c.height);mark(g,c.width,c.height,text);if(isFinite(v.duration))$('dlSt').textContent='⏳ '+Math.min(100,Math.round(v.currentTime/v.duration*100))+'%';raf=requestAnimationFrame(draw)};draw();
   const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  rec=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:2500000});
+  rec=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:1200000,audioBitsPerSecond:96000});
   const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
   rec.onstop=()=>{if(!stop)save(new Blob(parts,{type}),name+(type.includes('mp4')?'.mp4':'.webm'));end()};
   v.onended=()=>rec.stop();rec.start(500)}catch(err){end(err)}}})}
 async function download(btn){const post=btn.closest('.rlc,article.post'),host=post||$('pdBody').querySelector('.pdm'),m=mediaOf(host);if(!m)return;
  const id=post?post.dataset.id:window.YAU.detail.id;btn.disabled=true;say('⏳ தயாராகுது…');
- try{const p=await sb.from('posts').select('user_id').eq('id',id).maybeSingle();if(!p.data)throw Error('Post கிடைக்கல');
-  const g=await sb.rpc('get_reg_nos',{p_ids:[p.data.user_id]}),n=(g.data||[]).find(x=>x.user_id===p.data.user_id)?.reg_no;
-  if(n==null)throw Error('YAU number கிடைக்கல. மறுபடி try பண்ணுங்க.');
-  const reg='YAU-'+String(n).padStart(5,'0'),d=new Date(),dd=String(d.getDate()).padStart(2,'0'),mm=String(d.getMonth()+1).padStart(2,'0'),date=dd+'-'+mm+'-'+d.getFullYear();
-  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
-  const text='Yenga Area · '+reg+' · '+date,name='yenga-area-'+reg+'-'+date;
+ try{  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
+  const c=await sb.rpc('download_register',{p_post:String(id)});if(c.error)throw Error('⚠️ setup_safety.sql-ஐ Supabase-ல் run பண்ணுங்க.\n'+c.error.message);
+  const d=new Date(),date=String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
+  const text='Yenga Area · '+c.data+' · '+date,name=c.data+'-'+date;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);
@@ -1970,7 +1993,7 @@ function init(){
  const tools=document.querySelector('.chat-tools');
  tools.insertAdjacentHTML('beforeend','<button type="button" id="chDelMe" class="btn secondary">🗑️ எனக்கு மட்டும் delete</button><button type="button" id="chDelAll" class="btn danger">🗑️ இருவருக்கும் delete</button>');
  $('chDelMe').onclick=()=>clearChat(false);$('chDelAll').onclick=()=>clearChat(true);
- new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{addButtons();paint();
+ new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{addButtons();counts();paint();
    const pv=$('pvBody'),h=pv.querySelector('.pvh');if(h&&!$('pvFlw')&&(location.hash.match(/^#profile\/([^/]+)/)||[])[1]===me.id){h.insertAdjacentHTML('afterend','<div id="pvFlw"></div>');inbox($('pvFlw'))}},150)}).observe(document.body,{childList:true,subtree:true});
  addButtons();state().then(boxes);
  const reload=()=>{if(chatOpen())window.__loadChat()};
@@ -1980,6 +2003,19 @@ function init(){
  setInterval(state,60000);
 }
 const w=setInterval(async()=>{if(!window.__sb||$('app').classList.contains('hidden'))return;clearInterval(w);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(me)init()},300);
+})();
+</script>
+<style>.rvw{margin:8px 0;padding:8px 12px;border-radius:12px;background:#fff1c9;color:#5b4300;font-weight:700;font-size:.85rem}.rvw.no{background:#fbe4e2;color:#9b1c17}</style>
+<script id="yau-review-status">
+(()=>{let sb,me,tm,busy;
+async function paint(){if(busy)return;busy=1;try{
+ const r=await sb.from('posts').select('id,review_status').eq('user_id',me.id).in('review_status',['pending','rejected']);if(r.error)return;
+ const m=new Map(r.data.map(x=>[String(x.id),x.review_status]));
+ document.querySelectorAll('#feed article.post,#pvList article.post').forEach(a=>{const s=m.get(a.dataset.id),old=a.querySelector(':scope > .rvw');
+  if(!s){old&&old.remove();return}if(old&&old.dataset.s===s)return;old&&old.remove();
+  const d=document.createElement('div');d.className='rvw'+(s==='rejected'?' no':'');d.dataset.s=s;d.textContent=s==='pending'?'⏳ Admin approval-க்கு காத்திருக்கு. இப்போ உங்களுக்கு மட்டும் தெரியும்.':'🚫 Admin approve பண்ணலை. இது உங்களுக்கு மட்டும் தெரியும்.';a.appendChild(d)})}finally{busy=0}}
+const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.__sb||!a||a.classList.contains('hidden'))return;clearInterval(w);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(!me)return;
+ const go=()=>{clearTimeout(tm);tm=setTimeout(paint,500)};['feed','pvBody'].forEach(i=>{const el=document.getElementById(i);el&&new MutationObserver(go).observe(el,{childList:true,subtree:true})});go();setInterval(paint,60000)},300);
 })();
 </script>
 </body></html>

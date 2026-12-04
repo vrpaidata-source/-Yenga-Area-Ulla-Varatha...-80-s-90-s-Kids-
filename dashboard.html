@@ -1952,18 +1952,81 @@ function addButtons(){
  document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&mediaOf(a.closest('.post')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
+/* ===== tiny QR encoder (no library) ===== */
+/* Minimal QR encoder: byte mode, ECC level M, versions 1-10 */
+function yauQR(text){
+ const EC=[0,10,16,26,18,24,16,18,22,22,26],NB=[0,1,1,1,2,2,4,4,4,5,5];
+ const data=[...new TextEncoder().encode(text)];
+ const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const a=Math.floor(v/7)+2;r-=(25*a-10)*a-55;if(v>=7)r-=36}return r};
+ let ver=1;for(;ver<=10;ver++){if(Math.floor(raw(ver)/8)-EC[ver]*NB[ver]>=data.length+(ver<10?2:3))break}
+ if(ver>10)throw Error('QR text too long');
+ const cap=Math.floor(raw(ver)/8)-EC[ver]*NB[ver],bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
+ put(4,4);put(data.length,ver<10?8:16);data.forEach(b=>put(b,8));
+ put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ for(let p=0xEC;bits.length<cap*8;p^=0xEC^0x11)put(p,8);
+ const cw=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bits[i+j];cw.push(b)}
+ /* Reed-Solomon */
+ const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
+ const ecl=EC[ver],gen=Array(ecl).fill(0);gen[ecl-1]=1;
+ for(let i=0,r=1;i<ecl;i++){for(let j=0;j<ecl;j++){gen[j]=mul(gen[j],r);if(j+1<ecl)gen[j]^=gen[j+1]}r=mul(r,2)}
+ const rs=d=>{const res=Array(ecl).fill(0);for(const b of d){const f=b^res.shift();res.push(0);gen.forEach((c,i)=>res[i]^=mul(c,f))}return res};
+ const nb=NB[ver],rc=Math.floor(raw(ver)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),blocks=[];
+ for(let i=0,k=0;i<nb;i++){const d=cw.slice(k,k+sl-ecl+(i<ns?0:1));k+=d.length;const e=rs(d);if(i<ns)d.push(0);blocks.push(d.concat(e))}
+ const all=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sl-ecl||j>=ns)all.push(b[i])});
+ /* matrix */
+ const N=ver*4+17,M=[],F=[];for(let i=0;i<N;i++){M.push(Array(N).fill(false));F.push(Array(N).fill(false))}
+ const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+ for(let i=0;i<N;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+ const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<N&&y>=0&&y<N)set(x,y,d!=2&&d!=4)}};
+ finder(3,3);finder(N-4,3);finder(3,N-4);
+ const ap=[];if(ver>1){const na=Math.floor(ver/7)+2,st=Math.ceil((ver*4+4)/(na*2-2))*2;ap.push(6);for(let p=N-7;ap.length<na;p-=st)ap.splice(1,0,p)}
+ ap.forEach((ax,i)=>ap.forEach((ay,j)=>{if((i==0&&j==0)||(i==0&&j==ap.length-1)||(i==ap.length-1&&j==0))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1)}));
+ const fmt=m=>{const d=m;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>((b>>>i)&1)!=0;
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(N-1-i,8,g(i));for(let i=8;i<15;i++)set(8,N-15+i,g(i));set(8,N-8,true)};
+ fmt(0);
+ if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(ver<<12)|r;for(let i=0;i<18;i++){const v=((b>>>i)&1)!=0,a=N-11+i%3,c=Math.floor(i/3);set(a,c,v);set(c,a,v)}}
+ /* codewords */
+ const nbits=all.length*8;for(let i=0,right=N-1;right>=1;right-=2){if(right==6)right=5;for(let v=0;v<N;v++)for(let j=0;j<2;j++){const x=right-j,y=((right+1)&2)==0?N-1-v:v;if(!F[y][x]&&i<nbits){M[y][x]=((all[i>>>3]>>>(7-(i&7)))&1)!=0;i++}}}
+ const mk=(m,x,y)=>[(x+y)%2==0,y%2==0,x%3==0,(x+y)%3==0,(Math.floor(x/3)+Math.floor(y/2))%2==0,x*y%2+x*y%3==0,(x*y%2+x*y%3)%2==0,((x+y)%2+x*y%3)%2==0][m];
+ const apply=m=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&mk(m,x,y))M[y][x]=!M[y][x]};
+ const pen=()=>{let r=0;for(let t=0;t<2;t++){const g=(a,b)=>t?M[b][a]:M[a][b];for(let a=0;a<N;a++){let run=1;for(let b=1;b<N;b++){if(g(a,b)==g(a,b-1)){run++;if(run==5)r+=3;else if(run>5)r++}else run=1}}}
+  for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++)if(M[y][x]==M[y][x+1]&&M[y][x]==M[y+1][x]&&M[y][x]==M[y+1][x+1])r+=3;
+  let dark=0;M.forEach(row=>row.forEach(c=>dark+=c));r+=(Math.ceil(Math.abs(dark*20-N*N*10)/(N*N))-1)*10;return r};
+ let best=0,bp=1e9;for(let m=0;m<8;m++){apply(m);fmt(m);const p=pen();if(p<bp){bp=p;best=m}apply(m)}
+ apply(best);fmt(best);return M}
+
+let curCode='';const sealCache={};
+/* round VRPAIData seal: ring text + scannable QR (opens Trace page for this download code) */
+function seal(d,code){
+ const key=d+'|'+code;if(sealCache[key])return sealCache[key];
+ const url=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'trace.html?c='+encodeURIComponent(code);
+ let M;try{M=yauQR(url)}catch(_){M=yauQR('VRPAIData '+code)}
+ const c=document.createElement('canvas');c.width=c.height=d;const g=c.getContext('2d'),r=d/2,t=d*.15,ri=r-t;
+ g.fillStyle='#0B3B3C';g.beginPath();g.arc(r,r,r,0,7);g.fill();
+ g.strokeStyle='#FFC857';g.lineWidth=Math.max(1.5,d*.012);g.beginPath();g.arc(r,r,r-g.lineWidth,0,7);g.stroke();
+ g.fillStyle='#fff';g.beginPath();g.arc(r,r,ri,0,7);g.fill();
+ g.strokeStyle='#FFC857';g.beginPath();g.arc(r,r,ri+g.lineWidth*.6,0,7);g.stroke();
+ const txt='VRPAIData \u00b7 VRPAIData \u00b7 ',n=txt.length,rt=r-t/2-g.lineWidth*.3;
+ g.fillStyle='#FFC857';g.font='800 '+Math.round(d*.092)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(let i=0;i<n;i++){g.save();g.translate(r,r);g.rotate(i*2*Math.PI/n);g.fillText(txt[i],0,-rt);g.restore()}
+ const N=M.length,side=ri*1.41*.97,ms=Math.max(2,Math.floor(side/(N+2))),q=ms*(N+2),x0=Math.round(r-q/2),y0=Math.round(r-q/2);
+ g.fillStyle='#fff';g.fillRect(x0,y0,q,q);g.fillStyle='#000';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(M[y][x])g.fillRect(x0+(x+1)*ms,y0+(y+1)*ms,ms,ms);
+ return sealCache[key]=c}
 function mark(g,w,h,text){
+ const d=Math.max(110,Math.round(Math.min(w,h)*.28)),pad=Math.round(d*.1);
  let s=Math.max(10,Math.round(Math.min(w,h)*.024));
  g.font='700 '+s+'px sans-serif';
- const tw=g.measureText(text).width+g.measureText('VRPAIData').width*.8+s*3;if(tw>w*.95){s=Math.max(8,s*w*.95/tw)}
- const pad=Math.round(s*.9),cy=h-pad-s/2,bh=Math.round(s*3),cv=g.canvas;
+ const tw=g.measureText(text).width+d+pad*3;if(tw>w*.98){s=Math.max(8,s*(w*.98-d-pad*3)/g.measureText(text).width)}
+ const cy=h-pad-s/2,bh=Math.round(s*3),cv=g.canvas;
  cv.__n=(cv.__n||0)+1;
- if(cv.__n%20===1){try{const d=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<d.length;i+=64){t+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
+ if(cv.__n%20===1){try{const dd=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dd.length;i+=64){t+=.299*dd[i]+.587*dd[i+1]+.114*dd[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140;
  g.save();g.textBaseline='middle';g.lineJoin='round';
- const put=(t,x,al,fill,a,sz)=>{g.font='700 '+sz+'px sans-serif';g.textAlign=al;g.lineWidth=Math.max(2,sz*.18);g.strokeStyle=light?'rgba(255,255,255,.6)':'rgba(0,0,0,.6)';g.globalAlpha=a*.7;g.strokeText(t,x,cy);g.globalAlpha=a;g.fillStyle=fill;g.fillText(t,x,cy)};
- put('VRPAIData',pad,'left',light?'#0B3B3C':'#FFD23F',.85,Math.round(s*.8));
- put(text,w-pad,'right',light?'#111111':'#FFFFFF',.8,s);
+ g.drawImage(seal(d,curCode||'VRPAIData'),pad,h-pad-d,d,d);
+ g.font='700 '+s+'px sans-serif';g.textAlign='right';g.lineWidth=Math.max(2,s*.18);g.strokeStyle=light?'rgba(255,255,255,.6)':'rgba(0,0,0,.6)';
+ g.globalAlpha=.56;g.strokeText(text,w-pad,cy);g.globalAlpha=.8;g.fillStyle=light?'#111111':'#FFFFFF';g.fillText(text,w-pad,cy);
  g.restore()}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('⬇️ Download ஆச்சு')}
 async function image(blob,text,name){const bm=await createImageBitmap(blob),c=document.createElement('canvas');const k=Math.min(1,1080/Math.max(bm.width,bm.height));c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');
@@ -1991,8 +2054,8 @@ async function download(btn){const post=btn.closest('.rlc,article.post'),host=po
  try{  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
   const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw Error('⚠️ yenga_media_tracking.sql-ஐ Supabase-ல் run பண்ணுங்க. '+c.error.message);
   const row=Array.isArray(c.data)?c.data[0]:c.data;if(!row||!row.dcode)throw Error('Download code கிடைக்கல');
-  const ud=String(row.upload_date||'').split('-'),date=ud.length===3?ud[2]+'-'+ud[1]+'-'+ud[0]:'';
-  const text=row.dcode+(date?' · '+date:''),name=row.dcode;counted.delete(String(id));counts();
+  const dn=new Date(),pz=n=>String(n).padStart(2,'0'),date=pz(dn.getDate())+'-'+pz(dn.getMonth()+1)+'-'+dn.getFullYear();
+  curCode=row.dcode;const text=row.dcode+' · '+date,name=row.dcode;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);

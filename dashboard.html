@@ -1886,11 +1886,17 @@ function paint(){if(!ready)return;document.querySelectorAll(BTN).forEach(b=>{con
  const s=fol.has(id)?'Following ✓':pend.has(id)?'⏳ Pending':'Follow';if(b.textContent.trim()!==s)b.textContent=s;if(b.classList.contains('sfb'))b.classList.toggle('on',s!=='Follow')})}
 async function state(){const[f,p]=await Promise.all([sb.from('follows').select('following_id').eq('follower_id',me.id),sb.from('follow_requests').select('target_id').eq('requester_id',me.id)]);
  if(p.error||f.error)return;ready=true;fol=new Set(f.data.map(x=>x.following_id));pend=new Set(p.data.map(x=>x.target_id));paint()}
-window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest(BTN);if(!b||!ready)return;e.stopImmediatePropagation();e.preventDefault();
- const id=target(b);if(!id||id===me.id||b.disabled)return;
- if(fol.has(id)&&!confirm('Unfollow பண்ணவா? மறுபடி follow பண்ண request அனுப்பணும்.'))return;
- b.disabled=true;const r=await sb.rpc('follow_toggle',{p_target:id});b.disabled=false;if(r.error)return needSql(r.error);
- fol.delete(id);pend.delete(id);if(r.data==='pending'){pend.add(id);say('⏳ Follow request அனுப்பியாச்சு')}paint()},true);
+/* follow buttons are always handled here; the old direct insert is blocked by the database */
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest(BTN);if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ if(b.disabled)return;b.disabled=true;
+ try{if(!sb)sb=window.__sb;if(!me)me=(await sb.auth.getSession()).data.session?.user;
+  const id=target(b);if(!me||!id||id===me.id)return;
+  if(!ready)await state();
+  if(fol.has(id)&&!confirm('Unfollow பண்ணவா? மறுபடி follow பண்ண request அனுப்பணும்.'))return;
+  const r=await sb.rpc('follow_toggle',{p_target:id});if(r.error)return needSql(r.error);
+  fol.delete(id);pend.delete(id);if(r.data==='pending'){pend.add(id);say('⏳ Follow request அனுப்பியாச்சு')}
+  if(!ready){b.textContent=r.data==='pending'?'⏳ Pending':'Follow'}paint()}
+ catch(err){needSql(err)}finally{b.disabled=false}},true);
 
 async function inbox(box){if(!box||!ready)return;
  const[r,bl]=await Promise.all([sb.from('follow_requests').select('requester_id,created_at').eq('target_id',me.id).order('created_at'),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)]);

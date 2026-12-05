@@ -420,7 +420,7 @@ window.YAV=(function(){
 <span class="swoosh"></span>
 <div class="badge"><b>80’s &amp; 90’s</b><b>Kids</b><i>Allowed Only...!!</i></div>
 <div class="feats">
-<div><svg class="i"><use href="#clap"/></svg>Comedy</div>
+<div id="dlApp" role="button" tabindex="0" style="cursor:pointer" aria-label="Download Yenga Area Android app"><span aria-hidden="true" style="font-size:1.4em;line-height:1">🤖</span><span>Download App</span></div>
 <div><svg class="i"><use href="#horn"/></svg>Awareness</div>
 <div><svg class="i"><use href="#ppl"/></svg>Community</div>
 </div>
@@ -543,6 +543,7 @@ var em=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function dobBad(d){return d<'1980-01-01'||d>'1999-12-31'}
 
 /* ===== SUPABASE CLIENT (lazy init, retries if SDK loaded late) ===== */
+var WEB_BASE='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/',APP_BASE=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||location.hostname==='localhost'||location.protocol==='file:')?WEB_BASE:new URL('./',location.href).href;
 var SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co',
     SUPABASE_ANON_KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8',
     AUTH_REDIRECT='dashboard.html?fresh='+Date.now(),
@@ -611,7 +612,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  if(!initSb())return fail(F.up,LIB_ERR,'Sign up library failed to load. Refresh the page.');
  var btn=F.up.querySelector('.btn'),old=btn.innerHTML;btn.disabled=true;btn.textContent='Creating account…';
  try{
-  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
+  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:APP_BASE+'index.html',captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
   msg(F.up,r.data.session?'Account created!':'Account created. Check your email to confirm it.','ok');
   if(r.data.session)welcome();
@@ -663,7 +664,7 @@ F.forgot.addEventListener('submit',async function(e){e.preventDefault();
  if(!em.test(v('fg-email')))return fail(F.forgot,'Enter a valid email address.','Email address invalid.');
  if(!initSb())return fail(F.forgot,LIB_ERR,'Sign in library failed to load. Refresh the page.');
  var tsToken=TS_KEY?await tsWait('fg',F.forgot):'';if(TS_KEY&&!tsToken)return fail(F.forgot,'Human check முடியலை. Box-ல் tick பண்ணி மறுபடி அழுத்துங்க.','Human check not finished.');
- try{var r=await sb.auth.resetPasswordForEmail(v('fg-email'),{redirectTo:new URL('reset-password.html',location.href).href,captchaToken:tsToken||undefined});tsReset('fg');if(r.error)throw r.error;
+ try{var r=await sb.auth.resetPasswordForEmail(v('fg-email'),{redirectTo:APP_BASE+'reset-password.html',captchaToken:tsToken||undefined});tsReset('fg');if(r.error)throw r.error;
  msg(F.forgot,'Password reset email sent. Check your inbox.','ok');
  }catch(err){msg(F.forgot,/fetch|network/i.test(String(err.message))?'இணைய இணைப்பைச் சரிபார்க்கவும்.':'Reset link அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.','err')}
 });
@@ -864,6 +865,13 @@ function m(e){return e.target&&e.target.closest&&e.target.closest(S)}
 ['contextmenu','dragstart','selectstart'].forEach(function(n){document.addEventListener(n,function(e){if(m(e)){e.preventDefault();e.stopPropagation()}},true)});
 function h(r){var l=[];if(r.matches&&r.matches(S))l.push(r);if(r.querySelectorAll)l.push.apply(l,r.querySelectorAll(S));l.forEach(function(x){x.setAttribute('draggable','false');if(x.tagName==='VIDEO'){x.setAttribute('controlsList','nodownload noremoteplayback');x.setAttribute('disablePictureInPicture','')}})}
 h(document);new MutationObserver(function(rs){rs.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1)h(n)})})}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<script>
+(function(){var b=document.getElementById('dlApp');if(!b)return;
+if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){b.style.display='none';return}
+function dl(){var a=document.createElement('a');a.href='YengaArea.apk';a.download='YengaArea.apk';document.body.appendChild(a);a.click();a.remove()}
+b.addEventListener('click',dl);b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();dl()}});
 })();
 </script>
 </body>

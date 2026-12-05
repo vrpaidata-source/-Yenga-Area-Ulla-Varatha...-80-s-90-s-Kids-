@@ -225,7 +225,8 @@ img, video, picture, canvas {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script><script>
 (()=>{const URL='https://geinocdanrtpjbscfxhn.supabase.co',KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8', $=id=>document.getElementById(id),sb=window.__sb=window.supabase?.createClient(URL,KEY);let user=null,profile=null,chatUser=null,timeout;const INACTIVE=10*60*1000,token=sessionStorage.getItem('yau_device_token');function goLogin(){location.replace('index.html')}function net(){ $('net').classList.toggle('on',!navigator.onLine)}addEventListener('online',net);addEventListener('offline',net);net();function reset(){clearTimeout(timeout);timeout=setTimeout(async()=>{await logout(true)},INACTIVE)}['pointerdown','keydown','touchstart','scroll'].forEach(e=>document.addEventListener(e,reset,{passive:true}));async function rpc(name,args){let r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data}function show(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));$(id).classList.add('show')}function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'))}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);document.querySelectorAll('.panel').forEach(p=>p.onclick=e=>{if(e.target===p)closePanels()});function avatarHTML(url,name){url=String(url||'').startsWith(URL+'/')?url:'';return url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':(name||'Y').slice(0,1).toUpperCase()}async function init(){try{if(!sb){$('loadmsg').textContent='Supabase library unavailable';return}let s=await sb.auth.getSession();if(!s.data.session)return goLogin();let v=await sb.auth.getUser();if(v.error||!v.data.user)return goLogin();user=v.data.user;if(!token)return goLogin();let locked=await rpc('verify_device_lock',{p_device_token:token});if(!locked)return goLogin();let n=user.user_metadata?.full_name||user.email||'Member';$('welcome').textContent='Welcome, '+n+'!';$('avatar')&&($('avatar').textContent=n[0]);$('composerAvatar').textContent=n[0];$('loading').classList.add('hidden');$('app').classList.remove('hidden');reset();setInterval(async()=>{try{if(token)await rpc('claim_device_lock',{p_device_token:token});window.__hb=0}catch(e){console.warn('Session heartbeat failed',e);window.__hb=(window.__hb||0)+1;if(window.__hb>=3)goLogin()}},45000);await loadProfile();await loadFeed();await loadPeople();await loadAlerts();await loadMessagePeople();sb.channel('dashboard-live').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).subscribe();sb.channel('follow-live').on('postgres_changes',{event:'*',schema:'public',table:'follows'},()=>loadPeople($('search').value)).subscribe();sb.auth.onAuthStateChange((ev,s)=>{if(!s)goLogin()})}catch(e){$('loadmsg').textContent='Dashboard setup failed: '+e.message;console.error(e)}}async function loadProfile(){let r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(r.error)throw r.error;profile=r.data||{};$('username').value=profile.username||user.email.split('@')[0];$('bio').value=profile.bio||'';$('area').value=profile.area||'';let url=profile.avatar_url;$('profilePhoto').innerHTML=avatarHTML(url,profile.username);$('openProfile').innerHTML=avatarHTML(url,profile.username);$('composerAvatar').innerHTML=avatarHTML(url,profile.username)}$('openProfile').onclick=$('tileProfile').onclick=()=>show('profilePanel');$('saveProfile').onclick=async()=>{let b=$('saveProfile');b.disabled=true;try{let avatar_url=profile.avatar_url||null,f=$('profileFile').files[0];if(f){f=await yauSqueeze(f,400,.78);if(f.size>5*1024*1024)throw Error('Profile photo 5MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let u=await sb.storage.from('profile-photos').upload(path,f,{upsert:true,cacheControl:'31536000',contentType:f.type});if(u.error)throw u.error;avatar_url=sb.storage.from('profile-photos').getPublicUrl(path).data.publicUrl}let row={id:user.id,username:$('username').value.trim(),bio:$('bio').value.trim(),area:$('area').value.trim(),avatar_url,updated_at:new Date().toISOString()};if(!row.username)throw Error('Username தேவை');let r=await sb.from('profiles').upsert(row,{onConflict:'id'});if(r.error)throw r.error;profile=row;$('profileMsg').textContent='Saved!';await loadProfile()}catch(e){$('profileMsg').textContent=e.message}finally{b.disabled=false}};
 async function yauHash(f){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);return hx}
-async function yauRegUpload(f){try{if(!f)return;let h=null;if(/^image/.test(f.type))h=await yauHash(f);const q=await sb.from('posts').select('id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;await sb.rpc('register_upload',{p_post:id,p_hash:h})}catch(e){console.warn('reg upload',e)}}
+function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
+async function yauRegUpload(f){try{if(!f)return;let h=null;if(/^image/.test(f.type))h=await yauHash(f);else if(/^video/.test(f.type))h=await yauVideoHash(f).catch(()=>null);const q=await sb.from('posts').select('id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;await sb.rpc('register_upload',{p_post:id,p_hash:h})}catch(e){console.warn('reg upload',e)}}
 async function uploadPostPhoto(f){if(!f)return null;f=await yauSqueeze(f,1080,.72);if(f.size>(/^video/.test(f.type)?6:8)*1024*1024)throw Error(/^video/.test(f.type)?'Video 6MB-க்கு கீழே இருக்க வேண்டும்':'Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}window.__moreFeed=()=>{window.__FN=(window.__FN||15)+15;return loadFeed()};async function loadFeed(){let r=await sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(window.__FN||15);if(r.error){$('feed').innerHTML='<div class="empty">Feed load failed. Setup SQL/storage first.</div>';return}let posts=r.data||[];if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}let ids=[...new Set(posts.map(p=>p.user_id))],fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id)),pr=await sb.from('profiles').select('id,username,avatar_url').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);$('feed').innerHTML=posts.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id;return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+(p.image_url&&String(p.image_url).startsWith(URL+'/')?'<img src="'+esc(p.image_url)+'" loading="lazy" decoding="async">':'')+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');$('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext').textContent,n=prompt('Edit post',text);if(n===null)return;let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.followpost').forEach(b=>b.onclick=()=>follow(b.dataset.user,b))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} $('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost');b.disabled=true;$('status').textContent='Posting…';try{let image_url=await uploadPostPhoto(f),r=await sb.from('posts').insert({user_id:user.id,body,image_url,...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{})});if(r.error)throw r.error;yauRegUpload(f);$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){$('status').textContent=e.message}finally{b.disabled=false}};
 async function loadPeople(q=''){let r=await sb.from('profiles').select('id,username,area,bio,avatar_url').neq('id',user.id).limit(60);if(r.error)return;let list=(r.data||[]).filter(x=>!q||[x.username,x.area,x.bio].join(' ').toLowerCase().includes(q.toLowerCase()));let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id);let followed=new Set((fr.data||[]).map(x=>x.following_id));$('people').innerHTML=list.map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b><div class="small">'+esc(x.area||'')+'</div><button class="btn follow" data-id="'+x.id+'">'+(followed.has(x.id)?'Following ✓':'Follow')+'</button></div>').join('')||'<div class="empty">No people found</div>';document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>follow(b.dataset.id,b))}async function follow(id,button=null){if(button)button.disabled=true;try{let check=await sb.from('follows').select('follower_id,following_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();if(check.error)throw check.error;if(check.data){let x=await sb.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(x.error)throw x.error;if(button)button.textContent='Follow'}else{let x=await sb.from('follows').insert({follower_id:user.id,following_id:id});if(x.error)throw x.error;if(button)button.textContent='Following ✓';await sb.from('notifications').insert({user_id:id,actor_id:user.id,kind:'follow',content:'started following you'})}await loadPeople($('search').value);await loadFeed()}catch(e){alert(e.message)}finally{if(button)button.disabled=false}}$('search').oninput=()=>loadPeople($('search').value);
 async function loadAlerts(){let r=await sb.from('notifications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);if(r.error){$('alerts').innerHTML='<div class="empty">Notification setup issue</div>';return}let rows=r.data||[];$('alerts').innerHTML=rows.map(x=>'<div class="feeditem"><span class="badge">'+esc(x.kind)+'</span> '+esc(x.content)+'<div class="small">'+new Date(x.created_at).toLocaleString()+'</div>'+(x.read?'':'<button class="btn secondary mark" data-id="'+x.id+'">Mark read</button>')+'</div>').join('')||'<div class="empty">No notifications yet</div>';document.querySelectorAll('.mark').forEach(b=>b.onclick=async()=>{await sb.from('notifications').update({read:true}).eq('id',b.dataset.id);loadAlerts()})}$('tileAlerts').onclick=async()=>{show('alertsPanel');await loadAlerts()};document.querySelector('[data-section="alerts"]').onclick=$('tileAlerts').onclick;
@@ -1952,81 +1953,18 @@ function addButtons(){
  document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&mediaOf(a.closest('.post')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
-/* ===== tiny QR encoder (no library) ===== */
-/* Minimal QR encoder: byte mode, ECC level M, versions 1-10 */
-function yauQR(text){
- const EC=[0,10,16,26,18,24,16,18,22,22,26],NB=[0,1,1,1,2,2,4,4,4,5,5];
- const data=[...new TextEncoder().encode(text)];
- const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const a=Math.floor(v/7)+2;r-=(25*a-10)*a-55;if(v>=7)r-=36}return r};
- let ver=1;for(;ver<=10;ver++){if(Math.floor(raw(ver)/8)-EC[ver]*NB[ver]>=data.length+(ver<10?2:3))break}
- if(ver>10)throw Error('QR text too long');
- const cap=Math.floor(raw(ver)/8)-EC[ver]*NB[ver],bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
- put(4,4);put(data.length,ver<10?8:16);data.forEach(b=>put(b,8));
- put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
- for(let p=0xEC;bits.length<cap*8;p^=0xEC^0x11)put(p,8);
- const cw=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bits[i+j];cw.push(b)}
- /* Reed-Solomon */
- const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
- const ecl=EC[ver],gen=Array(ecl).fill(0);gen[ecl-1]=1;
- for(let i=0,r=1;i<ecl;i++){for(let j=0;j<ecl;j++){gen[j]=mul(gen[j],r);if(j+1<ecl)gen[j]^=gen[j+1]}r=mul(r,2)}
- const rs=d=>{const res=Array(ecl).fill(0);for(const b of d){const f=b^res.shift();res.push(0);gen.forEach((c,i)=>res[i]^=mul(c,f))}return res};
- const nb=NB[ver],rc=Math.floor(raw(ver)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),blocks=[];
- for(let i=0,k=0;i<nb;i++){const d=cw.slice(k,k+sl-ecl+(i<ns?0:1));k+=d.length;const e=rs(d);if(i<ns)d.push(0);blocks.push(d.concat(e))}
- const all=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sl-ecl||j>=ns)all.push(b[i])});
- /* matrix */
- const N=ver*4+17,M=[],F=[];for(let i=0;i<N;i++){M.push(Array(N).fill(false));F.push(Array(N).fill(false))}
- const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
- for(let i=0;i<N;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
- const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<N&&y>=0&&y<N)set(x,y,d!=2&&d!=4)}};
- finder(3,3);finder(N-4,3);finder(3,N-4);
- const ap=[];if(ver>1){const na=Math.floor(ver/7)+2,st=Math.ceil((ver*4+4)/(na*2-2))*2;ap.push(6);for(let p=N-7;ap.length<na;p-=st)ap.splice(1,0,p)}
- ap.forEach((ax,i)=>ap.forEach((ay,j)=>{if((i==0&&j==0)||(i==0&&j==ap.length-1)||(i==ap.length-1&&j==0))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1)}));
- const fmt=m=>{const d=m;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>((b>>>i)&1)!=0;
-  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
-  for(let i=0;i<8;i++)set(N-1-i,8,g(i));for(let i=8;i<15;i++)set(8,N-15+i,g(i));set(8,N-8,true)};
- fmt(0);
- if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(ver<<12)|r;for(let i=0;i<18;i++){const v=((b>>>i)&1)!=0,a=N-11+i%3,c=Math.floor(i/3);set(a,c,v);set(c,a,v)}}
- /* codewords */
- const nbits=all.length*8;for(let i=0,right=N-1;right>=1;right-=2){if(right==6)right=5;for(let v=0;v<N;v++)for(let j=0;j<2;j++){const x=right-j,y=((right+1)&2)==0?N-1-v:v;if(!F[y][x]&&i<nbits){M[y][x]=((all[i>>>3]>>>(7-(i&7)))&1)!=0;i++}}}
- const mk=(m,x,y)=>[(x+y)%2==0,y%2==0,x%3==0,(x+y)%3==0,(Math.floor(x/3)+Math.floor(y/2))%2==0,x*y%2+x*y%3==0,(x*y%2+x*y%3)%2==0,((x+y)%2+x*y%3)%2==0][m];
- const apply=m=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&mk(m,x,y))M[y][x]=!M[y][x]};
- const pen=()=>{let r=0;for(let t=0;t<2;t++){const g=(a,b)=>t?M[b][a]:M[a][b];for(let a=0;a<N;a++){let run=1;for(let b=1;b<N;b++){if(g(a,b)==g(a,b-1)){run++;if(run==5)r+=3;else if(run>5)r++}else run=1}}}
-  for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++)if(M[y][x]==M[y][x+1]&&M[y][x]==M[y+1][x]&&M[y][x]==M[y+1][x+1])r+=3;
-  let dark=0;M.forEach(row=>row.forEach(c=>dark+=c));r+=(Math.ceil(Math.abs(dark*20-N*N*10)/(N*N))-1)*10;return r};
- let best=0,bp=1e9;for(let m=0;m<8;m++){apply(m);fmt(m);const p=pen();if(p<bp){bp=p;best=m}apply(m)}
- apply(best);fmt(best);return M}
-
-let curCode='';const sealCache={};
-/* round VRPAIData seal: ring text + scannable QR (opens Trace page for this download code) */
-function seal(d,code){
- const key=d+'|'+code;if(sealCache[key])return sealCache[key];
- const url=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'trace.html?c='+encodeURIComponent(code);
- let M;try{M=yauQR(url)}catch(_){M=yauQR('VRPAIData '+code)}
- const c=document.createElement('canvas');c.width=c.height=d;const g=c.getContext('2d'),r=d/2,t=d*.15,ri=r-t;
- g.fillStyle='#0B3B3C';g.beginPath();g.arc(r,r,r,0,7);g.fill();
- g.strokeStyle='#FFC857';g.lineWidth=Math.max(1.5,d*.012);g.beginPath();g.arc(r,r,r-g.lineWidth,0,7);g.stroke();
- g.fillStyle='#fff';g.beginPath();g.arc(r,r,ri,0,7);g.fill();
- g.strokeStyle='#FFC857';g.beginPath();g.arc(r,r,ri+g.lineWidth*.6,0,7);g.stroke();
- const txt='VRPAIData \u00b7 VRPAIData \u00b7 ',n=txt.length,rt=r-t/2-g.lineWidth*.3;
- g.fillStyle='#FFC857';g.font='800 '+Math.round(d*.092)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
- for(let i=0;i<n;i++){g.save();g.translate(r,r);g.rotate(i*2*Math.PI/n);g.fillText(txt[i],0,-rt);g.restore()}
- const N=M.length,side=ri*1.41*.97,ms=Math.max(2,Math.floor(side/(N+2))),q=ms*(N+2),x0=Math.round(r-q/2),y0=Math.round(r-q/2);
- g.fillStyle='#fff';g.fillRect(x0,y0,q,q);g.fillStyle='#000';
- for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(M[y][x])g.fillRect(x0+(x+1)*ms,y0+(y+1)*ms,ms,ms);
- return sealCache[key]=c}
 function mark(g,w,h,text){
- const d=Math.max(110,Math.round(Math.min(w,h)*.28)),pad=Math.round(d*.1);
- let s=Math.max(10,Math.round(Math.min(w,h)*.024));
+ let s=7;
  g.font='700 '+s+'px sans-serif';
- const tw=g.measureText(text).width+d+pad*3;if(tw>w*.98){s=Math.max(8,s*(w*.98-d-pad*3)/g.measureText(text).width)}
- const cy=h-pad-s/2,bh=Math.round(s*3),cv=g.canvas;
+ const tw=g.measureText(text).width+g.measureText('VRPAIData').width*.8+s*3;if(tw>w*.95){s=Math.max(5,s*w*.95/tw)}
+ const pad=Math.round(s*.9),cy=h-pad-s/2,bh=Math.round(s*3),cv=g.canvas;
  cv.__n=(cv.__n||0)+1;
- if(cv.__n%20===1){try{const dd=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dd.length;i+=64){t+=.299*dd[i]+.587*dd[i+1]+.114*dd[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
+ if(cv.__n%20===1){try{const d=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<d.length;i+=64){t+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140;
  g.save();g.textBaseline='middle';g.lineJoin='round';
- g.drawImage(seal(d,curCode||'VRPAIData'),pad,h-pad-d,d,d);
- g.font='700 '+s+'px sans-serif';g.textAlign='right';g.lineWidth=Math.max(2,s*.18);g.strokeStyle=light?'rgba(255,255,255,.6)':'rgba(0,0,0,.6)';
- g.globalAlpha=.56;g.strokeText(text,w-pad,cy);g.globalAlpha=.8;g.fillStyle=light?'#111111':'#FFFFFF';g.fillText(text,w-pad,cy);
+ const put=(t,x,al,fill,a,sz)=>{g.font='700 '+sz+'px sans-serif';g.textAlign=al;g.lineWidth=Math.max(1,sz*.18);g.strokeStyle=light?'rgba(255,255,255,.6)':'rgba(0,0,0,.6)';g.globalAlpha=a*.7;g.strokeText(t,x,cy);g.globalAlpha=a;g.fillStyle=fill;g.fillText(t,x,cy)};
+ put('VRPAIData',pad,'left',light?'#0B3B3C':'#FFD23F',.85,s);
+ put(text,w-pad,'right',light?'#111111':'#FFFFFF',.8,s);
  g.restore()}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('⬇️ Download ஆச்சு')}
 async function image(blob,text,name){const bm=await createImageBitmap(blob),c=document.createElement('canvas');const k=Math.min(1,1080/Math.max(bm.width,bm.height));c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');
@@ -2054,8 +1992,8 @@ async function download(btn){const post=btn.closest('.rlc,article.post'),host=po
  try{  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
   const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw Error('⚠️ yenga_media_tracking.sql-ஐ Supabase-ல் run பண்ணுங்க. '+c.error.message);
   const row=Array.isArray(c.data)?c.data[0]:c.data;if(!row||!row.dcode)throw Error('Download code கிடைக்கல');
-  const dn=new Date(),pz=n=>String(n).padStart(2,'0'),date=pz(dn.getDate())+'-'+pz(dn.getMonth()+1)+'-'+dn.getFullYear();
-  curCode=row.dcode;const text=row.dcode+' · '+date,name=row.dcode;counted.delete(String(id));counts();
+  const ud=String(row.upload_date||'').split('-'),date=ud.length===3?ud[2]+'-'+ud[1]+'-'+ud[0]:'';
+  const text=row.dcode+(date?' · '+date:''),name=row.dcode;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);
@@ -2091,6 +2029,50 @@ async function paint(){if(busy)return;busy=1;try{
   const d=document.createElement('div');d.className='rvw'+(s==='rejected'?' no':'');d.dataset.s=s;d.textContent=s==='pending'?'⏳ Admin approval-க்கு காத்திருக்கு. இப்போ உங்களுக்கு மட்டும் தெரியும்.':'🚫 Admin approve பண்ணலை. இது உங்களுக்கு மட்டும் தெரியும்.';a.appendChild(d)})}finally{busy=0}}
 const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.__sb||!a||a.classList.contains('hidden'))return;clearInterval(w);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(!me)return;
  const go=()=>{clearTimeout(tm);tm=setTimeout(paint,500)};['feed','pvBody'].forEach(i=>{const el=document.getElementById(i);el&&new MutationObserver(go).observe(el,{childList:true,subtree:true})});go();setInterval(paint,60000)},300);
+})();
+</script>
+
+<style id="yau-img-css">
+.yimg{display:block;max-width:min(240px,75%);max-height:260px;border-radius:12px;margin:4px 0;cursor:zoom-in;object-fit:cover}
+.ybtn{flex:none;border:0;background:var(--mint,#E3EFED);color:#0B3B3C;border-radius:12px;padding:0 12px;font-size:1.1rem;cursor:pointer;min-height:40px}
+.ybtn.on{background:var(--gold,#F5B83D)}
+#yimgView{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.92);display:grid;place-items:center;cursor:zoom-out}
+#yimgView img{max-width:96vw;max-height:92vh;border-radius:8px}
+</style>
+<script id="yau-chat-comment-photo">
+(()=>{'use strict';
+const MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
+const ok=u=>{try{return u.startsWith(sb().supabaseUrl+'/storage/')}catch(_){return false}};
+function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1080/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.75))})}
+async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
+ const u=(await sb().auth.getUser()).data.user,b=await shrink(f),path=u.id+'/c'+Date.now()+'.jpg',r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
+function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
+
+/* ---- chat: 📷 button, direct send ---- */
+const cs=$('sendMessage');
+if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
+ $('chatImg').onclick=()=>pick(async f=>{const to=window.__chatUser,btn=$('chatImg');if(!to)return;btn.disabled=true;
+  try{const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
+   await sb().from('notifications').insert({user_id:to,actor_id:me.id,kind:'message',content:'sent you a photo'});window.__loadChat&&window.__loadChat()}
+  catch(e){alert(e.message||String(e))}finally{btn.disabled=false}})}
+
+/* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
+const INP=['cmtBody','rlCi','pdIn'];
+function addBtns(){INP.forEach(id=>{const i=$(id);if(!i||i.dataset.yb)return;i.dataset.yb=1;
+ const b=document.createElement('button');b.type='button';b.className='ybtn';b.textContent='📷';b.setAttribute('aria-label','Photo');i.insertAdjacentElement('afterend',b);
+ b.onclick=()=>{if(i.dataset.img){delete i.dataset.img;b.textContent='📷';b.classList.remove('on');return}
+  pick(async f=>{b.disabled=true;b.textContent='⏳';try{i.dataset.img=await up(f);b.textContent='✅';b.classList.add('on')}catch(e){b.textContent='📷';alert(e.message||String(e))}finally{b.disabled=false}})}})}
+document.addEventListener('click',e=>{const b=e.target.closest('#cmtSend,#rlCs,[data-a=send]');if(!b)return;const i=b.parentElement&&b.parentElement.querySelector('input');if(!i||!i.dataset.img)return;
+ const cap=i.value.trim(),full=MK+i.dataset.img+(cap?' '+cap:'');i.value=full;let n=0;
+ const t=setInterval(()=>{n++;if(i.value!==full){clearInterval(t);if(i.value===''){delete i.dataset.img;const x=i.parentElement.querySelector('.ybtn');if(x){x.textContent='📷';x.classList.remove('on')}}}else if(n>20){clearInterval(t);i.value=cap}},400)},true);
+
+/* ---- show: marker -> photo ---- */
+function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf(MK)>-1?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea'))return;const m=n.nodeValue.trim().match(RE);
+  if(!m||!ok(m[1])||!p.closest('#chatMessages,.cm-b')){n.nodeValue='📷 Photo'+(m&&m[2]?' '+m[2]:'');return}
+  const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.alt='photo';im.src=m[1];p.insertBefore(im,n);n.nodeValue=m[2]||''})}
+let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(run,120)}).observe(document.body,{childList:true,subtree:true});run();
+document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)return;const v=document.createElement('div');v.id='yimgView';v.innerHTML='<img alt="">';v.firstChild.src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v)});
 })();
 </script>
 </body></html>

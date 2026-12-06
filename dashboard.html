@@ -1519,7 +1519,7 @@ const create=YAU.create={file:null,vis:'public',AUD:[['public','🌐','Public','
  init(){try{create.vis=localStorage.getItem('yau_vis')||'public'}catch(_){}
   document.body.insertAdjacentHTML('beforeend','<section id="crPage" aria-label="Create post"><div class="crh"><button class="close" id="crX" aria-label="Close">×</button><div class="avatar" id="crAv"></div><div class="crn"><b id="crNm"></b><button class="aud" id="crAud"></button></div><button class="btn" id="crGo">Post</button></div>'
    +'<div class="crb"><textarea id="crTxt" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><div id="crSt"></div><div id="crPrev"></div></div>'
-   +'<div class="crf"><button data-m="img"><b>🖼️</b>IMAGE</button><button data-m="gif"><b>🎞️</b>GIF</button><button data-m="chr"><b>✨</b>SPECIAL</button></div></section>');
+   +'<div class="crf"><button data-m="img"><b>🖼️</b>IMAGE</button><button data-m="music"><b>🎵</b>YAU MUSIC</button><button data-m="chr"><b>✨</b>SPECIAL</button></div></section>');
   create.rm('rmImg','📼 PHOTO_VIDEO.EXE','<p>Photo / Video (20 sec வரை) / Audio தேர்ந்தெடுங்க. தானா compress ஆகும்.</p><button class="rb" id="rmImgPick">📂 Browse…</button><div class="rpv" id="rmImgPv"></div><button class="rb ok" data-x>OK</button>');
   create.rm('rmGif','🎞️ GIF_STUDIO.EXE','<p>உங்க phone-ல் இருந்து GIF (4 MB வரை) எடுங்க.</p><button class="rb" id="rmGifPick">📂 Browse GIF…</button><div class="rpv" id="rmGifPv"></div><button class="rb ok" data-x>OK</button>');
   create.rm('rmChr','✨ SPECIAL_CHARS.EXE','<p>80s / 90s animated characters — தொட்டா post-ல் சேரும்.</p><div class="rg" id="rmChrG">'+tokens.LIST.map(x=>'<button data-c="'+x[0]+'" title="'+x[2]+'"><span class="chr c-'+x[0]+'">'+x[1]+'</span></button>').join('')+'</div>');
@@ -1530,7 +1530,7 @@ const create=YAU.create={file:null,vis:'public',AUD:[['public','🌐','Public','
   fi.onchange=()=>create.attach(fi.files[0],'rmImgPv');fg.onchange=()=>{const f=fg.files[0];if(f&&f.size>4*1024*1024){api.toast('GIF 4 MB-க்கு கீழ இருக்கணும்');return}create.attach(f,'rmGifPv')};
   $('rmChrG').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const t=$('crTxt'),s=t.selectionStart??t.value.length;t.value=t.value.slice(0,s)+'[[s:'+b.dataset.c+']]'+t.value.slice(s);$('rmChr').classList.remove('show');t.focus()};
   $('rmAudL').onchange=e=>{create.vis=e.target.value;try{localStorage.setItem('yau_vis',create.vis)}catch(_){}create.audLabel()};
-  document.querySelectorAll('.crf [data-m]').forEach(b=>b.onclick=()=>$({img:'rmImg',gif:'rmGif',chr:'rmChr'}[b.dataset.m]).classList.add('show'));
+  document.querySelectorAll('.crf [data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='music'){window.yauOpenLibrary&&window.yauOpenLibrary();return}$({img:'rmImg',gif:'rmGif',chr:'rmChr'}[b.dataset.m]).classList.add('show')});
   $('crAud').onclick=()=>{const r=$('rmAudL').querySelector('[value="'+create.vis+'"]');if(r)r.checked=true;$('rmAud').classList.add('show')};
   $('crX').onclick=create.close;$('crGo').onclick=create.post;
   window.addEventListener('click',e=>{if(e.target.closest('.nav[data-section="create"]')){e.stopImmediatePropagation();e.preventDefault();create.open()}},true);

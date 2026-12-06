@@ -48,15 +48,20 @@ function modal(html){document.querySelector('.ys-ov')?.remove();const m=document
  m.innerHTML='<div class="ys-box"><button class="ys-x" aria-label="Close">×</button>'+html+'</div>';
  m.onclick=e=>{if(e.target===m||e.target.classList.contains('ys-x')){A.pause();m.remove()}};document.body.appendChild(m);return m}
 function play(url,btn){if(!okUrl(url))return;if(playBtn===btn&&!A.paused){A.pause();btn.textContent='▶';return}
- if(playBtn)playBtn.textContent='▶';playBtn=btn;A.src=url;A.play().catch(()=>{});btn.textContent='⏸';A.onended=()=>{btn.textContent='▶'}}
+ if(playBtn)playBtn.textContent='▶';playBtn=btn;A.onloadedmetadata=null;A.ontimeupdate=null;A.src=url;A.play().catch(()=>{});btn.textContent='⏸';A.onended=()=>{btn.textContent='▶'}}
+const CLIP=20,fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function playClip(url,btn,start){if(!okUrl(url))return;start=+start||0;
+ if(playBtn===btn&&!A.paused){A.pause();btn.textContent='▶';return}
+ if(playBtn)playBtn.textContent='▶';playBtn=btn;A.onloadedmetadata=()=>{A.currentTime=start;A.play().catch(()=>{})};
+ A.ontimeupdate=()=>{if(A.currentTime>=start+CLIP){A.pause();btn.textContent='▶'}};A.onended=()=>{btn.textContent='▶'};A.src=url;btn.textContent='⏸'}
 const meta=s=>esc([s.movie,s.music_director,s.year].filter(Boolean).join(' · '));
 const credit=s=>'Uploaded by '+esc(s.uploader_name||'Member');
 
 /* ---------- selected song under composer ---------- */
-function renderSel(){const d=$('ysSel');if(!d)return;
- d.innerHTML=picked?'<div class="ys-sel">🎵<div class="t"><b>'+esc(picked.title)+'</b><small>'+meta(picked)+'<br>'+credit(picked)+'</small></div><button type="button" id="ysClear" aria-label="Remove song">✕</button></div>':'';
- if(picked)$('ysClear').onclick=clearSong}
-function clearSong(){picked=null;window.__songId=null;renderSel()}
+function renderSel(){['ysSel','ysSel2'].forEach(id=>{const d=$(id);if(!d)return;
+ d.innerHTML=picked?'<div class="ys-sel">🎵<div class="t"><b>'+esc(picked.title)+'</b><small>'+meta(picked)+'<br>'+credit(picked)+(picked.start!=null?'<br>✂ '+fmt(picked.start)+' → '+fmt(picked.start+CLIP):'')+'</small></div><button type="button" class="ysc" aria-label="Cut again">✂</button><button type="button" class="ysx" aria-label="Remove song">✕</button></div>':'';
+ if(picked){d.querySelector('.ysx').onclick=clearSong;d.querySelector('.ysc').onclick=()=>openTrim(picked)}})}
+function clearSong(){picked=null;window.__songId=null;window.__songStart=0;renderSel()}
 window.yauSongClear=clearSong;
 
 /* ---------- picker modal ---------- */
@@ -66,7 +71,22 @@ function openPicker(){
  tabs.forEach(b=>b.onclick=()=>{tabs.forEach(x=>x.classList.toggle('on',x===b));b.dataset.t==='lib'?library(body):uploadForm(body)});
  library(body)}
 
-function pick(s){picked=s;window.__songId=s.id;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}$('postBody')?.scrollIntoView({behavior:'smooth',block:'center'})}
+function pick(s){openTrim(s)}
+function openTrim(s){A.pause();
+ const m=modal('<h2>✂️ 20 sec cut</h2><p style="margin:0 0 10px;font-weight:700">'+esc(s.title)+'<small style="display:block;font-weight:500;color:var(--muted)">'+meta(s)+'</small></p><div class="ys-f"><div id="ytBar" style="height:12px;border-radius:99px;background:var(--line)"></div><input type="range" id="ytR" min="0" max="0" step="0.5" value="0" disabled><div class="ys-msg" id="ytT" style="color:var(--ink)">Full song load aagudhu…</div><div style="display:flex;gap:8px"><button class="btn secondary" id="ytP" type="button" disabled style="flex:1">▶ Preview</button><button class="btn" id="ytA" type="button" disabled style="flex:1">Apply</button></div></div>');
+ const au=new Audio(),r=$('ytR'),T=$('ytT'),P=$('ytP'),Ap=$('ytA'),bar=$('ytBar');let dur=0,start=+s.start||0;
+ m.addEventListener('click',e=>{if(e.target===m||e.target.classList.contains('ys-x'))au.pause()});
+ function ui(){start=+r.value;const end=Math.min(dur,start+CLIP),a=dur?start/dur*100:0,b=dur?end/dur*100:100;
+  bar.style.background='linear-gradient(to right,var(--line) '+a+'%,var(--teal) '+a+'%,var(--teal) '+b+'%,var(--line) '+b+'%)';
+  T.textContent='✂ '+fmt(start)+' → '+fmt(end)+'   (song '+fmt(dur)+')'}
+ au.preload='auto';au.onloadedmetadata=()=>{dur=au.duration||0;const mx=Math.max(0,Math.floor((dur-CLIP)*2)/2);r.max=mx;r.value=Math.min(start,mx);r.disabled=mx===0;P.disabled=false;Ap.disabled=false;ui();if(mx===0)T.textContent+=' · Song 20 sec ku kammi, full song use aagum'};
+ au.onerror=()=>{T.textContent='Song load aagala'};au.src=s.audio_url;
+ const stop=()=>{au.pause();P.textContent='▶ Preview'};
+ au.ontimeupdate=()=>{if(au.currentTime>=start+CLIP)stop()};au.onended=stop;
+ P.onclick=()=>{if(!au.paused){stop();return}au.currentTime=start;au.play().catch(()=>{});P.textContent='⏸ Stop'};
+ r.oninput=()=>{ui();if(!au.paused)au.currentTime=start};
+ Ap.onclick=()=>{au.pause();commit(Object.assign({},s,{start}),start)}}
+function commit(s,start){picked=s;window.__songId=s.id;window.__songStart=start;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}}
 async function library(body){body.innerHTML='<div id="ysLB"></div><div id="ysMine"></div>';libList($('ysLB'),'Select');mineList($('ysMine'))}
 function libList(box,label){
  box.innerHTML='<input class="ys-search" placeholder="Song / movie / music director தேடுங்க"><div class="ysl">Loading…</div>';
@@ -118,12 +138,12 @@ function uploadForm(body,done){
 /* ---------- song chip on feed posts ---------- */
 let ft;async function decorate(){const F=$('feed');if(!F||!sb())return;
  const arts=[...F.querySelectorAll('article.post[data-id]:not([data-ys])')];if(!arts.length)return;arts.forEach(a=>a.dataset.ys=1);
- const p=await sb().from('posts').select('id,song_id').in('id',arts.map(a=>a.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
+ const p=await sb().from('posts').select('id,song_id,song_start').in('id',arts.map(a=>a.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
  const s=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const M={};(s.data||[]).forEach(x=>M[x.id]=x);
  p.data.forEach(x=>{const song=M[x.song_id],art=F.querySelector('article.post[data-id="'+x.id+'"]');if(!song||!art||art.querySelector('.ys-chip'))return;
   const c=document.createElement('div');c.className='ys-chip';
   c.innerHTML='<button aria-label="Play">▶</button><div class="t"><b>🎵 '+esc(song.title)+'</b><small>'+meta(song)+'<br>'+credit(song)+'</small></div><button aria-label="Report song" title="Report">⚠</button>';
-  const [pb,rb]=c.querySelectorAll('button');pb.onclick=()=>play(song.audio_url,pb);
+  const [pb,rb]=c.querySelectorAll('button');pb.onclick=()=>playClip(song.audio_url,pb,x.song_start);
   rb.onclick=async()=>{const r=prompt('Indha song-ku enna problem? (copyright / vera)');if(r===null)return;const q=await sb().from('song_reports').insert({song_id:song.id,reason:r.slice(0,300)});alert(q.error?(q.error.code==='23505'?'Already report pannittinga':q.error.message):'Report anuppiyachu. Admin paarpaar.')};
   const after=art.querySelector('.postactions');after?art.insertBefore(c,after):art.appendChild(c)})}
 
@@ -131,12 +151,12 @@ let ft;async function decorate(){const F=$('feed');if(!F||!sb())return;
 const R=new Audio();R.loop=true;let rmute=false,SONGM={};
 function reelHook(S,P){
  const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,s=SONGM[c.dataset.song];if(!s)return;
-  if(e.isIntersecting){A.pause();R.src=s.audio_url;R.muted=rmute;R.play().catch(()=>{});const v=c.querySelector('video');if(v)v.muted=true}
+  if(e.isIntersecting){A.pause();const st=+c.dataset.ss||0;R.onloadedmetadata=()=>{R.currentTime=st};R.ontimeupdate=()=>{if(R.currentTime>=st+CLIP)R.currentTime=st};R.src=s.audio_url;R.muted=rmute;R.play().catch(()=>{});const v=c.querySelector('video');if(v)v.muted=true}
   else if(R._c===c){R.pause()}if(e.isIntersecting)R._c=c}),{root:S,threshold:.65});
  async function deco(){const cards=[...S.querySelectorAll('.frc[data-id]:not([data-ys])')];if(!cards.length)return;cards.forEach(c=>c.dataset.ys=1);
-  const p=await sb().from('posts').select('id,song_id').in('id',cards.map(c=>c.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
+  const p=await sb().from('posts').select('id,song_id,song_start').in('id',cards.map(c=>c.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
   const q=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);(q.data||[]).forEach(x=>SONGM[x.id]=x);
-  p.data.forEach(x=>{const s=SONGM[x.song_id],c=S.querySelector('.frc[data-id="'+x.id+'"]');if(!s||!c||!okUrl(s.audio_url))return;c.dataset.song=s.id;
+  p.data.forEach(x=>{const s=SONGM[x.song_id],c=S.querySelector('.frc[data-id="'+x.id+'"]');if(!s||!c||!okUrl(s.audio_url))return;c.dataset.song=s.id;c.dataset.ss=x.song_start||0;
    const d=document.createElement('div');d.className='ys-rs';d.innerHTML='<span>🎵</span><div class="t"><b>'+esc(s.title)+'</b><small>'+meta(s)+' · '+credit(s)+'</small></div><button aria-label="Mute song">'+(rmute?'🔇':'🔊')+'</button>';
    d.querySelector('button').onclick=e=>{rmute=!rmute;R.muted=rmute;S.querySelectorAll('.ys-rs button').forEach(b=>b.textContent=rmute?'🔇':'🔊')};c.appendChild(d);
    const v=c.querySelector('video');if(v)v.addEventListener('volumechange',()=>{if(!v.muted)v.muted=true});io.observe(c)})}
@@ -144,12 +164,13 @@ function reelHook(S,P){
  if(P)new MutationObserver(()=>{if(!P.classList.contains('open'))R.pause()}).observe(P,{attributes:true,attributeFilter:['class']})}
 const rw=setInterval(()=>{const S=$('frS');if(S&&sb()){clearInterval(rw);reelHook(S,$('frP'))}},800);
 
+window.yauOpenLibrary=openLibrary;
+/* Create page: show the chosen song under the text box too */
+const cw=setInterval(()=>{const crb=document.querySelector('#crPage .crb');if(!crb)return;clearInterval(cw);const d=document.createElement('div');d.id='ysSel2';crb.appendChild(d);renderSel()},700);
 /* ---------- boot ---------- */
 const boot=setInterval(async()=>{const pf=$('postFile');if(!pf||!sb()||$('app')?.classList.contains('hidden'))return;clearInterval(boot);
  const lab=pf.closest('label')||pf,btn=document.createElement('button');btn.type='button';btn.id='ysAdd';btn.className='btn secondary';btn.style.cssText='margin:8px 0 0';btn.textContent='🎵 Add song';btn.onclick=openPicker;
  const sel=document.createElement('div');sel.id='ysSel';lab.after(btn,sel);
- const fb=document.createElement('button');fb.id='ysOpen';fb.textContent='🎵 YAU MUSIC';fb.onclick=openLibrary;document.body.appendChild(fb);
- const tl=document.querySelector('.tilelist');if(tl){const tb=document.createElement('button');tb.className='tile';tb.id='tileMusic';tb.innerHTML='🎵<b>YAU MUSIC</b>';tb.onclick=openLibrary;tl.appendChild(tb)}
  new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(decorate,150)}).observe($('feed'),{childList:true,subtree:true});decorate();
 },500);
 })();

@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
  <link rel="manifest" href="./manifest.json">
+<script>/* saved login found -> keep the login form hidden while the session is restored (Facebook/Instagram style) */
+(function(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500);break}}}catch(_){}})();
+</script>
+<style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}</style>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Yenga Area"> 
@@ -551,23 +555,25 @@ var SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co',
 var sb=null;
 function initSb(){
  if(sb)return sb;
- try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}
+ try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
  catch(x){console.error('Supabase init failed:',x)}
  return sb}
 initSb();
 window.addEventListener('load',initSb);
 /* ===== SAFE SIGN-IN RESTORE / EXISTING SESSION CHECK ===== */
 var existingSessionCheck=null, existingSessionRedirecting=false;
+function unhide(){document.documentElement.className=document.documentElement.className.replace(' restoring','')}
 async function checkExistingSession(){
  if(existingSessionRedirecting)return;
  if(existingSessionCheck)return existingSessionCheck;
  existingSessionCheck=(async function(){
   try{
    var c=initSb();if(!c)return false;
-   var ss=await c.auth.getSession();
+   var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var ok=await c.rpc('verify_device_lock',{p_device_token:deviceToken()});
-   if(ok&&ok.data===true){
+   var ok=null;try{ok=await c.rpc('verify_device_lock',{p_device_token:deviceToken()})}catch(_){}
+   // only an explicit "false" from the server means another device owns the account; a network error must NOT log the user out
+   if(!ok||ok.error||ok.data===true||!navigator.onLine){
     existingSessionRedirecting=true;
     location.replace(AUTH_REDIRECT);
     return true;
@@ -576,12 +582,24 @@ async function checkExistingSession(){
   finally{existingSessionCheck=null}
   return false;
  })();
- return existingSessionCheck;
+ var r=await existingSessionCheck;if(!r)unhide();return r;
 }
 checkExistingSession();
 /* BFCache restore: re-check session without forcing a reload loop. */
 window.addEventListener('pageshow',function(e){if(e.persisted)checkExistingSession()});
-function deviceToken(){var k='yau_device_token',t=sessionStorage.getItem(k);if(!t){t=(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random().toString(36));sessionStorage.setItem(k,t)}return t}
+/* app brought back to the front -> refresh the saved session silently */
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkExistingSession()});
+/* ask the browser not to evict the saved login */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
+function deviceToken(){var k='yau_device_token',t=null;
+ try{t=localStorage.getItem(k)}catch(_){}
+ if(!t){try{t=(document.cookie.match(/(?:^|; )yau_device_token=([^;]+)/)||[])[1]||null}catch(_){}}
+ if(!t){try{t=sessionStorage.getItem(k)}catch(_){}}            // migrate the old per-tab token
+ if(!t)t=(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2));
+ try{localStorage.setItem(k,t);localStorage.setItem('yau_pwa_device_token',t)}catch(_){}
+ try{sessionStorage.setItem(k,t)}catch(_){}                    // dashboard.html still reads this one
+ try{document.cookie=k+'='+t+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}
+ return t}
 async function claimDeviceLock(){var r=await sb.rpc('claim_device_lock',{p_device_token:deviceToken()});if(r.error)throw r.error;if(r.data!==true)throw new Error('இந்த account ஏற்கனவே வேறு device-ல் பயன்படுத்தப்படுகிறது. முதலில் அந்த device-ல் Logout செய்யுங்கள்.')}
 
 $('up-dob').addEventListener('input',function(){var d=this.value;if(d.length===10&&dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');cuffs(d.slice(0,4))}});

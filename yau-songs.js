@@ -1,4 +1,5 @@
-/* YAU MUSIC v2: song library + user upload (original-copy tick) + admin approval
+/* YAU MUSIC v3 (flow: IMAGE -> Edit page [colour names + Add song + Preview] -> Preview page [ticks + Send]).
+   YAU MUSIC v2: song library + user upload (original-copy tick) + admin approval
    v2: photo+VIDEO colour tool with song buttons inside, cut -> auto Preview, audience (Public/Friends/Followers/Only me),
        song details under username, tap photo/video = song play, upload-time compress (storage + egress save)
    Needs: yau_songs_setup.sql run pannirukkanum. dashboard.html-la yau-daily.js-ku keezha load aagum. */
@@ -44,6 +45,7 @@ const st=document.createElement('style');st.textContent=`
 #ysOpen{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;border:0;border-radius:99px;padding:10px 14px;background:var(--teal);color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .ys-rs{position:absolute;left:12px;right:76px;bottom:64px;z-index:6;display:flex;gap:8px;align-items:center;padding:7px 11px;border-radius:14px;background:rgba(0,0,0,.5);color:#fff;font-size:.85rem;line-height:1.3}
 .ys-rs small{display:block;opacity:.8}.ys-rs .t{flex:1;min-width:0}.ys-rs button{border:0;background:none;color:#fff;font-size:1.1rem}
+.ys-chips button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .ys-sub{font-size:.8rem;color:var(--muted);line-height:1.35;margin:1px 0}.ys-sub b{color:var(--ink)}
 .ys-sz{font-size:.8rem;color:var(--muted);background:var(--mint);border-radius:10px;padding:7px 10px;line-height:1.4}`;
 document.head.appendChild(st);
@@ -63,7 +65,7 @@ const meta=s=>esc([s.movie,s.music_director,s.year].filter(Boolean).join(' · ')
 const credit=s=>'Uploaded by '+esc(s.uploader_name||'Member');
 
 /* ---------- selected song under composer ---------- */
-function renderSel(){['ysSel','ysSel2'].forEach(id=>{const d=$(id);if(!d)return;
+function renderSel(){['ysSel','ysSel2','ysSel3'].forEach(id=>{const d=$(id);if(!d)return;
  d.innerHTML=picked?'<div class="ys-sel">🎵<div class="t"><b>'+esc(picked.title)+'</b><small>'+meta(picked)+'<br>'+credit(picked)+(picked.start!=null?'<br>✂ '+fmt(picked.start)+' → '+fmt(picked.start+CLIP):'')+'</small></div><button type="button" class="ysc" aria-label="Cut again">✂</button><button type="button" class="ysx" aria-label="Remove song">✕</button></div>':'';
  if(picked){d.querySelector('.ysx').onclick=clearSong;d.querySelector('.ysc').onclick=()=>openTrim(picked)}})}
 function clearSong(){picked=null;window.__songId=null;window.__songStart=0;renderSel()}
@@ -87,8 +89,7 @@ function openTrim(s){A.pause();
  P.onclick=()=>{if(!au.paused){stop();return}au.currentTime=start;au.play().catch(()=>{});P.textContent='⏸ Stop'};
  r.oninput=()=>{ui();if(!au.paused)au.currentTime=start};
  Ap.onclick=()=>{au.pause();commit(Object.assign({},s,{start}),start)}}
-function commit(s,start){picked=s;window.__songId=s.local?null:s.id;window.__songStart=start;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}
- const cp=$('crPage');if(ORIG&&cp&&cp.classList.contains('open')&&(YAU.create.file||$('crTxt').value.trim()))setTimeout(()=>openPreview(ORIG),60)}
+function commit(s,start){picked=s;window.__songId=s.local?null:s.id;window.__songStart=start;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}}
 async function library(body){body.innerHTML='<div id="ysLB"></div><div id="ysMine"></div>';libList($('ysLB'),'Select');mineList($('ysMine'))}
 function libList(box,label){
  box.innerHTML='<input class="ys-search" placeholder="Song / movie / music director தேடுங்க"><div class="ysl">Loading…</div>';
@@ -174,7 +175,7 @@ function adjust(x,w,h,v){const d=x.getImageData(0,0,w,h),a=d.data,B=v.b*2.55,C=v
   const y=.299*r+.587*g+.114*b;r=y+(r-y)*S;g=y+(g-y)*S;b=y+(b-y)*S;r+=W;b-=W;
   a[i]=r<0?0:r>255?255:r;a[i+1]=g<0?0:g>255?255:g;a[i+2]=b<0?0:b>255?255:b}
  x.putImageData(d,0,0)}
-const dirtyV=v=>!!(v.b||v.c||v.s||v.w),edDirty=()=>!!(ED.f&&(ED.img||ED.kind==='vid')&&dirtyV(ED.v));
+const dirtyV=v=>!!(v.b||v.c||v.s||v.w),edDirty=()=>!!(ED.f&&ED.f===YAU.create.file&&(ED.img||ED.kind==='vid')&&dirtyV(ED.v));
 function labels(){'bcsw'.split('').forEach(k=>{const e=$('ysv_'+k);if(e)e.textContent=ED.v[k]})}
 let raf;function draw(){labels();if(ED.kind!=='img')return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const cv=$('ysCv');if(!cv||!ED.img)return;const sc=Math.min(1,540/ED.img.width);cv.width=Math.round(ED.img.width*sc);cv.height=Math.round(ED.img.height*sc);
  const x=cv.getContext('2d');x.drawImage(ED.img,0,0,cv.width,cv.height);adjust(x,cv.width,cv.height,ED.v)})}
@@ -186,23 +187,30 @@ function mkLive(f,getCv,max){const v=document.createElement('video'),url=URL.cre
    const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);if(dirtyV(ED.v))adjust(x,w,h,ED.v)}
   r=requestAnimationFrame(tick)};
  v.src=url;v.play().catch(()=>{});tick();return L}
-function openOwn(){modal('<h2>📁 En phone song</h2><div id="ysOwn"></div>');uploadForm($('ysOwn'))}
-function buildEd(kind){const box=$('ysEd');
- const grade=kind?'<canvas id="ysCv" style="width:100%;max-height:60dvh;object-fit:contain;border-radius:14px;background:#000"></canvas><div class="ys-chips">'+Object.keys(PRE).map(k=>'<button type="button" data-pre="'+esc(k)+'">'+esc(k)+'</button>').join('')+'</div>'
-  +[['b','Brightness',-50,50],['c','Contrast',-50,50],['s','Saturation',-100,100],['w','Warmth',-50,50]].map(x=>'<label class="ys-sl"><span>'+x[1]+' <b id="ysv_'+x[0]+'">0</b></span><input type="range" data-k="'+x[0]+'" min="'+x[2]+'" max="'+x[3]+'" value="0"></label>').join(''):'';
- box.innerHTML=grade+'<div class="ys-f" style="margin-top:10px"><b>🎵 Song add pannunga</b><div style="display:flex;gap:8px"><button class="btn secondary" id="ysTL" type="button" style="flex:1">🎶 Library</button><button class="btn secondary" id="ysTM" type="button" style="flex:1">📁 En phone song</button></div></div>';
- box.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{ED.v[i.dataset.k]=+i.value;draw()});
- box.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.pre];'bcsw'.split('').forEach((k,j)=>{ED.v[k]=p[j];box.querySelector('[data-k="'+k+'"]').value=p[j]});draw()});
- $('ysTL').onclick=openPicker;$('ysTM').onclick=openOwn}
-function edSync(){const f=window.YAU&&YAU.create&&YAU.create.file,box=$('ysEd');if(!box)return;
- if(!f||/^audio\//.test(f.type)){if(ED.live){ED.live.stop();ED.live=null}box.innerHTML='';ED.f=null;ED.kind='';return}
- const pv=$('crPrev');if(pv&&(/^image\/(?!gif)/.test(f.type)||/^video\//.test(f.type)))pv.querySelectorAll('img,video').forEach(e=>e.style.display='none');
- if(ED.f===f&&box.firstChild)return;
- if(ED.live){ED.live.stop();ED.live=null}
- ED.f=f;ED.v={b:0,c:0,s:0,w:0};ED.img=null;
- if(/^video\//.test(f.type)){ED.kind='vid';buildEd('vid');ED.live=mkLive(f,()=>$('ysCv'),360);$('ysCv').onclick=()=>{const v=ED.live&&ED.live.v;if(v)v.paused?v.play():v.pause()}}
- else if(/^image\//.test(f.type)&&!/gif/.test(f.type)){ED.kind='img';const img=new Image();img.onload=()=>{ED.img=img;buildEd('img');draw()};img.src=URL.createObjectURL(f)}
- else{ED.kind='';buildEd('')}}
+function pageEl(id,title,html,onBack){document.getElementById(id)?.remove();const p=document.createElement('div');p.id=id;p.className='ys-page';
+ p.innerHTML='<div class="ys-ph"><button type="button" class="pgb" aria-label="Back">←</button><b>'+title+'</b></div><div class="ys-pb">'+html+'</div>';document.body.appendChild(p);
+ p.querySelector('.pgb').onclick=()=>{A.pause();if(onBack)onBack();p.remove()};return p}
+function startEdLive(){if(ED.live){ED.live.stop();ED.live=null}
+ if(ED.kind==='vid'&&$('ysCv')){ED.live=mkLive(ED.f,()=>$('ysCv'),360);$('ysCv').onclick=()=>{const v=ED.live&&ED.live.v;if(v)v.paused?v.play():v.pause()}}}
+/* IMAGE button on Create page -> phone picker -> Edit page */
+function interceptImage(){document.addEventListener('click',e=>{const b=e.target.closest('.crf [data-m="img"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ const i=document.createElement('input');i.type='file';i.accept='image/*,video/*';i.onchange=()=>{const f=i.files[0];if(!f)return;YAU.create.attach(f,'rmImgPv');openEditor()};i.click()},true)}
+function openEditor(){const C=YAU.create,f=C.file;if(!f)return;
+ ED.f=f;ED.v={b:0,c:0,s:0,w:0};ED.img=null;ED.kind=/^video\//.test(f.type)?'vid':(/^image\//.test(f.type)&&!/gif/.test(f.type))?'img':'';
+ const media=ED.kind?'<canvas id="ysCv" style="width:100%;max-height:56dvh;object-fit:contain;border-radius:14px;background:#000"></canvas>':'<img alt="" src="'+URL.createObjectURL(f)+'" style="width:100%;max-height:56dvh;object-fit:contain;border-radius:14px;background:#000">';
+ const chips=ED.kind?'<div><b style="color:var(--ink)">🎨 Color</b><div class="ys-chips">'+Object.keys(PRE).map(k=>'<button type="button" data-pre="'+esc(k)+'"'+(k==='Original'?' class="on"':'')+'>'+esc(k)+'</button>').join('')+'</div></div>':'';
+ const p=pageEl('ysEP','🎨 Edit',media+chips+'<button class="btn secondary" id="epSong" type="button">🎵 Add song</button><div id="ysSel3"></div><button class="btn" id="epPrev" type="button">Preview ▶</button><button class="btn secondary" id="epLib" type="button" style="font-size:.85rem">🎶 Library-la irundhu song edukka</button>',()=>{if(ED.live){ED.live.stop();ED.live=null}});
+ p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const q=PRE[b.dataset.pre];'bcsw'.split('').forEach((k,j)=>ED.v[k]=q[j]);p.querySelectorAll('[data-pre]').forEach(x=>x.classList.toggle('on',x===b));draw()});
+ if(ED.kind==='img'){const img=new Image();img.onload=()=>{ED.img=img;draw()};img.src=URL.createObjectURL(f)}else startEdLive();
+ $('epSong').onclick=pickSongFile;$('epLib').onclick=openPicker;$('epPrev').onclick=()=>{if(ORIG)openPreview(ORIG)};renderSel()}
+/* Add song -> phone folder -> details -> 20 sec cut */
+function pickSongFile(){const i=document.createElement('input');i.type='file';i.accept='audio/*,.mp3,.m4a';i.onchange=()=>{const f=i.files[0];if(f)askMeta(f)};i.click()}
+function askMeta(f){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a)$/i.test(f.name)){alert('Audio file mattum');return}
+ if(f.size>10*1024*1024){alert('File 10MB-ku keezha irukkanum');return}
+ const yrs=[];for(let y=1980;y<=1999;y++)yrs.push('<option>'+y+'</option>');
+ modal('<h2>🎵 Song details</h2><div class="ys-f"><label>Song title<input type="text" id="amT" maxlength="100" value="'+esc(f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' '))+'"></label><label>Original movie / album<input type="text" id="amM" maxlength="100"></label><label>Music director<input type="text" id="amD" maxlength="80"></label><label>Year<select id="amY"><option value="">Select</option>'+yrs.join('')+'</select></label><button class="btn" id="amGo" type="button" disabled>✂ Next: 20 sec cut</button></div>');
+ const g=['amT','amM','amD','amY'].map($),go=$('amGo'),chk=()=>{go.disabled=!(g[0].value.trim()&&g[1].value.trim()&&g[2].value.trim()&&g[3].value)};g.forEach(x=>{x.oninput=chk;x.onchange=chk});chk();
+ go.onclick=()=>openTrim({local:true,file:f,title:g[0].value.trim(),movie:g[1].value.trim(),music_director:g[2].value.trim(),year:+g[3].value,audio_url:URL.createObjectURL(f),uploader_name:'You'})}
 /* bake = colour grade + compress in ONE pass. "-yg" in the name tells yauSqueeze not to compress it again */
 const NAMEG=/-yg\.\w+$/;
 async function bake(msg){if(ED.kind==='vid')return bakeVid(msg);
@@ -255,32 +263,37 @@ async function saveLocal(s,donate,msg){if(s.savedId)return s.savedId;
  s.savedId=ins.data.id;if(clipped)s.start=0;return s.savedId}
 
 const mb=b=>(b/1048576).toFixed(1)+' MB';
-function openPreview(orig){const C=YAU.create,s=picked,loc=!!s.local,f=C.file;let media='',isVid=false;
- if(f&&/^image\//.test(f.type)){const cv=$('ysCv');media='<img alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#000" src="'+(cv&&ED.f===f?cv.toDataURL('image/jpeg',.7):URL.createObjectURL(f))+'">'}
- else if(f&&/^video\//.test(f.type)){isVid=true;media='<canvas id="ypCv" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#000"></canvas>'}
- const chip='<div class="ys-sel" style="margin:10px 0"><button type="button" id="ypPlay" aria-label="Play">▶</button><div class="t"><b>🎵 '+esc(s.title)+'</b><small>Original: '+meta(s)+'<br>'+credit(s)+'<br>✂ '+fmt(s.start||0)+' → '+fmt((s.start||0)+CLIP)+'</small></div></div>';
+function openPreview(orig){const C=YAU.create,s=picked,has=!!s,loc=has&&!!s.local,f=C.file;let media='',isVid=false,pv=null;
+ if(ED.live){ED.live.stop();ED.live=null}
+ if(f&&/^image\//.test(f.type)){const cv=$('ysCv');media='<img alt="" id="ypImg" style="width:100%;max-height:50dvh;object-fit:contain;border-radius:12px;background:#000" src="'+(cv&&ED.f===f&&ED.kind==='img'?cv.toDataURL('image/jpeg',.8):URL.createObjectURL(f))+'">'}
+ else if(f&&/^video\//.test(f.type)){isVid=true;media='<canvas id="ypCv" style="width:100%;max-height:50dvh;object-fit:contain;border-radius:12px;background:#000"></canvas>'}
+ const chip=has?'<div class="ys-sel" style="margin:0"><button type="button" id="ypPlay" aria-label="Play">▶</button><div class="t"><b>🎵 '+esc(s.title)+'</b><small>Original: '+meta(s)+'<br>'+credit(s)+'<br>✂ '+fmt(s.start||0)+' → '+fmt((s.start||0)+CLIP)+'<br>படம் / video தொட்டா play ஆகும்</small></div></div>':'';
  const ticks=loc?'<label class="ys-tick"><input type="checkbox" id="ypOk"><span>இந்த song-ஓட <b>original copy என்கிட்ட இருக்கு</b>. Upload பண்ண எனக்கு உரிமை உண்டு. தவறான தகவலுக்கு நானே பொறுப்பு.</span></label>'
   +'<label class="ys-tick" style="border-color:var(--line);background:#f6faf9"><input type="checkbox" id="ypDon"><span><b>YAU MUSIC library-ku koduthuten.</b> Admin approve pannina vera users use pannalam.</span></label>'
   +'<p class="ys-msg" style="color:var(--ink);background:#fff8e4;border:1px solid var(--gold);border-radius:12px;padding:8px 10px;font-weight:500">Library-ku koduthal account delete pannaalum indha song library-la irukkum. Tick pannala na song indha post-oda mattum; post / account delete pannina song-um poidum.</p>'
-  :'<p class="ys-msg" style="color:var(--ink)">✔ YAU MUSIC library song. Tick thevai illa. Song name, "Uploaded by '+esc(s.uploader_name||'Member')+'" and original credit post-la thaana varum.</p>';
+  :has?'<p class="ys-msg" style="color:var(--ink)">✔ YAU MUSIC library song. Tick thevai illa. "Uploaded by '+esc(s.uploader_name||'Member')+'" post-la thaana varum.</p>':'';
  const aud='<label class="ys-f"><span style="font-weight:600;font-size:.88rem">👀 Yaar paarkalam?</span><select id="ypAud">'+C.AUD.map(a=>'<option value="'+esc(a[0])+'"'+(a[0]===C.vis?' selected':'')+'>'+a[1]+' '+esc(a[2])+' — '+esc(a[3])+'</option>').join('')+'</select></label>';
- const m=modal('<h2>👀 Preview</h2>'+media+chip+'<label class="ys-f"><span style="font-weight:600;font-size:.88rem">Post vakkiyam</span><textarea id="ypCap" rows="2" maxlength="3000" style="padding:10px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#f6faf9;width:100%;resize:none">'+esc($('crTxt').value)+'</textarea></label>'+aud+ticks
-  +'<div class="ys-sz" id="ypSz"></div><button class="btn" id="ypGo" type="button" style="width:100%;margin-top:10px"'+(loc?' disabled':'')+'></button><p class="ys-msg" id="ypM"></p><p class="ys-msg" style="color:var(--muted)">Post send aanavudane theriyum.'+(loc?' Library-ku kudutha song admin approve pannina library-la varum.':'')+'</p>');
+ const m=pageEl('ysPP','👀 Preview',media+chip+'<label class="ys-f"><span style="font-weight:600;font-size:.88rem">Post vakkiyam</span><textarea id="ypCap" rows="2" maxlength="3000" style="padding:10px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#f6faf9;width:100%;resize:none">'+esc($('crTxt').value)+'</textarea></label>'+aud+ticks
+  +'<div class="ys-sz" id="ypSz"></div><button class="btn" id="ypGo" type="button"'+(loc?' disabled':'')+'></button><p class="ys-msg" id="ypM"></p>',()=>{if(pv)pv.stop();if($('ysEP'))setTimeout(()=>{if(ED.kind==='img')draw();else startEdLive()},50)});
  const ok=$('ypOk'),don=$('ypDon'),go=$('ypGo'),msg=$('ypM'),sel=$('ypAud'),sz=$('ypSz');
  const lab=()=>{const a=C.AUD.find(x=>x[0]===C.vis)||C.AUD[0];go.textContent='Send ('+a[1]+' '+a[2]+')'};lab();
  const szTxt=()=>{let t='📦 Storage / egress save: ';
   t+=f?(/^video\//.test(f.type)?'Video → 480p, max 20 sec':/gif/.test(f.type)?'GIF as is':'Photo → 1080px WebP')+' (ippo '+mb(f.size)+', upload-ku munnadi auto compress). ':'Media illa. ';
-  if(loc)t+=don&&don.checked?'Song: full file library-ku ('+mb(s.file.size)+').':'Song: 20 sec cut mattum (~0.9 MB, ippo '+mb(s.file.size)+').';else t+='Library song — puthusa upload illa.';sz.textContent=t};szTxt();
+  if(loc)t+=don&&don.checked?'Song: full file library-ku ('+mb(s.file.size)+').':'Song: 20 sec cut mattum (~0.9 MB, ippo '+mb(s.file.size)+').';else if(has)t+='Library song — puthusa upload illa.';sz.textContent=t};szTxt();
  if(don)don.onchange=szTxt;
  sel.onchange=()=>{C.vis=sel.value;try{localStorage.setItem('yau_vis',C.vis)}catch(_){}try{C.audLabel()}catch(_){}lab()};
- let pv=null;if(isVid){pv=mkLive(f,()=>$('ypCv'),360)}
- const pl=()=>$('ypPlay').click(),mdEl=m.querySelector('img,#ypCv');if(mdEl){mdEl.style.cursor='pointer';mdEl.onclick=pl}
+ if(isVid)pv=mkLive(f,()=>$('ypCv'),360);
+ const mdEl=m.querySelector('#ypImg,#ypCv');if(mdEl&&has){mdEl.style.cursor='pointer';mdEl.onclick=()=>$('ypPlay').click()}
  if(ok)ok.onchange=()=>{go.disabled=!ok.checked};
- $('ypPlay').onclick=e=>playClip(s.audio_url,e.target,s.start);
- m.addEventListener('click',e=>{if(e.target===m||e.target.classList.contains('ys-x')){A.pause();if(pv)pv.stop()}});
- go.onclick=async()=>{if(loc&&!ok.checked)return;go.disabled=true;msg.className='ys-msg';msg.textContent='Sending…';
-  try{A.pause();window.__songId=loc?await saveLocal(s,don.checked,msg):s.id;window.__songStart=s.start||0;
-   if(edDirty())C.file=await bake(msg);$('crTxt').value=$('ypCap').value;if(pv)pv.stop();m.remove();orig()}
+ if(has)$('ypPlay').onclick=e=>playClip(s.audio_url,e.target,s.start);
+ const watch=()=>{const st=$('status'),ob=new MutationObserver(()=>{const t=st.textContent;
+  if(t==='Posted!'){ob.disconnect();if(pv)pv.stop();if(ED.live){ED.live.stop();ED.live=null}A.pause();$('ysPP')?.remove();$('ysEP')?.remove()}
+  else if(t&&t!=='Posting…'){ob.disconnect();msg.className='ys-msg err';msg.textContent=t;go.disabled=false}});ob.observe(st,{childList:true,characterData:true,subtree:true})};
+ go.onclick=async()=>{if(loc&&!ok.checked)return;
+  if(!f&&!$('ypCap').value.trim()){msg.className='ys-msg err';msg.textContent='Text illa na media serkkanum';return}
+  go.disabled=true;msg.className='ys-msg';msg.textContent='Sending…';
+  try{A.pause();window.__songId=has?(loc?await saveLocal(s,don.checked,msg):s.id):null;window.__songStart=has?(s.start||0):0;
+   if(edDirty())C.file=await bake(msg);$('crTxt').value=$('ypCap').value;msg.textContent='Posting…';watch();orig()}
   catch(e){msg.className='ys-msg err';msg.textContent=e.message||'Send aagala';go.disabled=false}}}
 function hookCreate(){const C=YAU.create,orig=C.post.bind(C);ORIG=orig;
  $('crGo').onclick=async()=>{const t=$('crTxt').value.trim();
@@ -294,7 +307,7 @@ window.yauOpenLibrary=openLibrary;
 /* Create page: show the chosen song under the text box too */
 const cw=setInterval(()=>{const crb=document.querySelector('#crPage .crb');if(!crb||!window.YAU||!YAU.create||!$('crGo'))return;clearInterval(cw);
  const ed=document.createElement('div');ed.id='ysEd';crb.appendChild(ed);const d=document.createElement('div');d.id='ysSel2';crb.appendChild(d);renderSel();hookCreate();addFollowers();
- new MutationObserver(edSync).observe($('crPrev'),{childList:true})},700);
+ interceptImage()},700);
 /* ---------- boot ---------- */
 const boot=setInterval(async()=>{const pf=$('postFile');if(!pf||!sb()||$('app')?.classList.contains('hidden'))return;clearInterval(boot);
  const lab=pf.closest('label')||pf,btn=document.createElement('button');btn.type='button';btn.id='ysAdd';btn.className='btn secondary';btn.style.cssText='margin:8px 0 0';btn.textContent='🎵 Add song';btn.onclick=openPicker;

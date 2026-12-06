@@ -1954,7 +1954,7 @@ function addButtons(){
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
- const pad=9,d=Math.max(50,Math.round(Math.min(w,h)*.5)),r=d/2,cv=g.canvas,bh=d+pad*2;
+ const pad=9,d=Math.max(44,Math.round(Math.min(w,h)*.045)),r=d/2,cv=g.canvas,bh=d+pad*2;
  cv.__n=(cv.__n||0)+1;
  if(cv.__n%20===1){try{const dt=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dt.length;i+=64){t+=.299*dt[i]+.587*dt[i+1]+.114*dt[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140,col=light?'#0B3B3C':'#FFD23F',txt=light?'#111111':'#FFFFFF',sh=light?'rgba(255,255,255,.75)':'rgba(0,0,0,.7)',cx=pad+r,cy=h-pad-r;
@@ -1967,7 +1967,7 @@ function mark(g,w,h,text){
  [-.34,0,.34].forEach(a=>{g.beginPath();g.arc(cx+rr*Math.sin(Math.PI+a),cy-rr*Math.cos(Math.PI+a),Math.max(.7,d*.018),0,6.2832);g.fill()});
  g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('VR',cx,cy+d*.01);
  /* right side: YAU-00000-D1 · upload date */
- let ts=11;g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
+ let ts=7;g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
  g.font='700 '+ts+'px sans-serif';g.textAlign='right';g.fillStyle=txt;g.globalAlpha=.85;g.fillText(text,w-pad,cy);
  g.restore()}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('⬇️ Download ஆச்சு')}
@@ -2080,5 +2080,5 @@ document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)
 })();
 </script>
 <script src="yau-daily.js?v=1"></script>
-<script src="yau-songs.js?v=3"></script>
+<script src="yau-songs.js?v=7"></script>
 </body></html>

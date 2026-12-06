@@ -55,7 +55,7 @@ const st=document.createElement('style');st.textContent=`
 .ys-hl{position:absolute;top:0;bottom:0;border:2px solid var(--teal);border-radius:6px;background:rgba(15,118,110,.10);box-shadow:0 0 0 100vmax rgba(255,255,255,.72);pointer-events:none;box-sizing:border-box}
 .ys-sub{font-size:.8rem;color:var(--muted);line-height:1.35;margin:1px 0}.ys-sub b{color:var(--ink)}
 .ys-sz{font-size:.8rem;color:var(--muted);background:var(--mint);border-radius:10px;padding:7px 10px;line-height:1.4}`;
-document.head.appendChild(st);
+st.textContent+='.ys-chip{display:none!important}';document.head.appendChild(st);
 
 /* ---------- helpers ---------- */
 function modal(html){document.querySelector('.ys-ov')?.remove();const m=document.createElement('div');m.className='ys-ov';
@@ -128,7 +128,32 @@ function openLibrary(){$('ysLib')?.remove();
  p.innerHTML='<div class="ys-ph"><button id="ysBack" aria-label="Back">←</button><b>🎵 YAU MUSIC Library</b></div><div class="ys-pb"><section class="card"><h2>＋ என் song (phone folder)</h2><div id="ysUp"></div></section><section class="card"><div id="ysMine2"></div></section><section class="card"><h2>🎶 Library</h2><div id="ysLB2"></div></section></div>';
  document.body.appendChild(p);document.body.style.overflow='hidden';
  $('ysBack').onclick=()=>{A.pause();p.remove();document.body.style.overflow=''};
- uploadForm($('ysUp'),()=>mineList($('ysMine2')));libList($('ysLB2'),'Use');mineList($('ysMine2'))}
+ uploadForm($('ysUp'),()=>mineList($('ysMine2')));libList($('ysLB2'),'Use');mineList($('ysMine2'));adminSongs(p.querySelector('.ys-pb'))}
+
+/* ---------- ADMIN: user song check + title / movie / music director edit + approve / reject ---------- */
+async function adminSongs(pb){let ok=false;try{const r=await sb().rpc('is_admin');ok=r.data===true}catch(_){}if(!ok)return;
+ const sec=document.createElement('section');sec.className='card';sec.innerHTML='<h2>🛡️ Admin · Song review</h2><div class="ys-chips" id="asT"><button type="button" data-s="pending" class="on">Pending</button><button type="button" data-s="personal">Own songs</button><button type="button" data-s="approved">Approved</button><button type="button" data-s="rejected">Rejected</button></div><div id="asL"></div>';
+ pb.insertBefore(sec,pb.firstChild);let st='pending';const L=sec.querySelector('#asL');
+ const inp=(k,v,ph,w)=>'<input data-k="'+k+'" value="'+esc(v)+'" placeholder="'+ph+'" maxlength="100" style="padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#f6faf9;'+(w?'width:'+w+';':'flex:1;min-width:0;')+'">';
+ async function load(){L.innerHTML='<p class="ys-msg">Loading…</p>';
+  const r=await sb().from('yau_songs').select(COLS).eq('status',st).order('created_at',{ascending:false}).limit(40);
+  if(r.error){L.innerHTML='<p class="ys-msg err">'+esc(r.error.message)+'</p>';return}
+  L.innerHTML=r.data.length?r.data.map(x=>'<div class="ys-row" data-id="'+esc(x.id)+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px;align-items:center"><button data-a="p" aria-label="Play">▶</button><small style="flex:1">'+credit(x)+' · '+esc(x.status)+'</small></div>'
+   +'<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">'+inp('title',x.title,'Song title','100%')+inp('movie',x.movie,'Movie','100%')+inp('music_director',x.music_director,'Music director','100%')+inp('year',x.year||'','Year','100px')+'</div>'
+   +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go" data-a="s">💾 Save</button>'+(st!=='approved'?'<button class="go" data-a="ok">✅ Approve</button>':'')+(st!=='rejected'?'<button class="no" data-a="no">❌ Reject</button>':'')+'</div><p class="ys-msg" data-m></p></div>').join(''):'<p class="ys-msg">Songs illa</p>';
+  L._d={};r.data.forEach(x=>L._d[x.id]=x)}
+ sec.querySelector('#asT').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st=b.dataset.s;sec.querySelectorAll('#asT button').forEach(x=>x.classList.toggle('on',x===b));A.pause();load()};
+ L.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const row=b.closest('.ys-row'),id=row.dataset.id,x=L._d[id],m=row.querySelector('[data-m]'),k=b.dataset.a;
+  if(k==='p'){play(x.audio_url,b);return}
+  const v={};row.querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.value.trim());
+  const upd={title:v.title,movie:v.movie,music_director:v.music_director,year:v.year?(+v.year||null):null};
+  if(!upd.title){m.className='ys-msg err';m.textContent='Title venum';return}
+  if(k==='ok')upd.status='approved';
+  if(k==='no'){const r=prompt('Reject reason (user-ku theriyum)');if(r===null)return;upd.status='rejected';upd.reject_reason=r.slice(0,200)}
+  b.disabled=true;const q=await sb().from('yau_songs').update(upd).eq('id',id).select('id');b.disabled=false;
+  if(q.error||!q.data||!q.data.length){m.className='ys-msg err';m.textContent=q.error?q.error.message:'Save aagala (admin update permission illa: SQL policy run pannunga)';return}
+  if(k==='s'){m.className='ys-msg';m.textContent='✓ Saved';Object.assign(x,upd)}else{A.pause();load()}};
+ load()}
 
 /* ---------- own song from phone folder: pick -> 20 sec cut (ticks come in Preview) ---------- */
 const localSong=f=>({local:true,file:f,title:(f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'My song').slice(0,100),movie:'',music_director:'',year:null,audio_url:URL.createObjectURL(f),uploader_name:'You'});
@@ -156,7 +181,7 @@ function bindTap(art,song,start,pb){const med=[...art.querySelectorAll('img,vide
  if(med.tagName==='VIDEO'){med.muted=true;med.addEventListener('volumechange',()=>{if(!med.muted)med.muted=true});
   med.addEventListener('play',go);med.addEventListener('pause',stop);med.addEventListener('ended',stop);
   med._ys={on:()=>{med.play().catch(()=>{})},off:()=>{med.pause();stop()}}}
- else{med.style.cursor='pointer';med.addEventListener('click',()=>isOn()?stop():go());med._ys={on:go,off:stop}}
+ else{med.style.cursor='pointer';med.addEventListener('click',e=>{e.stopPropagation();isOn()?stop():go()});med._ys={on:go,off:stop}}
  AIO.observe(med)}
 
 /* ---------- song in Reel: video muted, song plays while the card is on screen ---------- */

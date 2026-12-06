@@ -39,6 +39,33 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
 /* fingertips: invisible touch areas — no ring, no glow */
 .tip{position:absolute;width:64px;height:64px;border:0;border-radius:50%;background:transparent;padding:0;outline:none}
 .tip:focus-visible{outline:3px dashed #ffd21f55;outline-offset:2px}
+.tabs{flex:none;display:flex;gap:8px;padding:0 14px 10px}
+.tab{flex:1;padding:9px 6px;border-radius:12px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-weight:700;font-size:.95rem}
+.tab[aria-selected=true]{background:#ffd21f;color:#2a1a00;border-color:#ffd21f;box-shadow:0 4px 0 #8a6200}
+.tab:focus-visible{outline:3px solid #38f2ff;outline-offset:2px}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+/* aakku-paakku game */
+#viewGame{overflow:auto;align-items:center;padding:0 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.word{flex:none;min-height:60px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 8px;font:800 1.6rem var(--disp);text-shadow:0 0 12px #38f2ff}
+.word.pop{animation:wp .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes wp{from{transform:scale(.5);opacity:0}}
+.word.win{color:#8be28d;font-size:1.9rem}.word.lose{color:#ffe08a;font-size:1.2rem}
+.board{position:relative;flex:none;width:100%;max-width:380px;aspect-ratio:1;container-type:inline-size;border-radius:50%;background:radial-gradient(circle,#ffffff14,#ffffff0a 70%);border:3px solid #38f2ff;box-shadow:0 0 22px #38f2ff88,inset 0 0 18px #0006}
+.lines{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;text-align:center;font-weight:700;font-size:.95rem;font-size:clamp(.8rem,4.9cqw,1.15rem);line-height:1.5;pointer-events:none}
+.ln{white-space:nowrap}
+.w{display:inline-block;margin:0 .1em;padding:0 .3em;border-radius:.6em;color:#cdbdf0;transition:background .12s,color .12s,transform .15s}
+.w.done{color:#fff}
+.w.on{background:#ffd21f;color:#2a1a00;transform:scale(1.12)}
+.dot{position:absolute;width:12%;aspect-ratio:1;margin:-6% 0 0 -6%;border:0;border-radius:50%;padding:0;transition:background .12s linear,transform .18s;box-shadow:inset 0 -5px 8px #0005,inset 0 4px 6px #fff6,0 3px 0 #0006}
+.dot:active{transform:scale(.9)}
+.dot.mine{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff4fb8,inset 0 -5px 8px #0005}
+.dot.hop{transform:scale(1.22);z-index:2;box-shadow:0 0 0 4px #fff,0 0 18px 4px #fff,inset 0 -5px 8px #0005}
+.dot.hop.mine{box-shadow:0 0 0 4px #fff,0 0 0 8px #ff4fb8,0 0 18px 4px #fff}
+.dot.hop::after{content:"👆";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:1.1rem;filter:drop-shadow(0 2px 2px #0008)}
+.conf{position:absolute;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:5;animation:fly2 .8s ease-out forwards}
+@keyframes fly2{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.gnote{margin:12px 0 0;max-width:380px;text-align:center;font-size:.74rem;color:#cdbdf0}
 @media(prefers-reduced-motion:reduce){.float{animation:none}.hand{transition-duration:.01s}}
 </style></head>
 <body>
@@ -46,7 +73,12 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
   <a class="back" href="dashboard.html" aria-label="Back to dashboard">← நம்ம ஏரியா</a>
   <h1>📼 80s · 90s retro</h1>
 </header>
+<nav class="tabs" role="tablist">
+  <button class="tab" id="tabHand" role="tab" aria-selected="true">✌ குழப்பம் தீர்க்கும் கை</button>
+  <button class="tab" id="tabGame" role="tab" aria-selected="false">⭕ ஆக்கு பாக்கு</button>
+</nav>
 
+<div class="view" id="viewHand">
 <section class="top" aria-live="polite">
   <p class="sub">கேள்வியை மனசுல நினைச்சு, விரல் நுனியைத் தொடுங்க 👇</p>
   <div class="bubble" id="bub">விரல் நுனியைத் தொடுங்க… 🤞</div>
@@ -65,6 +97,14 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
     </div>
   </div>
 </div>
+</div>
+
+<section class="view" id="viewGame" hidden>
+  <p class="sub" style="margin:0 0 4px;text-align:center">ஒரு வட்டத்தைத் தொடுங்க — பாட்டு முடியும்போது விரல் உங்க வட்டத்துல நிக்குமா? 👆</p>
+  <div class="word" id="word">தொடங்கலாமா? 🎶</div>
+    <div class="board" id="board" role="group" aria-label="வட்டங்கள்"><div class="lines" id="lines"></div></div>
+  <p class="gnote">இது அதிர்ஷ்ட விளையாட்டு மட்டுமே — வெற்றி வாய்ப்பு சுமார் 3-ல் 1. 🎲</p>
+</section>
 
 <script>
 const POS=['தைரியமா போ! உன்னால முடியும் 💪','மனசு சொல்றதை கேளு, சரியாவே இருக்கும் ✨','இப்பவே ஆரம்பிச்சிடு, நாளைக்கு தள்ளாதே ⏰','கண்டிப்பா நல்லா வரும் 🌈','முதல் அடி வச்சா பாதி வெற்றி தான் 👣','நம்ம ஏரியா பசங்க துணை இருக்கோம் 🤝','ஒரு தடவை முயற்சி பண்ணு, இழப்பு இல்ல 🙂','சைக்கிள் கத்துகிட்ட மாதிரி — விழுந்தாலும் எழுந்துடுவே 🚲','இது உனக்கு சரியான நேரம் 🕰️','பயம் கொஞ்சம் தான், வாய்ப்பு பெருசு 🎯'];
@@ -99,11 +139,57 @@ function moveHand(angle,shift,pulse){
   clearTimeout(hold);hold=setTimeout(()=>{hand.style.transition='';hand.style.transform=''},pulse?140:420);
 }
 addEventListener('pointerdown',e=>{
-  if(taps>=MAX||e.target.closest('.tip,a,button'))return;
+  if($('viewHand').hidden||taps>=MAX||e.target.closest('.tip,a,button'))return;
   const r=hand.getBoundingClientRect(),px=r.left+r.width/2,py=r.top+r.height*.92;       // wrist = pivot
   const dx=e.clientX-px,dy=Math.max(40,py-e.clientY);                                    // touches below the wrist count as "low"
   const ang=Math.max(-22,Math.min(22,Math.atan2(dx,dy)*180/Math.PI));
   moveHand(ang.toFixed(1),Math.round(Math.max(-12,Math.min(12,dx*.08))));popSnd(260);
 });
+
+/* ---------------- tabs ---------------- */
+function showTab(g){if(!g)song.pause();$('viewHand').hidden=g;$('viewGame').hidden=!g;$('tabHand').setAttribute('aria-selected',String(!g));$('tabGame').setAttribute('aria-selected',String(g))}
+$('tabHand').onclick=()=>showTab(false);$('tabGame').onclick=()=>showTab(true);
+
+/* ---------------- ஆக்கு பாக்கு (counting-out rhyme) ---------------- */
+const LINES=[['ஆக்கு','பாக்கு','வெத்தலை','பாக்கு'],['டாமூ','டூமூ','கொய்யா'],['அஸ்கலக்கடி','புஸ்கலக்கடி'],['சாகப்','போற','பையா!']];
+const GW=LINES.flat();                      // 12 beats — one finger-touch per word
+const N=10,PAL=['#ff4fb8','#38f2ff','#ffd21f','#8be28d','#ff9f1a','#b58cff'];
+const WIN_CHANCE=.34,STEP_MS=520;          // ~1 in 3 — change here
+const SONG_URL='aakku-paakku.mp3';          // put your song next to retro.html with this name -> plays in full when a circle is touched
+const song=new Audio();let songOK=false;song.preload='auto';
+song.addEventListener('loadedmetadata',()=>{songOK=isFinite(song.duration)&&song.duration>1});
+song.addEventListener('error',()=>{songOK=false});
+song.src=SONG_URL;
+const board=$('board'),wordEl=$('word'),linesEl=$('lines');
+const dots=[],base=[],ws=[];let shift=0,busy=false;
+LINES.forEach(ln=>{const d=document.createElement('div');d.className='ln';ln.forEach(w=>{const sp=document.createElement('span');sp.className='w';sp.textContent=w;d.appendChild(sp);ws.push(sp)});linesEl.appendChild(d)});
+for(let i=0;i<N;i++){const b=document.createElement('button');b.className='dot';b.type='button';b.setAttribute('aria-label','வட்டம் '+(i+1));
+  const an=i/N*6.2832-1.5708;b.style.left=(50+39*Math.cos(an))+'%';b.style.top=(50+39*Math.sin(an))+'%';   // kids sitting in a ring
+  base.push(i%PAL.length);b.onclick=()=>play(i);board.appendChild(b);dots.push(b)}
+const paint=()=>dots.forEach((d,i)=>d.style.background=PAL[(base[i]+shift)%PAL.length]);paint();
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=n=>Math.floor(Math.random()*n);
+const say2=(txt,cls)=>{wordEl.className='word pop '+(cls||'');wordEl.textContent=txt;void wordEl.offsetWidth};
+function confetti(d){const b=board.getBoundingClientRect(),r=d.getBoundingClientRect(),cols=['#ffd21f','#38f2ff','#8be28d','#fff','#ff4fb8'];
+  for(let i=0;i<18;i++){const c=document.createElement('i');c.className='conf';const a=i/18*6.283,l=40+Math.random()*50;
+    c.style.cssText='left:'+(r.left-b.left+r.width/2)+'px;top:'+(r.top-b.top+r.height/2)+'px;background:'+cols[i%5]+';--dx:'+Math.cos(a)*l+'px;--dy:'+Math.sin(a)*l+'px';board.appendChild(c);setTimeout(()=>c.remove(),900)}}
+async function play(p){
+  if(busy)return;busy=true;
+  let step=STEP_MS,useSong=false;
+  if(songOK&&soundOn()){try{song.currentTime=0;const pr=song.play();useSong=true;step=Math.max(300,song.duration*1000/GW.length);        // hops spread over the whole song
+    if(pr&&pr.catch)pr.catch(()=>{useSong=false})}catch(_){}}                                                                                 // (started inside the touch, so phones allow it)
+  dots.forEach(d=>d.classList.remove('mine','hop'));ws.forEach(c=>c.classList.remove('on','done'));say2('🎶');
+  dots[p].classList.add('mine');
+  const win=Math.random()<WIN_CHANCE;let L=p;if(!win)do{L=rnd(N)}while(L===p);          // where the last word lands
+  const st=((L-(GW.length-1))%N+N)%N,path=GW.map((_,k)=>(st+k)%N);   // finger goes round the circle, one child per word, last word lands on L
+  const wave=setInterval(()=>{shift=(shift+1)%PAL.length;paint()},120);                   // colours flow through every circle
+  let prev=null;
+  for(let i=0;i<GW.length;i++){
+    if(prev)prev.classList.remove('hop');prev=dots[path[i]];prev.classList.add('hop');
+    ws.forEach((c,k)=>{c.classList.toggle('on',k===i);c.classList.toggle('done',k<i)});if(!useSong)popSnd(420+i*90);await wait(step)}
+  clearInterval(wave);song.pause();
+  if(win){say2('🎉 வெற்றி!','win');confetti(dots[p]);[600,760,950,1200].forEach((f,k)=>setTimeout(()=>popSnd(f),k*110))}
+  else{say2('🙂 அடுத்தமுறை முயற்சி செய்யுங்கள்','lose');popSnd(220)}
+  busy=false;
+}
 </script>
 </body></html>

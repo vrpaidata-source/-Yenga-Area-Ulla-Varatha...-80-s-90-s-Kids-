@@ -53,9 +53,9 @@ const st=document.createElement('style');st.textContent=`
 .ys-wvw{position:relative;border-radius:12px;overflow:hidden;background:#eef5f3;height:84px}
 .ys-wv{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ys-wv::-webkit-scrollbar{display:none}
 .ys-hl{position:absolute;top:0;bottom:0;border:2px solid var(--teal);border-radius:6px;background:rgba(15,118,110,.10);box-shadow:0 0 0 100vmax rgba(255,255,255,.72);pointer-events:none;box-sizing:border-box}
-.ys-sub{font-size:.8rem;color:var(--muted);line-height:1.35;margin:1px 0}.ys-sub b{color:var(--ink)}
+.ys-sub{font-size:.8rem;color:var(--muted);line-height:1.35;margin:1px 0}.ys-sub b,.ys-t{color:var(--ink)}.ys-t{font-weight:700}
 .ys-sz{font-size:.8rem;color:var(--muted);background:var(--mint);border-radius:10px;padding:7px 10px;line-height:1.4}`;
-st.textContent+='.ys-chip{display:none!important}';st.textContent+='.posthead .meta{display:flex;flex-direction:column}.posthead .meta .ys-sub{order:9}';document.head.appendChild(st);
+st.textContent+='.ys-chip{display:none!important}';st.textContent+='.posthead .meta{display:flex;flex-direction:column}.posthead .meta .ys-sub{order:9;margin-top:6px;padding:7px 10px;border-radius:12px;background:linear-gradient(90deg,#fff8e4,#fff);border-left:4px solid var(--gold);font-family:DotGothic16,Latha,"Mukta Malar",sans-serif;font-size:.92rem;line-height:1.5;color:var(--ink)}.ys-sub .ys-t{font-size:1.05rem;font-weight:700;color:#0B3B3C;letter-spacing:.02em}.posthead .meta .ys-sub b{display:inline;white-space:normal;overflow:visible}';document.head.appendChild(st);
 
 /* ---------- helpers ---------- */
 function modal(html){document.querySelector('.ys-ov')?.remove();const m=document.createElement('div');m.className='ys-ov';
@@ -171,7 +171,7 @@ let ft;async function decorate(){const F=$('feed');if(!F||!sb())return;
  const s=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const M={};(s.data||[]).forEach(x=>M[x.id]=x);
  p.data.forEach(x=>{const song=M[x.song_id],art=F.querySelector('article.post[data-id="'+x.id+'"]');if(!song||!art||art.querySelector('.ys-sub'))return;
   const pb=document.createElement('button');
-  const mt=art.querySelector('.posthead .meta');if(mt){const d=document.createElement('div');d.className='ys-sub';d.innerHTML='🎵 <b>'+esc(song.title)+'</b> · '+meta(song)+'<br>'+credit(song)+'';mt.insertBefore(d,mt.children[1]||null)}
+  const mt=art.querySelector('.posthead .meta');if(mt){const d=document.createElement('div');d.className='ys-sub';d.innerHTML='🎵 <span class="ys-t">'+esc(song.title)+'</span> · '+meta(song)+'<br>'+credit(song)+'';mt.insertBefore(d,mt.children[1]||null)}
   bindTap(art,song,x.song_start,pb,x.song_len)})}
 
 /* auto: post screen-la varumbodhu song thaanaa play; vittu poga pause. Photo tap = play/stop. Video play/pause = song play/pause (video muted) */

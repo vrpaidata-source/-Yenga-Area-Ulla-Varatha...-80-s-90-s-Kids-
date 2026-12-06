@@ -1,4 +1,5 @@
-/* YAU MUSIC v4 (crop 9:16/16:9/free, scrolling 20s cut, minimal ticks, donated-by credit).
+/* YAU MUSIC v5 (every uploaded song = 20 sec compressed clip only, donated too).
+   YAU MUSIC v4 (crop 9:16/16:9/free, scrolling 20s cut, minimal ticks, donated-by credit).
    YAU MUSIC v3 (flow: IMAGE -> Edit page [colour names + Add song + Preview] -> Preview page [ticks + Send]).
    YAU MUSIC v2: song library + user upload (original-copy tick) + admin approval
    v2: photo+VIDEO colour tool with song buttons inside, cut -> auto Preview, audience (Public/Friends/Followers/Only me),
@@ -94,7 +95,7 @@ function openTrim(s){A.pause();
  function paint(){const x=C.getContext('2d'),col=(getComputedStyle(document.body).getPropertyValue('--teal')||'#0f766e').trim()||'#0f766e';x.clearRect(0,0,C.width,84);
   const len=dur*PXS,n=Math.floor(len/3);for(let i=0;i<n;i++){const v=peaks?peaks[Math.min(peaks.length-1,Math.floor(i/n*peaks.length))]:.15,h=Math.max(3,v*66);x.fillStyle=col;x.globalAlpha=peaks?.75:.35;x.fillRect(pad+i*3,(84-h)/2+6,2,h)}
   x.globalAlpha=1;x.fillStyle='#456';x.font='10px sans-serif';for(let t=0;t<=dur;t+=5){x.fillRect(pad+t*PXS,0,1,t%30===0?14:t%10===0?9:5);if(t%30===0)x.fillText(fmt(t),pad+t*PXS+3,12)}}
- au.preload='metadata';au.onloadedmetadata=async()=>{dur=au.duration||0;const W=V.clientWidth,hw=Math.min(CLIP,dur)*PXS;pad=Math.max(0,(W-hw)/2);
+ au.preload='metadata';au.onloadedmetadata=async()=>{dur=isFinite(au.duration)?au.duration:CLIP;const W=V.clientWidth,hw=Math.min(CLIP,dur)*PXS;pad=Math.max(0,(W-hw)/2);
   H.style.left=pad+'px';H.style.width=hw+'px';C.width=Math.ceil(pad*2+dur*PXS);start=Math.max(0,Math.min(start,Math.max(0,dur-CLIP)));
   paint();requestAnimationFrame(()=>{V.scrollLeft=start*PXS});P.disabled=false;Ap.disabled=false;ui();
   if(s.local&&s.file){peaks=await peaksOf(s.file,Math.floor(dur*PXS/3));if(peaks)paint()}};
@@ -104,7 +105,7 @@ function openTrim(s){A.pause();
  P.onclick=()=>{if(!au.paused){stop();return}au.currentTime=start;au.play().catch(()=>{});P.textContent='⏸ Stop'};
  V.onscroll=()=>{if(!dur)return;start=Math.max(0,Math.min(Math.round(V.scrollLeft/PXS*2)/2,Math.max(0,dur-CLIP)));ui();clearTimeout(dt);dt=setTimeout(()=>{if(!au.paused)au.currentTime=start},150)};
  Ap.onclick=()=>{au.pause();commit(Object.assign({},s,{start}),start)}}
-function commit(s,start){picked=s;window.__songId=s.local?null:s.id;window.__songStart=start;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}}
+function commit(s,start){picked=s;if(s.local){s.savedId=null;s.clipP=encodeClip(s.file,start)}window.__songId=s.local?null:s.id;window.__songStart=start;A.pause();renderSel();document.querySelector('.ys-ov')?.remove();const pg=$('ysLib');if(pg){pg.remove();document.body.style.overflow=''}}
 async function library(body){body.innerHTML='<div id="ysLB"></div><div id="ysMine"></div>';libList($('ysLB'),'Select');mineList($('ysMine'))}
 function libList(box,label){
  box.innerHTML='<input class="ys-search" placeholder="Song / movie / music director தேடுங்க"><div class="ysl">Loading…</div>';
@@ -270,7 +271,23 @@ async function bakeVid(msg){
  return new File([blob],(f.name.replace(/\.[^.]+$/,'')||'video')+'-yg.'+(/mp4/.test(mt)?'mp4':'webm'),{type:blob.type})}
 /* already graded+compressed files skip the second squeeze (no double quality loss, no double wait) */
 const _sq=window.yauSqueeze;window.yauSqueeze=function(f,m,q){return f&&NAMEG.test(f.name||'')?f:(_sq?_sq.apply(this,arguments):f)};
-/* own song, NOT given to library: keep only the 20 sec cut as a small mono WAV (about 0.9 MB instead of up to 10 MB) */
+/* 20 sec clip -> AAC (mp4) or Opus (webm) ~48 kbps = ~120 KB. Real-time record of a silent stream, runs in background after Apply. WAV fallback. */
+async function encodeClip(file,start){
+ try{if(!window.MediaRecorder)throw 0;
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
+  try{buf=await ac.decodeAudioData(await file.arrayBuffer())}catch(e){try{ac.close()}catch(_){}throw e}
+  const mt=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt){try{ac.close()}catch(_){}throw 0}
+  const dur=Math.min(CLIP,Math.max(1,buf.duration-start));if(ac.state==='suspended')await ac.resume();
+  const src=ac.createBufferSource(),g=ac.createGain(),ds=ac.createMediaStreamDestination();src.buffer=buf;src.connect(g);g.connect(ds);
+  const t0=ac.currentTime;g.gain.setValueAtTime(1,t0);g.gain.setValueAtTime(1,t0+Math.max(0,dur-.6));g.gain.linearRampToValueAtTime(0,t0+dur);
+  const rec=new MediaRecorder(ds.stream,{mimeType:mt,audioBitsPerSecond:48000}),ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  const done=new Promise(r=>rec.onstop=r);rec.start(500);src.start(0,start,dur);
+  let ended=false;const fin=()=>{if(ended)return;ended=true;try{if(rec.state!=='inactive')rec.stop()}catch(_){}};src.onended=fin;setTimeout(fin,(dur+3)*1000);
+  await done;try{ac.close()}catch(_){}
+  const blob=new Blob(ch,{type:mt.split(';')[0]});if(!blob.size)throw 0;
+  return{blob,ext:/mp4/.test(mt)?'m4a':'webm',type:blob.type}
+ }catch(_){try{return{blob:await clipWav(file,start),ext:'wav',type:'audio/wav'}}catch(e){return null}}}
+/* (fallback) 20 sec mono WAV: keep only the 20 sec cut as a small mono WAV (about 0.9 MB instead of up to 10 MB) */
 async function clipWav(file,start){
  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
  try{buf=await ac.decodeAudioData(await file.arrayBuffer())}finally{try{ac.close()}catch(_){}}
@@ -284,14 +301,15 @@ async function clipWav(file,start){
 async function saveLocal(s,donate,msg){if(s.savedId)return s.savedId;
  const u=(await sb().auth.getUser()).data.user,esq=x=>x.replace(/[%_\\]/g,'\\$&');
  if(donate){const d=await sb().from('yau_songs').select('id').ilike('title',esq(s.title)).ilike('movie',esq(s.movie)).eq('status','approved').limit(1);if(d.data&&d.data[0])throw Error('Indha song already YAU MUSIC library-la irukku. Library-la irundhu select pannunga.')}
- let f=s.file,ext=(f.name.split('.').pop()||'mp3').replace(/[^a-z0-9]/gi,''),ctype=f.type||'audio/mpeg',clipped=false;
- if(!donate){try{msg.textContent='Song 20 sec cut compress aagudhu…';const bl=await clipWav(f,s.start||0);f=new File([bl],'clip.wav',{type:'audio/wav'});ext='wav';ctype='audio/wav';clipped=true}catch(_){/* decode failed -> upload original */}}
+ msg.textContent='Song 20 sec compress aagudhu…';
+ const c=await (s.clipP||encodeClip(s.file,s.start||0));if(!c||!c.blob.size)throw Error('Song compress aagala. Vera song try pannunga.');
+ const f=c.blob,ext=c.ext,ctype=c.type;
  msg.textContent='Song upload aagudhu…';const path=u.id+'/'+Date.now()+'.'+ext;
  const up=await sb().storage.from('songs').upload(path,f,{upsert:false,contentType:ctype,cacheControl:'31536000'});if(up.error)throw up.error;
  const url=sb().storage.from('songs').getPublicUrl(path).data.publicUrl;
  const ins=await sb().from('yau_songs').insert({title:s.title,movie:s.movie,music_director:s.music_director,year:s.year,audio_url:url,audio_path:path,uploader_id:u.id,status:donate?'pending':'personal',original_confirmed:true}).select('id').single();
  if(ins.error){await sb().storage.from('songs').remove([path]);throw ins.error}
- s.savedId=ins.data.id;if(clipped)s.start=0;return s.savedId}
+ s.savedId=ins.data.id;s.start=0;return s.savedId}
 
 function openPreview(orig){const C=YAU.create,s=picked,has=!!s,loc=has&&!!s.local,f=C.file;let media='',isVid=false,pv=null;
  if(ED.live){ED.live.stop();ED.live=null}

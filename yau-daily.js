@@ -107,6 +107,22 @@
 .yd-led{display:inline-block;margin:14px 0 4px;padding:6px 16px;border-radius:10px;background:#1b0d00;color:#ff9f1a;font:700 2.2rem/1 'DotGothic16','Courier New',monospace;letter-spacing:.12em;box-shadow:inset 0 0 12px #000,0 0 0 3px #4a4a52;text-shadow:0 0 8px #ff7a00}
 .yd-rewmsg{min-height:4.6em;margin:8px 0 0;font-size:1.05rem;color:var(--text,#14272A)!important}
 .yd-sec2{display:flex;gap:10px}.yd-sec2 .yd-btn{margin-top:10px}
+/* retro entry button (separate from the touch-to-show side tabs) */
+.yd-retro-btn{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:62;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:999px;text-decoration:none;background:linear-gradient(#2e2e36,#1b1b22);color:#ffd21f;font:700 11px/1 'DotGothic16','Courier New',monospace;letter-spacing:.08em;box-shadow:0 4px 0 #0b0b0f,0 8px 14px rgba(0,0,0,.35);border:1px solid #ffd21f55}
+.yd-retro-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0b0f}
+.yd-retro-btn i{font-style:normal;font-size:15px}
+@media(min-width:1100px){.yd-retro-btn{bottom:24px;right:24px}}
+/* cassette-style rewind button + retro modal */
+#yauRewind{position:relative;border:0;border-radius:14px;padding:13px 16px 13px 70px;background:linear-gradient(#2e2e36,#1b1b22)!important;color:#ffd21f!important;font-weight:800;text-align:left;box-shadow:0 6px 0 #0b0b0f,0 10px 12px rgba(0,0,0,.3)}
+#yauRewind:active{transform:translateY(4px);box-shadow:0 2px 0 #0b0b0f}
+#yauRewind::before{content:"";position:absolute;left:12px;top:50%;margin-top:-17px;width:46px;height:34px;border-radius:5px;background:radial-gradient(circle at 12px 21px,#15171f 5px,#fff 6px 7px,transparent 8px),radial-gradient(circle at 34px 21px,#15171f 5px,#fff 6px 7px,transparent 8px),#f6e7b4;border-top:8px solid #e8553b}
+.yd-box.yd-retro{background:linear-gradient(145deg,#d9dde6,#8e95a6 55%,#c7cbd6);border-top-color:#ffd21f;box-shadow:inset 0 0 0 2px #fff7,0 30px 80px -20px rgba(0,0,0,.6)}
+.yd-retro h2{color:#12141c;text-shadow:0 1px 0 #fff8}
+.yd-retro p{color:#2b2f3a}
+.yd-retro .yd-btn{background:linear-gradient(#f4f5f8,#aab0bd);color:#222;box-shadow:0 6px 0 #6b7283,0 9px 8px #0004}
+.yd-retro .yd-btn:active{transform:translateY(5px);box-shadow:0 1px 0 #6b7283}
+.yd-retro .yd-btn:disabled{opacity:.6}
+.yd-retro .yd-btn.alt{background:linear-gradient(#ffe36a,#e9a800);border:0;box-shadow:0 6px 0 #8a6200,0 9px 8px #0004}
 @media (prefers-reduced-motion:reduce){.yd-cas.go .yd-reel,.yd-cas.go .yd-pencil{animation:none}}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -373,7 +389,7 @@
       '<div class="yd-cas" id="ydCas">' + CASSETTE + '<div class="yd-pencil">✏️</div></div><div class="yd-led" id="ydLed">' + new Date().getFullYear() + '</div>' +
       '<p class="yd-rewmsg" id="ydRwMsg"></p><div class="yd-sec2"><button class="yd-btn" id="ydRwGo">⏪ ரிவைண்ட்</button></div>' +
       '<div class="yd-sec2"><button class="yd-btn alt" id="ydRwPost" hidden>📝 Post போடு</button><button class="yd-btn alt" id="ydRwX">மூடு</button></div>');
-    ov.id = 'ydRw';
+    ov.id = 'ydRw'; ov.querySelector('.yd-box').classList.add('yd-retro');
     const cas = ov.querySelector('#ydCas'), led = ov.querySelector('#ydLed'), msg = ov.querySelector('#ydRwMsg'),
       go = ov.querySelector('#ydRwGo'), post = ov.querySelector('#ydRwPost'), sub = ov.querySelector('#ydRwSub');
     let busy = false, stopSnd = () => {}, raf = 0, current = '';
@@ -400,6 +416,13 @@
       const i = $('postBody'); close();
       if (i) { i.value = '📼 ' + current + ' ' + led.textContent + ' #90sKids '; i.focus(); i.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     };
+  }
+  function addRetroButton() {
+    if (document.querySelector('.yd-retro-btn')) return;
+    const a = document.createElement('a');
+    a.className = 'yd-retro-btn'; a.href = 'retro.html'; a.setAttribute('aria-label', '80s 90s retro page');
+    a.innerHTML = '<i>📼</i><span>80s·90s retro</span>';
+    document.body.appendChild(a);
   }
   function addRewindButton() {
     const card = document.querySelector('.card.memory');
@@ -433,6 +456,7 @@
     await until(() => $('username') && $('username').value, 8000);
     userName = ($('username') && $('username').value) || (u.user_metadata && u.user_metadata.full_name) || (u.email || '').split('@')[0] || 'Member';
 
+    addRetroButton();
     trackTime(); watchTrain();
     if (!data.att[dayKey()]) await attendance(false);
     if (data.att[dayKey()] && data.monthShown !== monKey()) await month(false);

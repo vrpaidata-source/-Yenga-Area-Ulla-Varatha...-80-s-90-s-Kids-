@@ -128,7 +128,32 @@ function openLibrary(){$('ysLib')?.remove();
  p.innerHTML='<div class="ys-ph"><button id="ysBack" aria-label="Back">←</button><b>🎵 YAU MUSIC Library</b></div><div class="ys-pb"><section class="card"><h2>＋ என் song (phone folder)</h2><div id="ysUp"></div></section><section class="card"><div id="ysMine2"></div></section><section class="card"><h2>🎶 Library</h2><div id="ysLB2"></div></section></div>';
  document.body.appendChild(p);document.body.style.overflow='hidden';
  $('ysBack').onclick=()=>{A.pause();p.remove();document.body.style.overflow=''};
- uploadForm($('ysUp'),()=>mineList($('ysMine2')));libList($('ysLB2'),'Use');mineList($('ysMine2'))}
+ uploadForm($('ysUp'),()=>mineList($('ysMine2')));libList($('ysLB2'),'Use');mineList($('ysMine2'));adminSongs(p.querySelector('.ys-pb'))}
+
+/* ---------- ADMIN: user song check + title / movie / music director edit + approve / reject ---------- */
+async function adminSongs(pb){let ok=false;try{const r=await sb().rpc('is_admin');ok=r.data===true}catch(_){}if(!ok)return;
+ const sec=document.createElement('section');sec.className='card';sec.innerHTML='<h2>🛡️ Admin · Song review</h2><div class="ys-chips" id="asT"><button type="button" data-s="pending" class="on">Pending</button><button type="button" data-s="personal">Own songs</button><button type="button" data-s="approved">Approved</button><button type="button" data-s="rejected">Rejected</button></div><div id="asL"></div>';
+ pb.insertBefore(sec,pb.firstChild);let st='pending';const L=sec.querySelector('#asL');
+ const inp=(k,v,ph,w)=>'<input data-k="'+k+'" value="'+esc(v)+'" placeholder="'+ph+'" maxlength="100" style="padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#f6faf9;'+(w?'width:'+w+';':'flex:1;min-width:0;')+'">';
+ async function load(){L.innerHTML='<p class="ys-msg">Loading…</p>';
+  const r=await sb().from('yau_songs').select(COLS).eq('status',st).order('created_at',{ascending:false}).limit(40);
+  if(r.error){L.innerHTML='<p class="ys-msg err">'+esc(r.error.message)+'</p>';return}
+  L.innerHTML=r.data.length?r.data.map(x=>'<div class="ys-row" data-id="'+esc(x.id)+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px;align-items:center"><button data-a="p" aria-label="Play">▶</button><small style="flex:1">'+credit(x)+' · '+esc(x.status)+'</small></div>'
+   +'<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">'+inp('title',x.title,'Song title','100%')+inp('movie',x.movie,'Movie','100%')+inp('music_director',x.music_director,'Music director','100%')+inp('year',x.year||'','Year','100px')+'</div>'
+   +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go" data-a="s">💾 Save</button>'+(st!=='approved'?'<button class="go" data-a="ok">✅ Approve</button>':'')+(st!=='rejected'?'<button class="no" data-a="no">❌ Reject</button>':'')+'</div><p class="ys-msg" data-m></p></div>').join(''):'<p class="ys-msg">Songs illa</p>';
+  L._d={};r.data.forEach(x=>L._d[x.id]=x)}
+ sec.querySelector('#asT').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st=b.dataset.s;sec.querySelectorAll('#asT button').forEach(x=>x.classList.toggle('on',x===b));A.pause();load()};
+ L.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const row=b.closest('.ys-row'),id=row.dataset.id,x=L._d[id],m=row.querySelector('[data-m]'),k=b.dataset.a;
+  if(k==='p'){play(x.audio_url,b);return}
+  const v={};row.querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.value.trim());
+  const upd={title:v.title,movie:v.movie,music_director:v.music_director,year:v.year?(+v.year||null):null};
+  if(!upd.title){m.className='ys-msg err';m.textContent='Title venum';return}
+  if(k==='ok')upd.status='approved';
+  if(k==='no'){const r=prompt('Reject reason (user-ku theriyum)');if(r===null)return;upd.status='rejected';upd.reject_reason=r.slice(0,200)}
+  b.disabled=true;const q=await sb().from('yau_songs').update(upd).eq('id',id).select('id');b.disabled=false;
+  if(q.error||!q.data||!q.data.length){m.className='ys-msg err';m.textContent=q.error?q.error.message:'Save aagala (admin update permission illa: SQL policy run pannunga)';return}
+  if(k==='s'){m.className='ys-msg';m.textContent='✓ Saved';Object.assign(x,upd)}else{A.pause();load()}};
+ load()}
 
 /* ---------- own song from phone folder: pick -> 20 sec cut (ticks come in Preview) ---------- */
 const localSong=f=>({local:true,file:f,title:(f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'My song').slice(0,100),movie:'',music_director:'',year:null,audio_url:URL.createObjectURL(f),uploader_name:'You'});
@@ -143,21 +168,21 @@ let ft;async function decorate(){const F=$('feed');if(!F||!sb())return;
  const arts=[...F.querySelectorAll('article.post[data-id]:not([data-ys])')];if(!arts.length)return;arts.forEach(a=>a.dataset.ys=1);
  const p=await sb().from('posts').select('id,song_id,song_start').in('id',arts.map(a=>a.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
  const s=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const M={};(s.data||[]).forEach(x=>M[x.id]=x);
- p.data.forEach(x=>{const song=M[x.song_id],art=F.querySelector('article.post[data-id="'+x.id+'"]');if(!song||!art||art.querySelector('.ys-chip'))return;
-  const c=document.createElement('div');c.className='ys-chip';
-  c.innerHTML='<button aria-label="Play">▶</button><div class="t"><b>🎵 '+esc(song.title)+'</b><small>படம் / video தொட்டாலும் play ஆகும்</small></div><button aria-label="Report song" title="Report">⚠</button>';
-  const [pb,rb]=c.querySelectorAll('button');pb.onclick=()=>playClip(song.audio_url,pb,x.song_start);
-  const mt=art.querySelector('.posthead .meta');if(mt){const d=document.createElement('div');d.className='ys-sub';d.innerHTML='🎵 <b>'+esc(song.title)+'</b> · '+meta(song)+'<br>'+credit(song);mt.insertBefore(d,mt.children[1]||null)}
-  bindTap(art,song,x.song_start,pb);
-  rb.onclick=async()=>{const r=prompt('Indha song-ku enna problem? (copyright / vera)');if(r===null)return;const q=await sb().from('song_reports').insert({song_id:song.id,reason:r.slice(0,300)});alert(q.error?(q.error.code==='23505'?'Already report pannittinga':q.error.message):'Report anuppiyachu. Admin paarpaar.')};
-  const after=art.querySelector('.postactions');after?art.insertBefore(c,after):art.appendChild(c)})}
+ p.data.forEach(x=>{const song=M[x.song_id],art=F.querySelector('article.post[data-id="'+x.id+'"]');if(!song||!art||art.querySelector('.ys-sub'))return;
+  const pb=document.createElement('button');
+  const mt=art.querySelector('.posthead .meta');if(mt){const d=document.createElement('div');d.className='ys-sub';d.innerHTML='🎵 <b>'+esc(song.title)+'</b> · '+meta(song)+'<br>'+credit(song)+' <button type="button" class="ys-rp" aria-label="Report song" title="Report" style="border:0;background:none;padding:0 4px;font-size:.85rem">⚠</button>';mt.insertBefore(d,mt.children[1]||null);
+   d.querySelector('.ys-rp').onclick=async()=>{const r=prompt('Indha song-ku enna problem? (copyright / vera)');if(r===null)return;const q=await sb().from('song_reports').insert({song_id:song.id,reason:r.slice(0,300)});alert(q.error?(q.error.code==='23505'?'Already report pannittinga':q.error.message):'Report anuppiyachu. Admin paarpaar.')}}
+  bindTap(art,song,x.song_start,pb)})}
 
-/* tap photo = song play/stop; video play/pause drives the song (video itself stays muted) */
-function bindTap(art,song,start,pb){const med=[...art.querySelectorAll('img,video')].find(e=>!e.closest('.posthead,.avatar,button,.ys-chip'));if(!med)return;
+/* auto: post screen-la varumbodhu song thaanaa play; vittu poga pause. Photo tap = play/stop. Video play/pause = song play/pause (video muted) */
+const AIO=new IntersectionObserver(es=>es.forEach(e=>{const h=e.target._ys;if(h)e.isIntersecting?h.on():h.off()}),{threshold:.6});
+function bindTap(art,song,start,pb){const med=[...art.querySelectorAll('img,video')].find(e=>!e.closest('.posthead,.avatar,button'));if(!med)return;
+ const isOn=()=>playBtn===pb&&!A.paused,go=()=>{if(!isOn())playClip(song.audio_url,pb,start)},stop=()=>{if(isOn()){A.pause();pb.textContent='▶'}};
  if(med.tagName==='VIDEO'){med.muted=true;med.addEventListener('volumechange',()=>{if(!med.muted)med.muted=true});
-  med.addEventListener('play',()=>{if(!(playBtn===pb&&!A.paused))playClip(song.audio_url,pb,start)});
-  const off=()=>{if(playBtn===pb&&!A.paused){A.pause();pb.textContent='▶'}};med.addEventListener('pause',off);med.addEventListener('ended',off)}
- else{med.style.cursor='pointer';med.addEventListener('click',()=>playClip(song.audio_url,pb,start))}}
+  med.addEventListener('play',go);med.addEventListener('pause',stop);med.addEventListener('ended',stop);
+  med._ys={on:()=>{med.play().catch(()=>{})},off:()=>{med.pause();stop()}}}
+ else{med.style.cursor='pointer';med.addEventListener('click',()=>isOn()?stop():go());med._ys={on:go,off:stop}}
+ AIO.observe(med)}
 
 /* ---------- song in Reel: video muted, song plays while the card is on screen ---------- */
 const R=new Audio();R.loop=true;let rmute=false,SONGM={};

@@ -90,16 +90,17 @@ $('list').onclick=async e=>{const rv=e.target.closest('button[data-rv]');if(rv){
   const d=w.dataset,args={p_kind:k,p_report:d.r||null,p_user:d.u||null,p_post:d.p||null,p_days:7};
   const ask={ban:'இந்த user-ஐ permanent ban பண்ணவா?',remove:'Post-ஐ நிரந்தரமா remove பண்ணவா?',suspend:'7 நாள் suspend பண்ணவா?'}[k];
   await act(args,ask);if(tab==='users')users()};
-async function songs(){const L=$('list'),C='id,title,movie,music_director,year,audio_url,uploader_name,status,confirmed_at';
+async function songs(){const L=$('list'),C='id,title,movie,music_director,year,audio_url,audio_path,uploader_name,status,confirmed_at';
   const[p,ap]=await Promise.all([sb.from('yau_songs').select(C).eq('status','pending').order('created_at').limit(50),sb.from('yau_songs').select(C).eq('status','approved').order('created_at',{ascending:false}).limit(30)]);
   if(p.error)return say(p.error.message);
-  const ids=[...(p.data||[]),...(ap.data||[])].map(x=>x.id),rc={};
+  const signSongs=async a=>Promise.all((a||[]).map(async x=>{if(x.audio_path){const z=await sb.storage.from('songs').createSignedUrl(x.audio_path,3600);x.audio_url=!z.error&&z.data?.signedUrl?z.data.signedUrl:''}return x}));const pending=await signSongs(p.data),approved=await signSongs(ap.data);
+  const ids=[...pending,...approved].map(x=>x.id),rc={};
   if(ids.length){const q=await sb.from('song_reports').select('song_id').in('song_id',ids);(q.data||[]).forEach(x=>rc[x.song_id]=(rc[x.song_id]||0)+1)}
   const card=(x,pend)=>`<div class="card"><b>${esc(x.title)}</b> <span class="pill ${pend?'warn':''}">${pend?'Pending':'Approved'}</span>${rc[x.id]?` <span class="pill hi">⚠ ${rc[x.id]} report(s)</span>`:''}
   <p class="small">${esc([x.movie,x.music_director,x.year].filter(Boolean).join(' · '))}<br>Uploaded by ${esc(x.uploader_name||'Member')}<br>✔ "Original copy" tick: ${x.confirmed_at?ago(x.confirmed_at):'-'}</p>
   ${/^https:\/\//.test(x.audio_url||'')?`<audio class="pv" controls preload="none" src="${esc(x.audio_url)}"></audio>`:''}
   <div class="row" data-sid="${x.id}">${pend?'<button data-sg="approve">Approve</button><button data-sg="reject" class="d">Reject</button>':'<button data-sg="remove" class="d">Remove</button>'}</div></div>`;
-  L.innerHTML='<h3>Pending ('+(p.data||[]).length+')</h3>'+((p.data||[]).map(x=>card(x,1)).join('')||'<div class="card small center">Approve panna song illa ✓</div>')+'<h3>Approved (latest 30)</h3>'+((ap.data||[]).map(x=>card(x,0)).join('')||'<div class="card small center">-</div>')}
+  L.innerHTML='<h3>Pending ('+pending.length+')</h3>'+(pending.map(x=>card(x,1)).join('')||'<div class="card small center">Approve panna song illa ✓</div>')+'<h3>Approved (latest 30)</h3>'+(approved.map(x=>card(x,0)).join('')||'<div class="card small center">-</div>')}
 $('list').addEventListener('click',async e=>{const b=e.target.closest('button[data-sg]');if(!b)return;const a=b.dataset.sg,id=b.closest('[data-sid]').dataset.sid;let reason=null;
   if(a!=='approve'){reason=prompt(a==='reject'?'Reject reason (user-ku theriyum):':'Remove reason:','');if(reason===null)return}
   b.disabled=true;const r=await sb.rpc('admin_review_song',{p_id:id,p_action:a,p_reason:reason});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);load()});

@@ -227,10 +227,10 @@ img, video, picture, canvas {
 async function yauHash(f){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);return hx}
 function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
 async function yauRegUpload(f){try{if(!f)return;let h=null;if(/^image/.test(f.type))h=await yauHash(f);else if(/^video/.test(f.type))h=await yauVideoHash(f).catch(()=>null);const q=await sb.from('posts').select('id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;await sb.rpc('register_upload',{p_post:id,p_hash:h})}catch(e){console.warn('reg upload',e)}}
-async function uploadPostPhoto(f){if(!f)return null;f=await yauSqueeze(f,1080,.72);if(f.size>(/^video/.test(f.type)?6:8)*1024*1024)throw Error(/^video/.test(f.type)?'Video 6MB-க்கு கீழே இருக்க வேண்டும்':'Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}window.__moreFeed=()=>{window.__FN=(window.__FN||15)+15;return loadFeed()};async function loadFeed(){let r=await sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(window.__FN||15);if(r.error){$('feed').innerHTML='<div class="empty">Feed load failed. Setup SQL/storage first.</div>';return}let posts=r.data||[];if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}let ids=[...new Set(posts.map(p=>p.user_id))],fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id)),pr=await sb.from('profiles').select('id,username,avatar_url').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);$('feed').innerHTML=posts.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id;return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+(p.image_url&&String(p.image_url).startsWith(URL+'/')?'<img src="'+esc(p.image_url)+'" loading="lazy" decoding="async">':'')+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');$('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext').textContent,n=prompt('Edit post',text);if(n===null)return;let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.followpost').forEach(b=>b.onclick=()=>follow(b.dataset.user,b))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} $('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost');b.disabled=true;$('status').textContent='Posting…';try{let image_url=await uploadPostPhoto(f),r=await sb.from('posts').insert({user_id:user.id,body,image_url,...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{}),...(window.__songId?{song_id:window.__songId,song_start:window.__songStart||0,song_len:window.__songLen||20}:{})});if(r.error)throw r.error;yauRegUpload(f);window.yauSongClear&&window.yauSongClear();$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){$('status').textContent=e.message}finally{b.disabled=false}};
-async function loadPeople(q=''){let r=await sb.from('profiles').select('id,username,area,bio,avatar_url').neq('id',user.id).limit(60);if(r.error)return;let list=(r.data||[]).filter(x=>!q||[x.username,x.area,x.bio].join(' ').toLowerCase().includes(q.toLowerCase()));let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id);let followed=new Set((fr.data||[]).map(x=>x.following_id));$('people').innerHTML=list.map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b><div class="small">'+esc(x.area||'')+'</div><button class="btn follow" data-id="'+x.id+'">'+(followed.has(x.id)?'Following ✓':'Follow')+'</button></div>').join('')||'<div class="empty">No people found</div>';document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>follow(b.dataset.id,b))}async function follow(id,button=null){if(button)button.disabled=true;try{let check=await sb.from('follows').select('follower_id,following_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();if(check.error)throw check.error;if(check.data){let x=await sb.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(x.error)throw x.error;if(button)button.textContent='Follow'}else{let x=await sb.from('follows').insert({follower_id:user.id,following_id:id});if(x.error)throw x.error;if(button)button.textContent='Following ✓';await sb.from('notifications').insert({user_id:id,actor_id:user.id,kind:'follow',content:'started following you'})}await loadPeople($('search').value);await loadFeed()}catch(e){alert(e.message)}finally{if(button)button.disabled=false}}$('search').oninput=()=>loadPeople($('search').value);
+async function uploadPostPhoto(f){if(!f)return null;f=await yauSqueeze(f,1080,.72);if(f.size>(/^video/.test(f.type)?6:8)*1024*1024)throw Error(/^video/.test(f.type)?'Video 6MB-க்கு கீழே இருக்க வேண்டும்':'Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}window.__moreFeed=()=>{window.__FN=(window.__FN||15)+15;return loadFeed()};async function loadFeed(){let r=await sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(window.__FN||15);if(r.error){$('feed').innerHTML='<div class="empty">Feed load failed. Setup SQL/storage first.</div>';return}let posts=r.data||[];if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}let ids=[...new Set(posts.map(p=>p.user_id))],fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id)),pr=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);$('feed').innerHTML=posts.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id;return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+(p.image_url&&String(p.image_url).startsWith(URL+'/')?'<img src="'+esc(p.image_url)+'" loading="lazy" decoding="async">':'')+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');$('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext').textContent,n=prompt('Edit post',text);if(n===null)return;let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});$('feed').querySelectorAll('.followpost').forEach(b=>b.onclick=()=>follow(b.dataset.user,b))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} $('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost');b.disabled=true;$('status').textContent='Posting…';try{let image_url=await uploadPostPhoto(f),r=await sb.from('posts').insert({user_id:user.id,body,image_url,...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{}),...(window.__songId?{song_id:window.__songId,song_start:window.__songStart||0,song_len:window.__songLen||20}:{})});if(r.error)throw r.error;yauRegUpload(f);window.yauSongClear&&window.yauSongClear();$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){$('status').textContent=e.message}finally{b.disabled=false}};
+async function loadPeople(q=''){let r=await sb.from('profiles_public').select('id,username,area,bio,avatar_url').neq('id',user.id).limit(60);if(r.error)return;let list=(r.data||[]).filter(x=>!q||[x.username,x.area,x.bio].join(' ').toLowerCase().includes(q.toLowerCase()));let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),rr=await sb.from('follow_requests').select('target_id').eq('requester_id',user.id);let followed=new Set((fr.data||[]).map(x=>x.following_id)),requested=new Set((rr.data||[]).map(x=>x.target_id));$('people').innerHTML=list.map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b><div class="small">'+esc(x.area||'')+'</div><button class="btn follow" data-id="'+x.id+'">'+(followed.has(x.id)?'Following ✓':requested.has(x.id)?'Requested':'Follow')+'</button></div>').join('')||'<div class="empty">No people found</div>';document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>follow(b.dataset.id,b))}async function follow(id,button=null){if(button)button.disabled=true;try{let check=await sb.from('follows').select('follower_id,following_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();if(check.error)throw check.error;if(check.data){let x=await sb.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(x.error)throw x.error;if(button)button.textContent='Follow'}else{let x=await sb.rpc('follow_toggle',{p_target:id});if(x.error)throw x.error;if(button)button.textContent=x.data==='pending'?'Requested':'Follow'}await loadPeople($('search').value);await loadFeed()}catch(e){alert(e.message)}finally{if(button)button.disabled=false}}$('search').oninput=()=>loadPeople($('search').value);
 async function loadAlerts(){let r=await sb.from('notifications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);if(r.error){$('alerts').innerHTML='<div class="empty">Notification setup issue</div>';return}let rows=r.data||[];$('alerts').innerHTML=rows.map(x=>'<div class="feeditem"><span class="badge">'+esc(x.kind)+'</span> '+esc(x.content)+'<div class="small">'+new Date(x.created_at).toLocaleString()+'</div>'+(x.read?'':'<button class="btn secondary mark" data-id="'+x.id+'">Mark read</button>')+'</div>').join('')||'<div class="empty">No notifications yet</div>';document.querySelectorAll('.mark').forEach(b=>b.onclick=async()=>{await sb.from('notifications').update({read:true}).eq('id',b.dataset.id);loadAlerts()})}$('tileAlerts').onclick=async()=>{show('alertsPanel');await loadAlerts()};document.querySelector('[data-section="alerts"]').onclick=$('tileAlerts').onclick;
-async function loadMessagePeople(q=''){let r=await sb.from('profiles').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;await Promise.resolve()}$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;let r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+chatUser+'),and(sender_id.eq.'+chatUser+',receiver_id.eq.'+user.id+')').order('created_at');if(r.error){$('chatMessages').textContent=r.error.message;return}$('chatMessages').innerHTML=(r.data||[]).filter(m=>!(m.is_request&&m.receiver_id===user.id)).map(m=>m.body==='[[yau:shot]]'?'<div class="feeditem shot-note">📸 '+(m.sender_id===user.id?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+new Date(m.created_at).toLocaleString()+'</div></div>':'<div class="feeditem" style="text-align:'+(m.sender_id===user.id?'right':'left')+'">'+esc(m.body)+'<div class="small">'+new Date(m.created_at).toLocaleString()+'</div></div>').join('');$('chatMessages').scrollTop=$('chatMessages').scrollHeight}$('sendMessage').onclick=async()=>{let body=$('messageBody').value.trim();if(!body||!chatUser)return;let r=await sb.from('messages').insert({sender_id:user.id,receiver_id:chatUser,body});if(r.error){alert(r.error.message);return}await sb.from('notifications').insert({user_id:chatUser,actor_id:user.id,kind:'message',content:'sent you a message'});$('messageBody').value='';loadChat()};$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+async function loadMessagePeople(q=''){let r=await sb.from('profiles_public').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;window.__chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;document.dispatchEvent(new CustomEvent('yau:chat-open',{detail:{id:id,name:name}}));await Promise.resolve()}window.__openChat=openChat;$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;let r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+chatUser+'),and(sender_id.eq.'+chatUser+',receiver_id.eq.'+user.id+')').order('created_at');if(r.error){$('chatMessages').textContent=r.error.message;return}$('chatMessages').innerHTML=(r.data||[]).filter(m=>!(m.is_request&&m.receiver_id===user.id)).map(m=>m.body==='[[yau:shot]]'?'<div class="feeditem shot-note">📸 '+(m.sender_id===user.id?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+new Date(m.created_at).toLocaleString()+'</div></div>':'<div class="feeditem" style="text-align:'+(m.sender_id===user.id?'right':'left')+'">'+esc(m.body)+'<div class="small">'+new Date(m.created_at).toLocaleString()+(m.sender_id===user.id?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>').join('');$('chatMessages').scrollTop=$('chatMessages').scrollHeight;if((r.data||[]).some(m=>m.receiver_id===user.id&&m.sender_id===chatUser&&m.read_at===null))sb.rpc('mark_chat_read',{p_other:chatUser}).then(()=>{},()=>{})}$('sendMessage').onclick=async()=>{let body=$('messageBody').value.trim();if(!body||!chatUser)return;const cm=$('chatMessages');cm.insertAdjacentHTML('beforeend','<div class="feeditem pend" style="text-align:right">'+esc(body)+'<div class="small">'+new Date().toLocaleString()+'<span class="ytk">🕓</span></div></div>');cm.scrollTop=cm.scrollHeight;$('messageBody').value='';let r=await sb.from('messages').insert({sender_id:user.id,receiver_id:chatUser,body});if(r.error){cm.querySelector('.pend:last-child')?.remove();$('messageBody').value=body;alert(r.error.message);return}await sb.rpc('create_notification',{p_user_id:chatUser,p_kind:'message',p_content:'sent you a message'});$('messageBody').value='';loadChat()};$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 async function logout(auto=false){clearTimeout(timeout);try{if(token)await rpc('release_device_lock',{p_device_token:token});await sb.auth.signOut()}catch(e){console.warn('release/signout',e)}sessionStorage.removeItem('yau_device_token');try{localStorage.removeItem('yau_pwa_device_token');localStorage.removeItem('yau_device_token');document.cookie='yau_device_token=; max-age=0; path=/'}catch(_){}goLogin()}$('logout').onclick=()=>logout();init()})();</script><script>(()=>{const n=[...document.querySelectorAll('.nav')];n.forEach(b=>b.addEventListener('click',()=>n.forEach(x=>x.classList.toggle('active',x===b))));const home=()=>setTimeout(()=>{if(!document.querySelector('.panel.show'))n.forEach(x=>x.classList.toggle('active',x.dataset.section==='home'))},0);document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click',home));document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',home))})();</script><script>(()=>{
 const $=id=>document.getElementById(id);let sb,me,blocked=new Set(),saved=new Set(),cp,mp,tt,ac;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -248,8 +248,8 @@ const fail=e=>alert((e.message||e)+(/relation|does not exist|schema cache|policy
 const showP=id=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));$(id).classList.add('show')};
 const mark=h=>history.replaceState(null,'','#'+h);
 const closeAll=()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));mark('home')};
-async function names(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.length)return m;const r=await sb.from('profiles').select('id,username,avatar_url,area').in('id',ids);(r.data||[]).forEach(x=>m[x.id]=x);return m}
-async function hidden(ids){ids=[...new Set(ids)];if(!ids.length)return new Set();const r=await sb.from('user_settings').select('user_id,hide_area').in('user_id',ids);return new Set((r.data||[]).filter(x=>x.hide_area).map(x=>x.user_id))}
+async function names(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.length)return m;const r=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids);(r.data||[]).forEach(x=>m[x.id]=x);return m}
+async function hidden(ids){ids=[...new Set(ids)];if(!ids.length)return new Set();const r=await sb.rpc('get_profile_privacy',{p_ids:ids});return new Set((r.data||[]).filter(x=>x.hide_area).map(x=>x.user_id))}
 const mini=(p,a,x='')=>'<article class="post mini" data-id="'+p.id+'"><div class="posthead"><div class="avatar sm">'+av(a?.avatar_url,a?.username)+'</div><div class="meta"><b>'+esc(a?.username||'Member')+'</b><div class="small">'+ago(p.created_at)+'</div></div>'+x+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+media(p.image_url)+'</article>';
 const prow=(x,hs)=>'<div class="feeditem prow" data-uid="'+x.id+'"><div class="avatar sm">'+av(x.avatar_url,x.username)+'</div><div><b>'+esc(x.username||'Member')+'</b><div class="small">'+(hs&&hs.has(x.id)?'':esc(x.area||''))+'</div></div></div>';
 const setB=(id,n)=>{const e=$(id);e.textContent=n>99?'99+':n;e.classList.toggle('hidden',!n)};
@@ -260,13 +260,14 @@ async function share(a,id){const url=location.origin+location.pathname+'#post/'+
 async function blockUser(id,name){if(!confirm((name||'இவரை')+' block பண்ணவா? இவர் posts உங்களுக்கு தெரியாது.'))return false;const r=await sb.from('blocks').insert({blocker_id:me.id,blocked_id:id});if(r.error){fail(r.error);return false}blocked.add(id);document.querySelectorAll('#feed .post').forEach(a=>{if(a.dataset.uid===id)a.remove()});toast('🚫 Block ஆச்சு');return true}
 async function openCmt(id,uid){cp={id,uid};showP('commentsPanel');$('cmtBody').value='';await loadCmt()}
 async function loadCmt(){await YAUCM.load($('cmtList'),{postId:cp.id,ownerId:cp.uid})}
-async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.from('user_settings').select('is_private,hide_area').eq('user_id',id).maybeSingle(),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.is_private&&!fol,ha=!mine&&s.data?.hide_area;
+async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
 B.innerHTML='<div class="pvh"><div class="avatar big">'+av(P.avatar_url,P.username)+'</div><h3>'+esc(P.username)+'</h3>'+(ha?'':'<div class="small">📍 '+esc(P.area||'—')+'</div>')+'<p>'+esc(P.bio||'')+'</p><div class="row2">'+(mine?'<button class="btn secondary" id="pvEdit">✏️ Edit profile</button><button class="btn secondary" id="pvSet">⚙️ Privacy</button>':'<button class="btn" id="pvFol">'+(fol?'Following ✓':'Follow')+'</button><button class="btn secondary" id="pvMsg">✉️ Message</button><button class="btn danger" id="pvBlk" aria-label="Block">🚫</button>')+'</div><div class="stats"><button class="stat on" data-t="posts"><b>'+(n.count||0)+'</b>Posts</button><button class="stat" data-t="followers"><b>'+(a.count||0)+'</b>Followers</button><button class="stat" data-t="following"><b>'+(b.count||0)+'</b>Following</button></div></div><div id="pvList"></div>';
+if(!mine&&!fol){const rq=await sb.from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',id).maybeSingle();if(rq.data){const fb=$('pvFol');if(fb)fb.textContent='Request sent'}}
 const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(30);L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
 B.querySelectorAll('.stat').forEach(x=>x.onclick=()=>tab(x.dataset.t));tab('posts');
-if(mine){$('pvEdit').onclick=()=>$('openProfile').click();$('pvSet').onclick=openSet}else{$('pvFol').onclick=async e=>{const bt=e.currentTarget,on=bt.textContent.includes('✓');bt.disabled=true;const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.from('follows').insert({follower_id:me.id,following_id:id});if(r.error){bt.disabled=false;return fail(r.error)}if(!on)sb.from('notifications').insert({user_id:id,actor_id:me.id,kind:'follow',content:'started following you'});openPV(id)};$('pvMsg').onclick=()=>chatWith(P.username);$('pvBlk').onclick=async()=>{if(await blockUser(id,P.username))closeAll()}}}
+if(mine){$('pvEdit').onclick=()=>$('openProfile').click();$('pvSet').onclick=openSet}else{$('pvFol').onclick=async e=>{const bt=e.currentTarget,on=bt.textContent.includes('✓');bt.disabled=true;const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.rpc('follow_toggle',{p_target:id});if(r.error){bt.disabled=false;return fail(r.error)}if(!on&&r.data==='pending'){bt.textContent='Request sent';toast('Follow request அனுப்பப்பட்டது');return}openPV(id)};$('pvMsg').onclick=()=>chatWith(P.username);$('pvBlk').onclick=async()=>{if(await blockUser(id,P.username))closeAll()}}}
 function chatWith(name){$('tileMessages').click();const m=$('messageSearch');m.value=name;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=[...document.querySelectorAll('#messagePeople .startchat')].find(x=>x.dataset.name===name);if(b||++n>15){clearInterval(t);if(b)b.click()}},200)}
-let st;async function runSearch(){const q=$('gSearch').value.trim().replace(/[,()%*\\]/g,' ').trim(),R=$('gRes');if(!q){R.innerHTML='<div class="empty">🔍 நபர் பெயர் அல்லது area தேடுங்க</div>';return}R.innerHTML='<div class="empty">⏳</div>';const[pp,po]=await Promise.all([sb.from('profiles').select('id,username,area,bio,avatar_url').or('username.ilike.%'+q+'%,area.ilike.%'+q+'%,bio.ilike.%'+q+'%').neq('id',me.id).limit(15),Promise.resolve({data:[]})]);const people=(pp.data||[]).filter(x=>!blocked.has(x.id)),posts=[],m={},hs=await hidden(people.map(x=>x.id));R.innerHTML=(people.length?'<h2 class="sectitle">நபர்கள்</h2>'+people.map(x=>prow(x,hs)).join(''):'')+(posts.length?'<h2 class="sectitle">Posts</h2>'+posts.map(x=>mini(x,m[x.user_id])).join(''):'')||'<div class="empty">எதுவும் கிடைக்கல</div>'}
+let st;async function runSearch(){const q=$('gSearch').value.trim().replace(/[,()%*\\]/g,' ').trim(),R=$('gRes');if(!q){R.innerHTML='<div class="empty">🔍 நபர் பெயர் அல்லது area தேடுங்க</div>';return}R.innerHTML='<div class="empty">⏳</div>';const[pp,po]=await Promise.all([sb.from('profiles_public').select('id,username,area,bio,avatar_url').or('username.ilike.%'+q+'%,area.ilike.%'+q+'%,bio.ilike.%'+q+'%').neq('id',me.id).limit(15),Promise.resolve({data:[]})]);const people=(pp.data||[]).filter(x=>!blocked.has(x.id)),posts=[],m={},hs=await hidden(people.map(x=>x.id));R.innerHTML=(people.length?'<h2 class="sectitle">நபர்கள்</h2>'+people.map(x=>prow(x,hs)).join(''):'')+(posts.length?'<h2 class="sectitle">Posts</h2>'+posts.map(x=>mini(x,m[x.user_id])).join(''):'')||'<div class="empty">எதுவும் கிடைக்கல</div>'}
 function openSearch(q){showP('searchPanel');mark('search');$('gSearch').value=q||'';runSearch();$('gSearch').focus()}
 async function openSaved(){showP('savedPanel');mark('saved');const L=$('savedList');L.innerHTML='<div class="empty">⏳</div>';const r=await sb.from('saves').select('post_id').eq('user_id',me.id).order('created_at',{ascending:false});if(r.error)return fail(r.error);const ids=(r.data||[]).map(x=>x.post_id);if(!ids.length){L.innerHTML='<div class="empty">🔖 இன்னும் எதுவும் save பண்ணலை.<br>Post-ல் 📑 தொட்டு சேமிக்கலாம்.</div>';return}const po=await sb.from('posts').select('*').in('id',ids),m=await names((po.data||[]).map(p=>p.user_id));L.innerHTML=(po.data||[]).filter(p=>!blocked.has(p.user_id)).map(p=>mini(p,m[p.user_id],'<button class="btn secondary unsave" data-id="'+p.id+'">Remove</button>')).join('')}
 async function openSet(){showP('settingsPanel');mark('settings');const r=await sb.from('user_settings').select('*').eq('user_id',me.id).maybeSingle();$('sPrivate').checked=!!r.data?.is_private;$('sArea').checked=!!r.data?.hide_area;$('sBeep').checked=beepOn();$('sMsg').textContent='';const b=await sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),m=await names((b.data||[]).map(x=>x.blocked_id));$('blkList').innerHTML=(b.data||[]).map(x=>'<div class="feeditem"><b>'+esc(m[x.blocked_id]?.username||'Member')+'</b> <button class="btn secondary unblk" data-id="'+x.blocked_id+'">Unblock</button></div>').join('')||'<div class="small">யாரையும் block பண்ணலை</div>'}
@@ -286,11 +287,11 @@ document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',
 $('gSearch').oninput=()=>{clearTimeout(st);st=setTimeout(runSearch,300)};$('sEdit').onclick=()=>$('openProfile').click();
 document.addEventListener('click',e=>{const p=e.target.closest('.prow,.lk');if(p&&p.dataset.uid)openPV(p.dataset.uid)});
 $('feed').addEventListener('click',async e=>{const b=e.target.closest('.act');if(!b)return;const a=b.closest('.post'),id=a.dataset.id,uid=a.dataset.uid,k=b.dataset.a;
-if(k==='like'){const on=b.classList.contains('on'),n=+b.dataset.n;b.disabled=true;const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return fail(r.error);b.classList.toggle('on',!on);b.dataset.n=n+(on?-1:1);b.querySelector('b').textContent=on?'🤍':'❤️';b.querySelector('span').textContent=b.dataset.n>0?b.dataset.n:'';if(!on&&uid!==me.id)sb.from('notifications').insert({user_id:uid,actor_id:me.id,kind:'like',content:'liked your post'})}
+if(k==='like'){const on=b.classList.contains('on'),n=+b.dataset.n;b.disabled=true;const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return fail(r.error);b.classList.toggle('on',!on);b.dataset.n=n+(on?-1:1);b.querySelector('b').textContent=on?'🤍':'❤️';b.querySelector('span').textContent=b.dataset.n>0?b.dataset.n:'';if(!on&&uid!==me.id)sb.rpc('create_notification',{p_user_id:uid,p_kind:'like',p_content:'liked your post',p_post:Number(id)})}
 else if(k==='cmt')openCmt(id,uid);
 else if(k==='sv'){const on=saved.has(id);b.disabled=true;const r=on?await sb.from('saves').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('saves').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return fail(r.error);on?saved.delete(id):saved.add(id);b.classList.toggle('on',!on);b.querySelector('b').textContent=on?'📑':'🔖';toast(on?'Saved-ல் இருந்து நீக்கினேன்':'🔖 Saved!')}
 else if(k==='shr')share(a,id);else if(k==='more'){mp={id,uid};showP('menuPanel')}});
-$('cmtSend').onclick=async()=>{const body=$('cmtBody').value.trim();if(!body||!cp)return;const r=await sb.from('comments').insert({post_id:cp.id,user_id:me.id,body});if(r.error)return fail(r.error);$('cmtBody').value='';if(cp.uid!==me.id)sb.from('notifications').insert({user_id:cp.uid,actor_id:me.id,kind:'comment',content:body.slice(0,120)});const c=document.querySelector('#feed .post[data-id="'+cp.id+'"] [data-a=cmt]');if(c){c.dataset.n=+c.dataset.n+1;c.querySelector('span').textContent=c.dataset.n}loadCmt()};
+$('cmtSend').onclick=async()=>{const body=$('cmtBody').value.trim();if(!body||!cp)return;const r=await sb.from('comments').insert({post_id:cp.id,user_id:me.id,body});if(r.error)return fail(r.error);$('cmtBody').value='';if(cp.uid!==me.id)sb.rpc('create_notification',{p_user_id:cp.uid,p_kind:'comment',p_content:body.slice(0,120),p_post:Number(cp.id)});const c=document.querySelector('#feed .post[data-id="'+cp.id+'"] [data-a=cmt]');if(c){c.dataset.n=+c.dataset.n+1;c.querySelector('span').textContent=c.dataset.n}loadCmt()};
 $('mRep').onclick=async()=>{const r=await sb.from('reports').insert({reporter_id:me.id,post_id:mp.id,reported_user_id:mp.uid,reason:$('mReason').value});if(r.error)return fail(r.error);closeAll();toast('⚠️ புகார் அனுப்பப்பட்டது. நன்றி!')};
 $('mBlk').onclick=async()=>{const m=await names([mp.uid]);if(await blockUser(mp.uid,m[mp.uid]?.username))closeAll()};
 $('savedList').addEventListener('click',async e=>{const b=e.target.closest('.unsave');if(!b)return;const r=await sb.from('saves').delete().eq('post_id',b.dataset.id).eq('user_id',me.id);if(r.error)return fail(r.error);saved.delete(b.dataset.id);b.closest('.post').remove()});
@@ -382,7 +383,7 @@ function init(sb,me){
     const done=new Set((d.data||[]).map(x=>x.sender_id)),first={};
     (m.data||[]).forEach(x=>{if(!done.has(x.sender_id)&&!first[x.sender_id])first[x.sender_id]=x});
     const ids=Object.keys(first);if(!ids.length){box.innerHTML='';return}
-    const p=await sb.from('profiles').select('id,username').in('id',ids),nm={};(p.data||[]).forEach(x=>nm[x.id]=x.username);
+    const p=await sb.from('profiles_public').select('id,username').in('id',ids),nm={};(p.data||[]).forEach(x=>nm[x.id]=x.username);
     box.innerHTML='<h3>📨 Message requests ('+ids.length+')</h3>'+ids.map(id=>'<div class="feeditem"><b>'+esc(nm[id]||'Member')+'</b><div class="small">'+esc((first[id].body||'').slice(0,80))+'</div><div class="row2"><button class="btn" data-r="ok" data-s="'+id+'">Accept</button><button class="btn secondary" data-r="no" data-s="'+id+'">Decline</button><button class="btn danger" data-r="blk" data-s="'+id+'">Block</button></div></div>').join('')}
   $('reqBox').addEventListener('click',async e=>{const b=e.target.closest('button[data-r]');if(!b)return;b.disabled=true;const id=b.dataset.s,k=b.dataset.r;
     if(k==='blk'){if(!confirm('இவரை block பண்ணவா?')){b.disabled=false;return}const x=await sb.from('blocks').insert({blocker_id:me.id,blocked_id:id});if(x.error){say(x.error.message);b.disabled=false;return}}
@@ -606,7 +607,7 @@ function moveSpace(){
 /* ---------- 4) FEED ---------- */
 async function loadEdu(ids){
   const need=ids.filter(u=>u&&!(u in edu));if(!need.length)return true;
-  const r=await sb.from('profiles').select('id,edu_school_id,edu_year,edu_degree,edu_college_id,edu_college_year,edu_show_level').in('id',need);
+  const r=await sb.from('profiles_public').select('id,edu_school_id,edu_year,edu_degree,edu_college_id,edu_college_year,edu_show_level').in('id',need);
   if(r.error){eduErr=true;need.forEach(u=>edu[u]=null);return false}
   const sids=[...new Set((r.data||[]).map(x=>x.edu_school_id).filter(Boolean))],cids=[...new Set((r.data||[]).map(x=>x.edu_college_id).filter(Boolean))],sn={},cn={};
   if(sids.length){const s=await sb.from('yau_schools').select('id,name').in('id',sids);(s.data||[]).forEach(x=>sn[x.id]=x.name)}
@@ -671,9 +672,9 @@ async function searchFix(){
     if(!follows)await loadFollows();
     const empty=!$('gSearch').value.trim();
     if(empty&&!R.querySelector('.prow')){
-      const[pp,bl]=await Promise.all([sb.from('profiles').select('id,username,area,avatar_url').neq('id',me.id).limit(30),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)]);
+      const[pp,bl]=await Promise.all([sb.from('profiles_public').select('id,username,area,avatar_url').neq('id',me.id).limit(30),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)]);
       const blk=new Set((bl.data||[]).map(x=>x.blocked_id)),list=(pp.data||[]).filter(x=>!blk.has(x.id));
-      const hs=list.length?await sb.from('user_settings').select('user_id,hide_area').in('user_id',list.map(x=>x.id)):{data:[]};
+      const hs=list.length?await sb.rpc('get_profile_privacy',{p_ids:list.map(x=>x.id)}):{data:[]};
       const hide=new Set((hs.data||[]).filter(x=>x.hide_area).map(x=>x.user_id));
       R.innerHTML='<h2 class="sectitle">நம்ம ஏரியா மக்கள்</h2>'+(list.map(x=>'<div class="feeditem prow" data-uid="'+x.id+'" data-fb="1"><div class="avatar sm">'+(x.avatar_url?'<img src="'+esc(x.avatar_url)+'" alt="">':esc((x.username||'Y')[0].toUpperCase()))+'</div><div><b>'+esc(x.username||'Member')+'</b><div class="small">'+(hide.has(x.id)?'':esc(x.area||''))+'</div></div>'+fbtn(x.id)+'</div>').join('')||'<div class="empty">யாருமில்லை</div>');
     }else{
@@ -686,9 +687,9 @@ function searchObs(){
   new MutationObserver(()=>{clearTimeout(st2);st2=setTimeout(searchFix,80)}).observe(R,{childList:true});
   R.addEventListener('click',async e=>{const b=e.target.closest('.sfb');if(!b)return;e.stopPropagation();
     const id=b.dataset.id,on=b.classList.contains('on');b.disabled=true;
-    const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.from('follows').insert({follower_id:me.id,following_id:id});
+    const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.rpc('follow_toggle',{p_target:id});
     b.disabled=false;if(r.error){alert(r.error.message);return}
-    if(on)follows.delete(id);else{follows.add(id);sb.from('notifications').insert({user_id:id,actor_id:me.id,kind:'follow',content:'started following you'})}
+    if(on)follows.delete(id);else if(r.data==='pending'){b.textContent='Requested';return}else follows.add(id);
     b.classList.toggle('on',!on);b.textContent=on?'Follow':'Following ✓'});
 }
 
@@ -812,6 +813,15 @@ let sb,me,tt,snd=false,io,cur=null,posts=[],keep,pending=null,pendingAt=0;const 
 function say(m){const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const R=id=>REG[id]!=null?'YAU-'+String(REG[id]).padStart(5,'0'):'YAU-'+String(id||'').replace(/-/g,'').slice(0,5).toUpperCase();
 async function regs(ids){ids=[...new Set(ids)].filter(i=>i&&REG[i]==null);if(!ids.length)return;const r=await sb.rpc('get_reg_nos',{p_ids:ids});if(r.error){console.warn('reg no',r.error.message);return}(r.data||[]).forEach(x=>REG[x.user_id]=x.reg_no)}
+/* ===== CHAT IDENTITY: profile name + pic shown by default; each user can hide either in Settings (then Reg No only) ===== */
+const IDN={};
+const lblKey=()=>'yau_chat_labels_'+(me&&me.id||'x');
+function lblAll(){try{return JSON.parse(localStorage.getItem(lblKey())||'{}')}catch(_){return{}}}
+function lblSet(id,v){const o=lblAll();v=String(v||'').trim().slice(0,24);if(v)o[id]=v;else delete o[id];try{localStorage.setItem(lblKey(),JSON.stringify(o))}catch(_){}}
+const RL=id=>lblAll()[id]||(IDN[id]&&IDN[id].n)||R(id);
+const RA=id=>{const i=IDN[id];return i&&i.a?'<img src="'+esc(i.a)+'" alt="">':(i&&i.n?esc(i.n.slice(0,1).toUpperCase()):'👤')};
+async function idents(ids){ids=[...new Set(ids)].filter(i=>i&&!(i in IDN));if(!ids.length)return;ids.forEach(i=>IDN[i]={n:'',a:''});const r=await sb.rpc('get_chat_identities',{p_ids:ids});if(r.error){console.warn('chat identity',r.error.message);return}(r.data||[]).forEach(x=>IDN[x.user_id]={n:x.name||'',a:x.avatar_url||'',ar:x.area||'',ok:1})}
+window.__yauRL=RL;window.__yauAL=idents;window.__TK1="<svg viewBox=\"0 0 18 11\" width=\"16\" height=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-label=\"sent\"><path d=\"M2 6l3.5 3.5L13 1.5\"/></svg>";window.__TK2="<svg viewBox=\"0 0 18 11\" width=\"18\" height=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-label=\"seen\"><path d=\"M1 6l3.5 3.5L12 1.5M7 8.5l1 1L16 1.5\"/></svg>";window.__yau={RL,RA,idents,IDN,R,regs,lblAll,lblSet,say,get me(){return me},get sb(){return sb}};
 const err=e=>{const m=e.message||String(e);say(/LIMIT_/.test(m)?'இன்னைக்கு limit முடிஞ்சுது. நாளைக்கு வாங்க!':/relation|does not exist|schema cache|policy/i.test(m)?'⚠️ setup_reel_privacy.sql-ஐ Supabase-ல் run பண்ணுங்க':m)};
 
 /* ---------- UI ---------- */
@@ -837,7 +847,7 @@ async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" 
  (sn.data||[]).forEach(x=>SEEN.add(String(x.post_id)));
  const bl=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));
  const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
- const st=v.length?await sb.from('user_settings').select('user_id,is_private').in('user_id',[...new Set(v.map(x=>x.user_id))]):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
+ const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>!priv.has(x.user_id)||fo.has(x.user_id)).slice(0,20);
  if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">எல்லா video-வும் பார்த்தாச்சு 🎞️<br>புதுசு வந்தா இங்க வரும்</div>';return}
  const ids=posts.map(x=>x.id),lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).in('post_id',ids),my=new Set((lk.data||[]).map(x=>String(x.post_id)));
@@ -908,21 +918,26 @@ function banner(){const t=document.querySelector('.sectitle');if(!t||$('frBhogi'
 /* ---------- CHAT: Reg No only (no names, no pics) ---------- */
 let CP=[];const UN={};
 function chatList(){const q=($('frMs')?.value||'').trim().toLowerCase(),L=$('frMl');if(!L)return;
- const rows=CP.map(x=>({id:x.id,r:R(x.id)})).filter(x=>!q||x.r.toLowerCase().includes(q)).sort((a,b)=>a.r.localeCompare(b.r)).slice(0,40);
- L.innerHTML=rows.map(x=>'<div class="feeditem"><b>'+esc(x.r)+'</b> <button class="btn secondary frchat" data-id="'+esc(x.id)+'">Chat</button></div>').join('')||'<div class="empty">Reg No கிடைக்கல</div>'}
+ const rows=CP.map(x=>({id:x.id,r:RL(x.id),g:R(x.id)})).filter(x=>!q||(x.r+' '+x.g).toLowerCase().includes(q)).sort((a,b)=>a.r.localeCompare(b.r)).slice(0,40);
+ L.innerHTML=rows.map(x=>'<div class="feeditem prow"><div class="avatar sm">'+RA(x.id)+'</div><div style="flex:1;min-width:0"><b>'+esc(x.r)+'</b>'+(x.r!==x.g?'<div class="small">'+esc(x.g)+'</div>':'')+'</div><button class="btn secondary frchat" data-id="'+esc(x.id)+'">Chat</button></div>').join('')||'<div class="empty">Reg No கிடைக்கல</div>'}
 function openBaseChat(id){const x=CP.find(p=>p.id===id);if(!x)return;const find=()=>document.querySelector('#messagePeople .startchat[data-id="'+CSS.escape(id)+'"]');
  const go=b=>{b.click();const m=$('messageSearch');setTimeout(()=>{m.value='';m.dispatchEvent(new Event('input'))},400)};
  const b=find();if(b)return go(b);const m=$('messageSearch');m.value=x.username;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=find();if(b||++n>15){clearInterval(t);if(b)go(b)}},200)}
 async function chatInit(){
  const ms=$('messageSearch');if(!ms||$('frMs'))return;
- ms.insertAdjacentHTML('beforebegin','<input class="search" id="frMs" placeholder="Reg No தேடு (எ.கா. YAU-00012)" autocomplete="off"><div id="frMl"></div>');
+ ms.insertAdjacentHTML('beforebegin','<input class="search" id="frMs" placeholder="பேர் / Reg No தேடு (எ.கா. YAU-00012)" autocomplete="off"><div id="frMl"></div>');
  $('frMs').oninput=chatList;document.addEventListener('click',e=>{const b=e.target.closest('.frchat');if(b)openBaseChat(b.dataset.id)});
- const r=await sb.from('profiles').select('id,username').neq('id',me.id).limit(200);CP=r.data||[];CP.forEach(x=>UN[x.username]=x.id);await regs(CP.map(x=>x.id));chatList();
- const ct=$('chatTitle'),fixT=()=>{const m=/^Chat with (.+)$/.exec(ct.textContent);if(!m||/^YAU-/.test(m[1]))return;const id=UN[m[1]];ct.textContent='Chat with '+(id?R(id):'YAU-?????')};
+ const r=await sb.from('profiles_public').select('id,username').neq('id',me.id).limit(200);CP=r.data||[];CP.forEach(x=>UN[x.username]=x.id);await regs(CP.map(x=>x.id));await idents(CP.map(x=>x.id)).catch(()=>{});chatList();
+ const ct=$('chatTitle');ct.insertAdjacentHTML('beforebegin','<span id="chAv" class="avatar sm" style="display:inline-grid;vertical-align:middle;margin-right:8px"></span>');ct.style.display='inline-block';ct.style.verticalAlign='middle';
+ const showT=id=>{const t='Chat with '+RL(id);if(ct.textContent!==t)ct.textContent=t;$('chAv').innerHTML=RA(id)};
+ const fixT=()=>{const id=window.__chatUser;if(!id){return}const m=/^Chat with (.+)$/.exec(ct.textContent);if(!m)return;if(m[1]===RL(id)){$('chAv').innerHTML=RA(id);return}showT(id)};
  new MutationObserver(fixT).observe(ct,{childList:true,characterData:true,subtree:true});
- const tz=$('toast');new MutationObserver(()=>{const m=/^(✉\uFE0F?) (.+) தபால் அனுப்பினார்$/.exec(tz.textContent);if(!m||/^YAU-/.test(m[2])||m[2]==='ஒருவர்')return;const id=UN[m[2]];tz.textContent=m[1]+' '+(id?R(id):'ஒருவர்')+' தபால் அனுப்பினார்'}).observe(tz,{childList:true,characterData:true,subtree:true});
- const al=$('alerts');new MutationObserver(async()=>{const ns=[...al.querySelectorAll('.note[data-k=message]:not(.frfx)')];if(!ns.length)return;await regs(ns.map(n=>n.dataset.a));ns.forEach(n=>{const b=n.querySelector('.nt>b');if(b)b.textContent=R(n.dataset.a);n.classList.add('frfx')})}).observe(al,{childList:true,subtree:true});
- const w=setInterval(()=>{const rb=$('reqBox');if(!rb)return;clearInterval(w);const fix=async()=>{const its=[...rb.querySelectorAll('.feeditem:not(.frfx)')].filter(i=>i.querySelector('button[data-s]'));if(!its.length)return;await regs(its.map(i=>i.querySelector('button[data-s]').dataset.s));its.forEach(i=>{const b=i.querySelector('b');if(b)b.textContent=R(i.querySelector('button[data-s]').dataset.s);i.classList.add('frfx')})};new MutationObserver(fix).observe(rb,{childList:true,subtree:true});fix()},400)}
+ const tz=$('toast');new MutationObserver(()=>{const m=/^(✉\uFE0F?) (.+) தபால் அனுப்பினார்$/.exec(tz.textContent);if(!m||m[2]==='ஒருவர்')return;const id=UN[m[2]];if(!id)return;const t2=m[1]+' '+RL(id)+' தபால் அனுப்பினார்';if(tz.textContent!==t2)tz.textContent=t2}).observe(tz,{childList:true,characterData:true,subtree:true});
+ const al=$('alerts');new MutationObserver(async()=>{const ns=[...al.querySelectorAll('.note[data-k=message]:not(.frfx)')];if(!ns.length)return;await regs(ns.map(n=>n.dataset.a));await idents(ns.map(n=>n.dataset.a)).catch(()=>{});ns.forEach(n=>{const b=n.querySelector('.nt>b');if(b)b.textContent=RL(n.dataset.a);n.classList.add('frfx')})}).observe(al,{childList:true,subtree:true});
+ const tl=document.querySelector('.chat-tools');
+ if(tl&&!$('chLabel')){tl.insertAdjacentHTML('afterbegin','<button type="button" id="chLabel" class="btn secondary">🏷️ Nickname வை</button>');
+  $('chLabel').onclick=()=>{const id=window.__chatUser;if(!id)return;const v=prompt('இந்த நபருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் (அவங்களுக்கு தெரியாது). காலியா விட்டா நீக்கப்படும்:',lblAll()[id]||'');if(v===null)return;lblSet(id,v);ct.textContent='Chat with '+RL(id);chatList();say(v.trim()?'✓ Nickname save ஆச்சு':'Nickname நீக்கப்பட்டது')}}
+ const w=setInterval(()=>{const rb=$('reqBox');if(!rb)return;clearInterval(w);const fix=async()=>{const its=[...rb.querySelectorAll('.feeditem:not(.frfx)')].filter(i=>i.querySelector('button[data-s]'));if(!its.length)return;await regs(its.map(i=>i.querySelector('button[data-s]').dataset.s));await idents(its.map(i=>i.querySelector('button[data-s]').dataset.s)).catch(()=>{});its.forEach(i=>{const b=i.querySelector('b');if(b)b.textContent=RL(i.querySelector('button[data-s]').dataset.s);i.classList.add('frfx')})};new MutationObserver(fix).observe(rb,{childList:true,subtree:true});fix()},400)}
 
 /* ---------- expiry footers (reel + feed posts) ---------- */
 const BH=new Date('2027-01-13T00:30:00+05:30').getTime(),DT={};
@@ -1114,7 +1129,7 @@ let sb,me,tt,bl=new Set();const REG={};let regErr=false;
 function say(m){const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const R=n=>n==null?'YAU-?????':'YAU-'+String(n).padStart(5,'0');
 async function regs(ids){ids=[...new Set(ids)].filter(i=>i&&!(i in REG));if(!ids.length)return;const r=await sb.rpc('get_reg_nos',{p_ids:ids});if(r.error){console.warn('reg',r.error.message);regErr=true;ids.forEach(i=>REG[i]=null);return}(r.data||[]).forEach(x=>REG[x.user_id]=x.reg_no)}
-async function nm(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.length)return m;const r=await sb.from('profiles').select('id,username').in('id',ids);(r.data||[]).forEach(x=>m[x.id]=x.username);return m}
+async function nm(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.length)return m;const r=await sb.from('profiles_public').select('id,username').in('id',ids);(r.data||[]).forEach(x=>m[x.id]=x.username);return m}
 
 /* ---------- build UI ---------- */
 function ui(){
@@ -1128,7 +1143,7 @@ function ui(){
 /* ---------- ticker: only when a message/notification ARRIVES ---------- */
 const Q=[];let busy=false,ab=false,y0=0;
 const reelOpen=()=>{const e=$('frP');return !!(e&&e.classList.contains('open'))};
-async function onNote(x){if(bl.has(x.actor_id)||reelOpen())return;const m=await nm([x.actor_id]),k=KIND[x.kind]||['🔔',''];if(/^admin/.test(x.kind)){Q.push((x.kind==='admin'?'📢 ':'⚠️ ')+(x.content||''));show();return}if(x.kind==='message')await regs([x.actor_id]);Q.push(k[0]+' '+(x.kind==='message'?R(REG[x.actor_id]):(m[x.actor_id]||'ஒருவர்'))+' '+k[1]);show()}
+async function onNote(x){if(bl.has(x.actor_id)||reelOpen())return;const m=await nm([x.actor_id]),k=KIND[x.kind]||['🔔',''];if(/^admin/.test(x.kind)){Q.push((x.kind==='admin'?'📢 ':'⚠️ ')+(x.content||''));show();return}if(x.kind==='message'){await regs([x.actor_id]);try{await window.__yauAL([x.actor_id])}catch(_){}}Q.push(k[0]+' '+(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்'))+' '+k[1]);show()}
 function abortTk(){if(!busy)return;ab=true;Q.length=0;$('tkt').getAnimations().forEach(a=>a.cancel());$('tk').classList.remove('on')}
 async function show(){if(busy)return;busy=true;ab=false;const tk=$('tk'),bell=$('tkBell'),tkt=$('tkt'),tkv=$('tkv');
  while(Q.length&&!ab){const items=Q.splice(0,8);y0=scrollY;document.querySelector('header').classList.remove('hhide');bell.classList.remove('gone','ring');tk.classList.add('on');await sleep(450);if(ab)break;
@@ -1143,7 +1158,7 @@ addEventListener('scroll',()=>{if(busy&&Math.abs(scrollY-y0)>30)abortTk()},{pass
 
 /* ---------- swipe-left mailbox ---------- */
 async function renderNt(){const r=await sb.from('notifications').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(15),rows=r.data||[],m=await nm(rows.map(x=>x.actor_id));
- await regs(rows.filter(x=>x.kind==='message').map(x=>x.actor_id));$('ntList').innerHTML=rows.map(x=>{const k=KIND[x.kind]||['🔔',''];return '<div class="feeditem" style="'+(x.read?'':'background:#fff8e4;border-color:var(--gold)')+'">'+k[0]+' <b>'+esc(/^admin/.test(x.kind)?'🛡️ Admin':(x.kind==='message'?R(REG[x.actor_id]):(m[x.actor_id]||'ஒருவர்')))+'</b> '+(/^admin/.test(x.kind)?esc(x.content||''):k[1])+'<div class="small">'+ago(x.created_at)+'</div></div>'}).join('')||'<div class="empty">📮 தபால் இல்ல</div>'}
+ await regs(rows.filter(x=>x.kind==='message').map(x=>x.actor_id));try{await window.__yauAL(rows.filter(x=>x.kind==='message').map(x=>x.actor_id))}catch(_){}$('ntList').innerHTML=rows.map(x=>{const k=KIND[x.kind]||['🔔',''];return '<div class="feeditem" style="'+(x.read?'':'background:#fff8e4;border-color:var(--gold)')+'">'+k[0]+' <b>'+esc(/^admin/.test(x.kind)?'🛡️ Admin':(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்')))+'</b> '+(/^admin/.test(x.kind)?esc(x.content||''):k[1])+'<div class="small">'+ago(x.created_at)+'</div></div>'}).join('')||'<div class="empty">📮 தபால் இல்ல</div>'}
 window.__openNt=()=>openNt();function openNt(){$('ntP').classList.add('open');$('ntBd').classList.add('on');renderNt()}
 function closeNt(){$('ntP').classList.remove('open');$('ntBd').classList.remove('on');if(gt){stopG();$('gmGo').textContent='▶ தொடரு'}}
 /* Snake: 1 player, walls wrap (easy) */
@@ -1164,7 +1179,7 @@ function closeReel(){document.querySelectorAll('#rlS video').forEach(v=>v.pause(
 async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
  const[p,b,f]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at').order('created_at',{ascending:false}).limit(100),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id)]);
  const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&!blk.has(x.user_id));
- const st=v.length?await sb.from('user_settings').select('user_id,is_private').in('user_id',[...new Set(v.map(x=>x.user_id))]):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
+ const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>x.user_id===me.id||!priv.has(x.user_id)||fo.has(x.user_id)).slice(0,20);
  if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
  const ids=posts.map(x=>x.id);await regs(posts.map(x=>x.user_id));$('rlHint').textContent=regErr?'⚠️ SQL run பண்ணுங்க':'';
@@ -1230,9 +1245,9 @@ function wire(){
  $('rlS').addEventListener('click',async e=>{const b=e.target.closest('.rla button'),c=e.target.closest('.rlc');if(!c)return;const id=c.dataset.id,uid=c.dataset.uid;
   if(!b){if(e.target.tagName==='VIDEO'){snd=!snd;e.target.muted=!snd;say(snd?'🔊':'🔇')}return}
   const k=b.dataset.a;
-  if(k==='like'){const on=b.classList.contains('on'),n=+b.dataset.n;b.disabled=true;const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return alert(r.error.message);b.classList.toggle('on',!on);b.dataset.n=n+(on?-1:1);b.querySelector('b').textContent=on?'🤍':'❤️';b.querySelector('span').textContent=b.dataset.n>0?b.dataset.n:'';if(!on&&uid!==me.id)sb.from('notifications').insert({user_id:uid,actor_id:me.id,kind:'like',content:'liked your post'})}
+  if(k==='like'){const on=b.classList.contains('on'),n=+b.dataset.n;b.disabled=true;const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return alert(r.error.message);b.classList.toggle('on',!on);b.dataset.n=n+(on?-1:1);b.querySelector('b').textContent=on?'🤍':'❤️';b.querySelector('span').textContent=b.dataset.n>0?b.dataset.n:'';if(!on&&uid!==me.id)sb.rpc('create_notification',{p_user_id:uid,p_kind:'like',p_content:'liked your post',p_post:Number(id)})}
   else if(k==='cmt')openCm(id);else if(k==='shr')shareReel(id)});
- $('rlCs').onclick=async()=>{const body=$('rlCi').value.trim();if(!body||!cur)return;const r=await sb.from('comments').insert({post_id:cur.id,user_id:me.id,body});if(r.error)return alert(r.error.message);$('rlCi').value='';if(cur.user_id!==me.id)sb.from('notifications').insert({user_id:cur.user_id,actor_id:me.id,kind:'comment',content:body.slice(0,120)});const c=document.querySelector('#rlS [data-id="'+cur.id+'"] [data-a=cmt]');if(c){c.dataset.n=+c.dataset.n+1;c.querySelector('span').textContent=c.dataset.n}loadCm()};
+ $('rlCs').onclick=async()=>{const body=$('rlCi').value.trim();if(!body||!cur)return;const r=await sb.from('comments').insert({post_id:cur.id,user_id:me.id,body});if(r.error)return alert(r.error.message);$('rlCi').value='';if(cur.user_id!==me.id)sb.rpc('create_notification',{p_user_id:cur.user_id,p_kind:'comment',p_content:body.slice(0,120),p_post:Number(cur.id)});const c=document.querySelector('#rlS [data-id="'+cur.id+'"] [data-a=cmt]');if(c){c.dataset.n=+c.dataset.n+1;c.querySelector('span').textContent=c.dataset.n}loadCm()};
  
 }
 const w=setInterval(async()=>{if(!window.__sb||$('app').classList.contains('hidden'))return;clearInterval(w);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(!me)return;
@@ -1440,8 +1455,8 @@ const lastseen=YAU.lastseen={
   setInterval(()=>api.rpc('touch_last_seen').catch(()=>{}),120000);
   const pv=$('pvBody');if(pv)new MutationObserver(lastseen.profile).observe(pv,{childList:true})},
  async profile(){const h=$('pvBody').querySelector('.pvh');if(!h||h.querySelector('.pvseen'))return;const uid=(location.hash.match(/#profile\/([^/]+)/)||[])[1];if(!uid||uid===api.me.id)return;
-  const[p,s]=await Promise.all([api.sb.from('profiles').select('last_seen').eq('id',uid).maybeSingle(),api.sb.from('user_settings').select('hide_last_seen').eq('user_id',uid).maybeSingle()]);
-  if(s.data&&s.data.hide_last_seen)return;const t=p.data&&p.data.last_seen;if(!t||h.querySelector('.pvseen'))return;
+  const p=await api.sb.from('profiles_public').select('last_seen').eq('id',uid).maybeSingle();
+  const t=p.data&&p.data.last_seen;if(!t||h.querySelector('.pvseen'))return;
   const x=h.querySelector('h3');if(x)x.insertAdjacentHTML('afterend','<div class="small pvseen">👁 கடைசியா: '+esc(api.seen(t))+'</div>')}};
 
 /* ---------------- welcome + festival wishes ---------------- */
@@ -1481,7 +1496,7 @@ const share=YAU.share={counts:{},seen:new Set(),
   if(ok){try{await api.rpc('add_share',{p_post:p.id});share.counts[p.id]=Math.max(1,(share.counts[p.id]||0)+(share.mine.has(String(p.id))?0:1));share.mine.add(String(p.id));share.paint()}catch(_){}}},
  mine:new Set(),
  async load(){const ids=[...document.querySelectorAll('#feed article.post')].map(a=>a.dataset.id).filter(i=>i&&!share.seen.has(i));if(!ids.length)return;ids.forEach(i=>share.seen.add(i));
-  const r=await api.sb.from('post_shares').select('post_id,user_id').in('post_id',ids);(r.data||[]).forEach(x=>{share.counts[x.post_id]=(share.counts[x.post_id]||0)+1;if(x.user_id===api.me.id)share.mine.add(String(x.post_id))});share.paint()},
+  const r=await api.rpc('get_share_stats',{p_ids:ids});(r.data||[]).forEach(x=>{share.counts[x.post_id]=Number(x.n||0);if(x.shared_by_me)share.mine.add(String(x.post_id))});share.paint()},
  paint(){document.querySelectorAll('#feed article.post').forEach(a=>{const b=a.querySelector('.act[data-a="shr"]');if(!b)return;let s=b.querySelector('.shc');if(!s){s=document.createElement('span');s.className='shc';b.appendChild(s)}const n=share.counts[a.dataset.id]||0;s.textContent=n||''})},
  init(){let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{share.load();share.paint()},500)}).observe($('feed'),{childList:true,subtree:true});
   window.addEventListener('click',e=>{const b=e.target.closest('.act[data-a="shr"]');if(!b)return;const a=b.closest('.post');if(!a)return;
@@ -1495,11 +1510,11 @@ const detail=YAU.detail={id:null,
   addEventListener('hashchange',detail.route);setTimeout(detail.route,1500)},
  route(){const m=location.hash.match(/^#post\/(.+)$/);if(m)detail.open(decodeURIComponent(m[1]))},
  async open(id){detail.id=id;api.open('pdPanel');history.replaceState(null,'','#post/'+id);const B=$('pdBody');B.innerHTML='<div class="empty">⏳</div>';
-  try{const sb=api.sb,[p,c,l,s]=await Promise.all([sb.from('posts').select('*').eq('id',id).maybeSingle(),sb.from('comments').select('*').eq('post_id',id).order('created_at'),sb.from('likes').select('user_id').eq('post_id',id),sb.from('post_shares').select('user_id').eq('post_id',id)]);
+  try{const sb=api.sb,[p,c,l,s]=await Promise.all([sb.from('posts').select('*').eq('id',id).maybeSingle(),sb.from('comments').select('*').eq('post_id',id).order('created_at'),sb.from('likes').select('user_id').eq('post_id',id),sb.rpc('get_share_stats',{p_ids:[Number(id)]})]);
    const P=p.data;if(!P){B.innerHTML='<div class="empty">இந்த post கிடைக்கல (அழிஞ்சிருக்கலாம்)</div>';return}
-   const rows=c.data||[],ids=[...new Set([P.user_id,...rows.map(x=>x.user_id)])],pr=await sb.from('profiles').select('id,username,avatar_url').in('id',ids),N={};(pr.data||[]).forEach(x=>N[x.id]=x);
+   const rows=c.data||[],ids=[...new Set([P.user_id,...rows.map(x=>x.user_id)])],pr=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids),N={};(pr.data||[]).forEach(x=>N[x.id]=x);
    const url=P.image_url&&String(P.image_url).startsWith(sb.supabaseUrl+'/')?P.image_url:'',media=url?(MEDIA_V.test(url)?'<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>':'<img src="'+esc(url)+'" alt="">'):'';
-   const my=(l.data||[]).some(x=>x.user_id===api.me.id),a=N[P.user_id]||{};detail.P=P;detail.cnt={l:(l.data||[]).length,s:(s.data||[]).length,c:rows.length};
+   const my=(l.data||[]).some(x=>x.user_id===api.me.id),a=N[P.user_id]||{};detail.P=P;detail.cnt={l:(l.data||[]).length,s:Number(s.data?.[0]?.n||0),c:rows.length};
    B.innerHTML='<div class="pdh"><div class="avatar">'+api.av(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+api.ago(P.created_at)+'</div></div></div><div class="pdb">'+tokens.html(P.body||'')+'</div><div class="pdm">'+media+'</div>'
     +'<div class="pda"><button data-a="like" class="'+(my?'on':'')+'"><b>'+(my?'❤️':'🤍')+'</b> <span>'+detail.cnt.l+'</span></button><button data-a="shr">↗️ <span>'+detail.cnt.s+'</span></button></div>'
     +'<div id="pdCm"></div>'
@@ -1508,10 +1523,10 @@ const detail=YAU.detail={id:null,
   catch(e){B.innerHTML='<div class="empty">'+esc(api.hint(e))+'</div>'}},
  async click(e){const b=e.target.closest('[data-a]');if(!b||!detail.P)return;const P=detail.P,k=b.dataset.a;
   if(k==='like'){const on=b.classList.contains('on');b.disabled=true;const r=on?await api.sb.from('likes').delete().eq('post_id',P.id).eq('user_id',api.me.id):await api.sb.from('likes').insert({post_id:P.id,user_id:api.me.id});b.disabled=false;if(r.error)return api.toast(/LIMIT_LIKES/.test(r.error.message)?'❤️ இன்னைக்கு likes முடிஞ்சுது':r.error.message);
-   b.classList.toggle('on',!on);b.querySelector('b').textContent=on?'🤍':'❤️';detail.cnt.l+=on?-1:1;b.querySelector('span').textContent=detail.cnt.l;if(!on&&P.user_id!==api.me.id)api.sb.from('notifications').insert({user_id:P.user_id,actor_id:api.me.id,kind:'like',content:'liked your post'})}
+   b.classList.toggle('on',!on);b.querySelector('b').textContent=on?'🤍':'❤️';detail.cnt.l+=on?-1:1;b.querySelector('span').textContent=detail.cnt.l;if(!on&&P.user_id!==api.me.id)api.sb.rpc('create_notification',{p_user_id:P.user_id,p_kind:'like',p_content:'liked your post',p_post:Number(P.id)})}
   else if(k==='shr')share.go({id:P.id,kind:'post',text:P.body||''});
   else if(k==='send'){const i=$('pdIn'),t=i.value.trim();if(!t)return;b.disabled=true;const r=await api.sb.from('comments').insert({post_id:P.id,user_id:api.me.id,body:t});b.disabled=false;if(r.error)return api.toast(r.error.message);
-   if(P.user_id!==api.me.id)api.sb.from('notifications').insert({user_id:P.user_id,actor_id:api.me.id,kind:'comment',content:t.slice(0,120)});detail.open(P.id)}}};
+   if(P.user_id!==api.me.id)api.sb.rpc('create_notification',{p_user_id:P.user_id,p_kind:'comment',p_content:t.slice(0,120),p_post:Number(P.id)});detail.open(P.id)}}};
 
 /* ---------------- create: full-page post + retro modals + audience ---------------- */
 const create=YAU.create={file:null,vis:'public',AUD:[['public','🌐','Public','எல்லாரும் பார்க்கலாம்'],['friends','👥','Friends','நீங்களும் அவங்களும் follow பண்ணிக்கிட்டவங்க மட்டும்'],['fav','⭐','Favourites','நீங்க ⭐ போட்ட நபர்கள் மட்டும்'],['me','🔒','Only me','நீங்க மட்டும்']],
@@ -1560,13 +1575,13 @@ const avatar=YAU.avatar={orig:null,
  async restore(){if(!avatar.orig)return;const r=await api.sb.from('profiles').update({avatar_url:avatar.orig}).eq('id',api.me.id);if(r.error)throw r.error;api.toast('✓ Original DP திரும்பிடுச்சு');setTimeout(()=>location.reload(),900)}};
 
 /* ---------------- settings ---------------- */
-const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true},gender:null,blocked:[],admin:false,
+const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,
  async load(){const id=api.me.id,sb=api.sb;
   const[a,b,g,bl]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',id).maybeSingle(),api.rpc('is_admin').catch(()=>false),sb.from('user_gender').select('gender').eq('user_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',id)]);
-  Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen});
+  Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen,chat_show_name:a.data?.chat_show_name!==false,chat_show_pic:a.data?.chat_show_pic!==false});
   try{settings.s.beep=localStorage.getItem('yau_beep')!=='0'}catch(_){}
   settings.admin=b===true;settings.gender=g.data?.gender||null;if(settings.gender==='female')await avatar.origin().catch(()=>{});
-  const ids=(bl.data||[]).map(x=>x.blocked_id),nm={};if(ids.length){const p=await sb.from('profiles').select('id,username').in('id',ids);(p.data||[]).forEach(x=>nm[x.id]=x.username)}
+  const ids=(bl.data||[]).map(x=>x.blocked_id),nm={};if(ids.length){const p=await sb.from('profiles_public').select('id,username').in('id',ids);(p.data||[]).forEach(x=>nm[x.id]=x.username)}
   settings.blocked=ids.map(i=>({id:i,name:nm[i]||'Member'}))},
  async save(k,v){if(k==='beep'){try{localStorage.setItem('yau_beep',v?'1':'0')}catch(_){}return}
   if(k==='msg_requests')return api.rpc('set_msg_requests',{p_on:v});
@@ -1577,6 +1592,7 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
   +'<div class="sec"><h3>👤 Account</h3>'+S.act('profile','✏️ Edit profile')+(S.gender?S.act('gender','Gender correction request'):'')+'</div>'
   +(S.gender==='female'?avatar.html():'')
   +'<div class="sec"><h3>🔒 Privacy</h3>'+S.tog('is_private','Private account','Posts-ஐ followers மட்டும் பார்க்கலாம்')+S.tog('hide_area','Area-வை மறை','மற்றவர்களுக்கு உங்க area தெரியாது')+S.tog('hide_last_seen','Last seen மறை','நீங்க கடைசியா எப்ப வந்தீங்கன்னு தெரியாது')+S.tog('msg_requests','Message requests','தெரியாதவங்க message முதலில் Requests-ல் வரும்')+'</div>'
+  +'<div class="sec"><h3>💬 Chat privacy</h3><p class="note">Chat-ல் மத்தவங்களுக்கு உங்க profile பேர், படம் தெரியும். மறைச்சா Reg No (YAU-xxxxx) மட்டும் தெரியும். Block பண்ணினவங்களுக்கு எப்பவும் தெரியாது.</p>'+S.tog('chat_show_name','Chat-ல் என் பேர் காட்டு','Off பண்ணினா Reg No மட்டும்')+S.tog('chat_show_pic','Chat-ல் என் profile படம் காட்டு','Off பண்ணினா default படம்')+'<p class="note" style="margin-top:8px">💡 ஒருத்தருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் வைக்க: அவங்க chat-ல் <b>🏷️ Nickname வை</b>.</p></div>'
   +'<div class="sec"><h3>🔔 Alerts</h3>'+S.tog('beep','Beep ஒலி','புது தபால் வந்தா Nokia beep')+'</div>'
   +'<div class="sec"><h3>🚫 Blocked</h3>'+(S.blocked.map(b=>'<div class="opt"><b>'+esc(b.name)+'</b><button class="btn secondary" style="width:auto;margin:0" data-unblock="'+esc(b.id)+'">Unblock</button></div>').join('')||'<p class="note">யாரையும் block பண்ணலை</p>')+'</div>'
   +'<div class="sec"><h3>📦 My data</h3><p class="note">உங்க data உங்க கையில்.</p>'+S.act('export','⬇️ என் data download (JSON)')+S.act('clearseen','🎞️ Reel பார்த்த history அழி')+'</div>'
@@ -1659,7 +1675,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      const r=await sb.from('stories').select('id,user_id,media_path,media_type,caption,visibility,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(250);
      if(r.error)throw r.error;
      const rows=r.data||[],ids=[...new Set(rows.map(x=>x.user_id))];
-     let prof={}; if(ids.length){const p=await sb.from('profiles').select('id,username,avatar_url').in('id',ids);if(p.error)throw p.error;(p.data||[]).forEach(x=>prof[x.id]=x)}
+     let prof={}; if(ids.length){const p=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids);if(p.error)throw p.error;(p.data||[]).forEach(x=>prof[x.id]=x)}
      const seen=ids.length?await sb.from('story_views').select('story_id').eq('viewer_id',me.id).in('story_id',rows.map(x=>x.id)):{data:[]};
      const seenSet=new Set((seen.data||[]).map(x=>x.story_id));
      const map=new Map();
@@ -1723,7 +1739,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
        :'<img class="story-media" src="'+esc(url)+'" alt="Story">';
      const views=owner?await sb.from('story_views').select('viewer_id,viewed_at',{count:'exact'}).eq('story_id',story.id).order('viewed_at',{ascending:false}):{data:[],count:0};
      const names={};
-     if(owner&&views.data?.length){const ids=[...new Set(views.data.map(x=>x.viewer_id))];const pr=await sb.from('profiles').select('id,username,avatar_url').in('id',ids);(pr.data||[]).forEach(x=>names[x.id]=x)}
+     if(owner&&views.data?.length){const ids=[...new Set(views.data.map(x=>x.viewer_id))];const pr=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids);(pr.data||[]).forEach(x=>names[x.id]=x)}
      let myReaction=null, reactionCounts={};
      if(!owner){
        const rr=await sb.from('story_reactions').select('viewer_id,emoji').eq('story_id',story.id);
@@ -1817,7 +1833,7 @@ async function load(el,o){
  if(r.error){el.innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
  const all=r.data||[],ids=all.map(x=>x.id),uids=[...new Set(all.map(x=>x.user_id))],none={data:[]};
  const[p,l,h,b,g]=await Promise.all([
-  uids.length?sb().from('profiles').select('id,username,avatar_url').in('id',uids):none,
+  uids.length?sb().from('profiles_public').select('id,username,avatar_url').in('id',uids):none,
   ids.length?sb().from('comment_likes').select('comment_id,user_id').in('comment_id',ids):none,
   ids.length?sb().from('comment_hides').select('comment_id').eq('user_id',me).in('comment_id',ids):none,
   sb().from('blocks').select('blocked_id').eq('blocker_id',me),
@@ -1848,7 +1864,7 @@ async function load(el,o){
 }
 
 function bump(postId,d){document.querySelectorAll('#feed .post[data-id="'+CSS.escape(String(postId))+'"] [data-a=cmt],#rlS [data-id="'+CSS.escape(String(postId))+'"] [data-a=cmt]').forEach(c=>{c.dataset.n=Math.max(0,+c.dataset.n+d);const s=c.querySelector('span');if(s)s.textContent=+c.dataset.n||''})}
-const notify=(to,me,text)=>{if(to&&to!==me)sb().from('notifications').insert({user_id:to,actor_id:me,kind:'comment',content:text.slice(0,120)}).then(()=>{})};
+const notify=(to,me,text,postId)=>{if(to&&to!==me)sb().rpc('create_notification',{p_user_id:to,p_kind:'comment',p_content:text.slice(0,120),p_post:Number(postId)}).then(()=>{})};
 
 function form(row,type,value,ph){
  row.parentElement.querySelectorAll('.cm-f').forEach(f=>f.remove());
@@ -1880,7 +1896,7 @@ async function click(el,e){
    if(f.dataset.type==='edit'){r=await sb().from('comments').update({body:t,edited_at:new Date().toISOString()}).eq('id',id).eq('user_id',st.me).select();
     if(!r.error&&!r.data?.length)throw Error('Edit ஆகல (permission). setup_comments.sql run பண்ணுங்க.')}
    else{r=await sb().from('comments').insert({post_id:o.postId,user_id:st.me,body:t,parent_id:x.parent_id??x.id});
-    if(!r.error){bump(o.postId,1);notify(x.user_id,st.me,t);if(o.ownerId!==x.user_id)notify(o.ownerId,st.me,t)}}}
+    if(!r.error){bump(o.postId,1);notify(x.user_id,st.me,t,o.postId);if(o.ownerId!==x.user_id)notify(o.ownerId,st.me,t,o.postId)}}}
   if(r?.error)return err(r.error);
   await load(el,st.o);
  }catch(ex){say(ex.message)}finally{b.disabled=false}
@@ -1925,7 +1941,7 @@ async function inbox(box){if(!box||!ready)return;
  const[r,bl]=await Promise.all([sb.from('follow_requests').select('requester_id,created_at').eq('target_id',me.id).order('created_at'),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)]);
  if(r.error)return;const blk=new Set((bl.data||[]).map(x=>x.blocked_id)),ids=r.data.map(x=>x.requester_id).filter(i=>!blk.has(i));
  if(!ids.length){box.innerHTML='';return}
- const p=await sb.from('profiles').select('id,username').in('id',ids),N={};(p.data||[]).forEach(x=>N[x.id]=x.username);
+ const p=await sb.from('profiles_public').select('id,username').in('id',ids),N={};(p.data||[]).forEach(x=>N[x.id]=x.username);
  box.innerHTML='<h3>🤝 Follow requests ('+ids.length+')</h3>'+ids.map(i=>'<div class="flw"><b class="lk" data-uid="'+esc(i)+'">'+esc(N[i]||'Member')+'</b><button class="btn" data-flw="1" data-id2="'+esc(i)+'">Accept</button><button class="btn secondary" data-flw="0" data-id2="'+esc(i)+'">Reject</button></div>').join('')}
 const boxes=()=>{inbox($('flwBox'));inbox($('pvFlw'))};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-flw]');if(!b)return;b.disabled=true;const ok=b.dataset.flw==='1';
@@ -1938,7 +1954,7 @@ async function clearChat(everyone){const other=window.__chatUser;if(!other)retur
  const r=await sb.rpc('chat_clear',{p_other:other,p_everyone:everyone});if(r.error)return needSql(r.error);say('🗑️ Chat delete ஆச்சு');window.__loadChat()}
 async function shot(){const other=chatOpen();if(!other||Date.now()-lastShot<30000)return;lastShot=Date.now();
  const r=await sb.from('messages').insert({sender_id:me.id,receiver_id:other,body:'[[yau:shot]]'});if(r.error){lastShot=0;return}
- await sb.from('notifications').insert({user_id:other,actor_id:me.id,kind:'message',content:'chat-ல் PrintScreen அழுத்தினார்'});window.__loadChat()}
+ await sb.rpc('create_notification',{p_user_id:other,p_kind:'message',p_content:'chat-ல் PrintScreen அழுத்தினார்'});window.__loadChat()}
 addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot()});
 
 /* ===== download with YAU mark + date ===== */
@@ -2057,7 +2073,7 @@ const cs=$('sendMessage');
 if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
  $('chatImg').onclick=()=>pick(async f=>{const to=window.__chatUser,btn=$('chatImg');if(!to)return;btn.disabled=true;
   try{const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
-   await sb().from('notifications').insert({user_id:to,actor_id:me.id,kind:'message',content:'sent you a photo'});window.__loadChat&&window.__loadChat()}
+   await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat()}
   catch(e){alert(e.message||String(e))}finally{btn.disabled=false}})}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
@@ -2080,5 +2096,146 @@ document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)
 })();
 </script>
 <script src="yau-daily.js?v=1"></script>
-<script src="yau-songs.js?v=6"></script>
+<script src="yau-songs.js?v=7"></script>
+<script id="yau-chat-room">
+/* ===== YAU CHAT ROOM: Chats / People tabs (swipe), full-screen room, ticks, per-person info ===== */
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let Y,sb,me,cur=null,CH=[],PL=[],tab=0,rtab=0,loadingC=false;
+const css=document.createElement('style');css.textContent=`
+#messagesPanel.ych{padding:0;align-items:stretch;justify-content:center}
+#messagesPanel.ych .box{position:relative;max-width:560px;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#messagesPanel.ych .box::before{display:none}
+@media(min-width:760px){#messagesPanel.ych{padding:20px;align-items:center}#messagesPanel.ych .box{height:min(780px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);border-radius:24px}}
+#messagesPanel.ych>.box>.head{padding:14px 16px 6px;margin:0}
+#messagesPanel.ych #messageSearch,#messagesPanel.ych #messagePeople,#messagesPanel.ych #frMs,#messagesPanel.ych #frMl,#messagesPanel.ych #chatTitle,#messagesPanel.ych #chAv{display:none!important}
+.ytabs{display:flex;position:relative;border-bottom:1px solid var(--line);flex:none;background:#fff}
+.ytabs button{flex:1;padding:12px 6px;background:none;border:0;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.ytabs button.on{color:var(--teal)}
+.ytabs i{position:absolute;bottom:-1px;left:0;width:50%;height:3px;border-radius:3px;background:var(--teal);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ypages{flex:1;min-height:0;overflow:hidden}
+.ytrack{display:flex;width:200%;height:100%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ypg{width:50%;height:100%;overflow-y:auto;overflow-x:hidden;padding:10px 14px 18px;box-sizing:border-box;min-width:0}
+.crow{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.crow .avatar{width:48px;height:48px;flex:none}
+.crow .cmx{flex:1;min-width:0}.crow .cmx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .cmx .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.crow .ct{flex:none;text-align:right;font-size:.74rem;color:var(--muted)}
+.ubd{display:inline-block;min-width:20px;padding:2px 6px;margin-top:4px;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;font-size:.75rem;text-align:center}
+.crow.un .cmx .small{color:var(--ink,#111);font-weight:700}
+#messagesPanel.ych #chat:not(.hidden){position:absolute;inset:0;z-index:5;background:#fff;display:flex;flex-direction:column;animation:yrin .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes yrin{from{transform:translateX(100%)}to{transform:none}}
+.yrh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fff;flex:none}
+.yrh .avatar{width:42px;height:42px;flex:none}.yrh .rn{flex:1;min-width:0}.yrh .rn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yrh button{background:none;border:0;font-size:1.4rem;cursor:pointer;padding:6px 8px;color:var(--teal)}
+#chat .ytabs button{padding:9px 6px}
+#chat .ypg.ya{display:flex;flex-direction:column;padding:0}
+#chat .ypg.ya #chatConsent{margin:14px}
+#chat #chatBody:not(.hidden){display:flex;flex-direction:column;flex:1;min-height:0}
+#chat #chatBody .chat-safety{font-size:.72rem;padding:6px 12px;margin:0;border-radius:0}
+#chat #chatMessages{flex:1;max-height:none!important;padding:10px 12px;background:#efe9dc}
+#chat #chatBody .composer{padding:8px 10px;border-top:1px solid var(--line);background:#fff;margin:0;flex:none}
+#chatMessages .feeditem .small{text-align:right}
+.ytk{color:#8a99a0;font-size:.82rem;letter-spacing:-3px;margin-left:6px;font-weight:700}.ytk.ysn{color:#1f8bff}
+.feeditem.pend{opacity:.75}
+.yi{text-align:center}.yi .avatar.big{width:96px;height:96px;margin:6px auto;font-size:2rem}.yi h3{margin:8px 0 2px;font-size:1.3rem}
+.yi .sec{text-align:left}.yi .chat-tools{display:flex;flex-wrap:wrap;gap:8px}.yi .chat-tools .btn{width:auto;flex:1 1 140px;margin:0}
+.yi .bst{padding:8px 10px;border-radius:12px;background:#f4f8f7;margin-bottom:8px;font-size:.88rem}.yi .bst.bl{background:#fff1f0}
+.yi input.search{margin:6px 0}
+`;document.head.appendChild(css);
+
+function swipe(el,fn){let x=0,y=0,t=0;el.addEventListener('touchstart',e=>{const p=e.changedTouches[0];x=p.clientX;y=p.clientY;t=Date.now()},{passive:true});
+ el.addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-x,dy=p.clientY-y;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t<700)fn(dx<0?1:-1)},{passive:true})}
+function setTabs(bar,track,i){track.style.transform='translateX('+(-i*50)+'%)';bar.querySelector('i').style.transform='translateX('+(i*100)+'%)';bar.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i))}
+const ago=iso=>{const d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([], {day:'numeric',month:'short'})};
+const prev=b=>b==='[[yau:shot]]'?'📸 Screenshot':/^https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(b||'')||/\/object\/public\//.test(b||'')?'📷 Photo':(b||'').slice(0,60);
+const dn=id=>Y.RL(id);
+const TK1='<svg viewBox="0 0 18 11" width="16" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="sent"><path d="M2 6l3.5 3.5L13 1.5"/></svg>',TK2='<svg viewBox="0 0 18 11" width="18" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="seen"><path d="M1 6l3.5 3.5L12 1.5M7 8.5l1 1L16 1.5"/></svg>';
+
+/* ---------- build layout ---------- */
+function build(){
+ const mp=$('messagesPanel'),box=mp.querySelector('.box'),head=box.querySelector('.head');
+ mp.classList.add('ych');
+ head.insertAdjacentHTML('afterend','<div class="ytabs" id="yT"><button class="on" data-i="0">💬 Chats</button><button data-i="1">👥 People</button><i></i></div><div class="ypages"><div class="ytrack" id="yTr"><div class="ypg" id="yChats"></div><div class="ypg" id="yPpl"><input class="search" id="yPs" placeholder="பேர் / Reg No / area தேடு" autocomplete="off"><div id="yPl"></div></div></div></div>');
+ const rb=$('reqBox');if(rb)$('yChats').prepend(rb);
+ $('yChats').insertAdjacentHTML('beforeend','<div id="yCl"></div>');
+ /* room */
+ const chat=$('chat');
+ chat.insertAdjacentHTML('afterbegin','<div class="yrh"><button id="yBack" aria-label="Back">←</button><div class="avatar" id="yRa"></div><div class="rn"><b id="yRn"></b><div class="small" id="yRs"></div></div><button id="yInfoBtn" aria-label="Info">ⓘ</button></div><div class="ytabs" id="yRt"><button class="on" data-i="0">💬 Chat</button><button data-i="1">ℹ️ Info &amp; Privacy</button><i></i></div><div class="ypages"><div class="ytrack" id="yRtr"><div class="ypg ya" id="yRA"></div><div class="ypg yi" id="yRB"></div></div></div>');
+ $('yRA').append($('chatConsent'),$('chatBody'));
+ $('yT').onclick=e=>{const b=e.target.closest('button');if(b)goTab(+b.dataset.i)};
+ $('yRt').onclick=e=>{const b=e.target.closest('button');if(b)goRTab(+b.dataset.i)};
+ $('yInfoBtn').onclick=()=>goRTab(1);
+ swipe($('yTr'),d=>goTab(Math.max(0,Math.min(1,tab+d))));
+ swipe($('yRtr'),d=>goRTab(Math.max(0,Math.min(1,rtab+d))));
+ $('yBack').onclick=closeRoom;
+ $('yPs').oninput=renderPeople;
+ $('yCl').onclick=$('yPl').onclick=e=>{const r=e.target.closest('[data-open]');if(r)openRoom(r.dataset.open)};
+ $('messageBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('sendMessage').click()}});
+ $('chatConsentContinue').addEventListener('click',()=>{if(cur&&$('chatConsentOne').checked&&$('chatConsentTwo').checked)try{localStorage.setItem(ck(cur),'1')}catch(_){}});
+ const tools=document.querySelector('.chat-tools');if(tools)$('yRB').appendChild(tools)
+ new MutationObserver(()=>{if(mp.classList.contains('show')){goTab(0);loadChats()}}).observe(mp,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if($('chat').classList.contains('hidden')&&cur){cur=null;if(mp.classList.contains('show'))loadChats()}}).observe(chat,{attributes:true,attributeFilter:['class']});
+}
+const ck=id=>'yau_chat_ok_'+me.id+'_'+id;
+function goTab(i){tab=i;setTabs($('yT'),$('yTr'),i);if(i===1&&!PL.length)loadPeople()}
+function goRTab(i){rtab=i;setTabs($('yRt'),$('yRtr'),i);if(i===1&&cur)renderInfo(cur)}
+
+/* ---------- Chats tab ---------- */
+async function loadChats(){if(loadingC)return;loadingC=true;try{
+ const f=async cols=>sb.from('messages').select(cols).or('sender_id.eq.'+me.id+',receiver_id.eq.'+me.id).order('created_at',{ascending:false}).limit(400);
+ let r=await f('id,sender_id,receiver_id,body,created_at,read_at,is_request');if(r.error)r=await f('id,sender_id,receiver_id,body,created_at,is_request');
+ if(r.error){$('yCl').innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
+ const bl=await sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),B=new Set((bl.data||[]).map(x=>x.blocked_id)),M={};
+ (r.data||[]).forEach(m=>{const inc=m.receiver_id===me.id;if(inc&&m.is_request)return;const p=inc?m.sender_id:m.receiver_id;if(B.has(p))return;const e=M[p]||(M[p]={id:p,last:m,un:0});if(inc&&m.read_at===null)e.un++});
+ CH=Object.values(M);const ids=CH.map(x=>x.id);await Y.regs(ids).catch(()=>{});await Y.idents(ids).catch(()=>{});renderChats()}finally{loadingC=false}}
+function renderChats(){$('yCl').innerHTML=CH.map(x=>{const m=x.last,mine=m.sender_id===me.id;
+ return '<div class="crow'+(x.un?' un':'')+'" data-open="'+esc(x.id)+'"><div class="avatar">'+Y.RA(x.id)+'</div><div class="cmx"><b>'+esc(dn(x.id))+'</b><div class="small">'+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?TK2:TK1)+'</span> ':'')+esc(prev(m.body))+'</div></div><div class="ct">'+ago(m.created_at)+(x.un?'<br><span class="ubd">'+x.un+'</span>':'')+'</div></div>'}).join('')||'<div class="empty">இன்னும் chat இல்ல. 👥 People tab-ல் ஒருவரைத் தேர்ந்தெடுங்க</div>'}
+
+/* ---------- People tab ---------- */
+async function loadPeople(){const el=$('yPl');el.innerHTML='<div class="empty">⏳</div>';
+ const r=await sb.from('profiles_public').select('id').neq('id',me.id).limit(300);if(r.error){el.innerHTML='<div class="empty">'+esc(r.error.message)+'</div>';return}
+ const ids=(r.data||[]).map(x=>x.id);await Y.regs(ids).catch(()=>{});await Y.idents(ids).catch(()=>{});
+ const anyOk=ids.some(i=>Y.IDN[i]&&Y.IDN[i].ok);PL=ids.filter(i=>!anyOk||(Y.IDN[i]&&Y.IDN[i].ok));renderPeople()}
+function renderPeople(){const q=($('yPs').value||'').trim().toLowerCase();
+ const rows=PL.map(id=>({id,n:dn(id),g:Y.R(id),ar:(Y.IDN[id]&&Y.IDN[id].ar)||''})).filter(x=>!q||(x.n+' '+x.g+' '+x.ar).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n)).slice(0,80);
+ $('yPl').innerHTML=rows.map(x=>'<div class="crow" data-open="'+esc(x.id)+'"><div class="avatar">'+Y.RA(x.id)+'</div><div class="cmx"><b>'+esc(x.n)+'</b><div class="small">'+esc(x.g)+(x.ar?' · 📍'+esc(x.ar):'')+'</div></div><button class="btn secondary" style="width:auto;margin:0;pointer-events:none">Chat</button></div>').join('')||'<div class="empty">யாரும் கிடைக்கல</div>'}
+
+/* ---------- Room ---------- */
+async function openRoom(id){cur=id;await Y.regs([id]).catch(()=>{});await Y.idents([id]).catch(()=>{});head(id);window.__openChat(id,dn(id))}
+function head(id){$('yRa').innerHTML=Y.RA(id);$('yRn').textContent=dn(id);const ar=Y.IDN[id]&&Y.IDN[id].ar;$('yRs').textContent=Y.R(id)+(ar?' · 📍'+ar:'')}
+document.addEventListener('yau:chat-open',async e=>{if(!Y)return;const id=e.detail.id;cur=id;goRTab(0);head(id);
+ let ok=false;try{ok=localStorage.getItem(ck(id))==='1'}catch(_){}
+ if(ok){$('chatConsentOne').checked=true;$('chatConsentTwo').checked=true;$('chatConsentOne').dispatchEvent(new Event('change'));$('chatConsentContinue').click()}
+ await Y.regs([id]).catch(()=>{});await Y.idents([id]).catch(()=>{});head(id);renderInfo(id,true)});
+function closeRoom(){$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true;cur=null;goRTab(0);loadChats()}
+
+/* ---------- Info & privacy for this person ---------- */
+async function renderInfo(id,soft){const B=$('yRB');if(!B)return;
+ const[pp,bl]=await Promise.all([sb.from('chat_peer_prefs').select('hide_name,hide_pic').eq('user_id',me.id).eq('peer_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id).eq('blocked_id',id).maybeSingle()]);
+ const P=pp.data||{hide_name:false,hide_pic:false},blocked=!!bl.data,tools=B.querySelector('.chat-tools'),i=Y.IDN[id]||{};
+ if(soft&&B.dataset.id===id&&B.dataset.done)return;B.dataset.id=id;B.dataset.done='1';
+ const keep=tools||document.querySelector('.chat-tools');
+ B.innerHTML='<div class="avatar big">'+Y.RA(id)+'</div><h3>'+esc(dn(id))+'</h3><div class="small">'+esc(Y.R(id))+(i.ar?' · 📍'+esc(i.ar):'')+'</div>'
+ +'<div class="sec"><h3>🏷️ உங்களுக்கு மட்டும் தெரியும் பேர்</h3><p class="small">இது அவங்களுக்கு தெரியாது.</p><input class="search" id="yNn" maxlength="24" value="'+esc(Y.lblAll()[id]||'')+'" placeholder="Nickname"><button class="btn" id="yNs">💾 சேமி</button></div>'
+ +'<div class="sec"><h3>🙈 இவருக்கு என்னை மறை</h3><p class="small">உங்க பொது Chat privacy setting-ஐ விட இது முன்னுரிமை பெறும்.</p><label class="opt"><span><b>என் பேர் மறை</b><small>இவருக்கு Reg No மட்டும்</small></span><input type="checkbox" id="yHn"'+(P.hide_name?' checked':'')+'></label><label class="opt"><span><b>என் படம் மறை</b><small>இவருக்கு default படம்</small></span><input type="checkbox" id="yHp"'+(P.hide_pic?' checked':'')+'></label><button class="btn secondary" id="yMy">⚙️ என் பொது Chat privacy</button></div>'
+ +'<div class="sec"><h3>🚫 Block &amp; பாதுகாப்பு</h3><div class="bst'+(blocked?' bl':'')+'">'+(blocked?'🚫 இவரை Block பண்ணிருக்கீங்க':'✅ Block பண்ணலை')+'</div><div id="yTl"></div>'+(blocked?'<button class="btn" id="yUb">Unblock</button>':'')+'<button class="btn secondary" id="yPf">👤 Profile பார்</button></div>';
+ if(keep)$('yTl').appendChild(keep);
+ $('yNs').onclick=()=>{Y.lblSet(id,$('yNn').value);head(id);renderChats();Y.say('✓ சேமிக்கப்பட்டது');renderInfo(id)};
+ const pref=async()=>{const r=await sb.from('chat_peer_prefs').upsert({user_id:me.id,peer_id:id,hide_name:$('yHn').checked,hide_pic:$('yHp').checked},{onConflict:'user_id,peer_id'});Y.say(r.error?(/relation|does not exist/i.test(r.error.message)?'⚠️ setup_chat_all.sql-ஐ Supabase-ல் run பண்ணுங்க':r.error.message):'✓ Saved')};
+ $('yHn').onchange=$('yHp').onchange=pref;
+ $('yMy').onclick=()=>{closeRoom();$('messagesPanel').classList.remove('show');location.hash='#settings'};
+ $('yPf').onclick=()=>{closeRoom();$('messagesPanel').classList.remove('show');location.hash='#profile/'+id};
+ const ub=$('yUb');if(ub)ub.onclick=async()=>{const r=await sb.from('blocks').delete().eq('blocker_id',me.id).eq('blocked_id',id);if(r.error)return Y.say(r.error.message);Y.say('✓ Unblock ஆச்சு');renderInfo(id)};
+ const bb=$('chatBlock');if(bb&&!bb.dataset.y){bb.dataset.y=1;bb.addEventListener('click',()=>setTimeout(()=>{if($('chat').classList.contains('hidden'))closeRoom()},900))}}
+
+/* ---------- realtime ticks + list refresh ---------- */
+function live(){let t;const refresh=()=>{clearTimeout(t);t=setTimeout(()=>{if($('messagesPanel').classList.contains('show')){loadChats();if(!$('chat').classList.contains('hidden')&&window.__loadChat)window.__loadChat()}},400)};
+ sb.channel('yau-ticks').on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'sender_id=eq.'+me.id},refresh).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'receiver_id=eq.'+me.id},refresh).subscribe()}
+
+let n=0;const w=setInterval(()=>{const y=window.__yau;if(y&&y.me&&y.sb&&window.__openChat&&$('messagesPanel')){clearInterval(w);Y=y;sb=y.sb;me=y.me;try{build();live()}catch(e){console.warn('chat room',e)}}else if(++n>240)clearInterval(w)},500);
+})();
+
+</script>
 </body></html>

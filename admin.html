@@ -29,7 +29,7 @@ img.pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-t
 <section id="vEnroll" class="card hidden center"><h1>Set up 2-step verification</h1><p class="small">Authenticator app-ல் (Google Authenticator / Authy) இந்த QR scan பண்ணுங்க.</p><img id="qr" class="qr" alt="QR code"><p class="small">Scan ஆகலைன்னா key: <code id="sec"></code></p><input id="enCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="enGo" style="width:100%">Verify &amp; continue</button></section>
 <section id="vMfa" class="card hidden center"><h1>2-step verification</h1><p class="small">Authenticator app-ல் உள்ள 6-digit code போடுங்க.</p><input id="mfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="mfGo" style="width:100%">Verify</button></section>
 <section id="vApp" class="hidden">
-<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button></div>
+<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button></div>
 <div id="list"></div></section>
 </main>
 <script>
@@ -61,12 +61,29 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 const ago=d=>new Date(d).toLocaleString();
 async function act(args,ask){if(ask&&!confirm(ask))return;let note=null;if(args.p_kind!=='dismiss'&&args.p_kind!=='restore'&&args.p_kind!=='unban'){note=prompt('Note (காரணம்):','');if(note===null)return}
   const r=await sb.rpc('admin_act',{...args,p_note:note});if(r.error)return say(r.error.message);say('Done ✓',1);load()}
+async function books(){const L=$('list');
+  const r=await sb.from('yau_books').select('*').order('created_at',{ascending:false});if(r.error)return say(r.error.message);
+  const cn={story:'கதை',novel:'நாவல்',tnpsc:'TNPSC',cartoon:'கார்ட்டூன்'},pc={pending:'warn',approved:'',rejected:'hi'};
+  L.innerHTML=`<div class="card"><h2>📚 புதிய புத்தகம் Upload</h2><input id="bT" placeholder="தலைப்பு" aria-label="Title"><input id="bA" placeholder="ஆசிரியர்" aria-label="Author"><select id="bC" aria-label="Category"><option value="story">கதைப் புத்தகம்</option><option value="novel">நாவல்</option><option value="tnpsc">TNPSC</option><option value="cartoon">கார்ட்டூன்</option></select><p class="small">PDF (அதிகபட்சம் 50MB)</p><input id="bP" type="file" accept="application/pdf"><p class="small">அட்டைப்படம் (விருப்பம்)</p><input id="bI" type="file" accept="image/jpeg,image/png,image/webp"><button id="bGo">⬆ Upload (Pending-ஆக சேரும்)</button></div>`+
+  (r.data||[]).map(x=>`<div class="card"><b>${esc(x.title)}</b> <span class="pill ${pc[x.status]}">${x.status}</span> <span class="pill">${cn[x.category]}</span><p class="small">${esc(x.author||'')} · ${ago(x.created_at)}</p><div class="row" data-b="${x.id}" data-p="${esc(x.pdf_path)}" data-c="${esc(x.cover_path||'')}"><button data-k="pv" class="s">👁 PDF பார்</button>${x.status!=='approved'?'<button data-k="approved">✅ Approve</button>':''}${x.status!=='rejected'?'<button data-k="rejected" class="s">⛔ Reject</button>':''}<button data-k="del" class="d">🗑 Delete</button></div></div>`).join('');
+  $('bGo').onclick=async()=>{const f=$('bP').files[0],t=$('bT').value.trim();if(!t||!f)return say('தலைப்பும் PDF-ம் தேவை.');if(f.type!=='application/pdf'||f.size>52428800)return say('PDF மட்டும், 50MB-க்குள்.');
+    $('bGo').disabled=true;say('Upload ஆகுது…',1);const id=crypto.randomUUID(),pp=`books/${id}.pdf`;let cp=null;
+    let u=await sb.storage.from('library').upload(pp,f,{contentType:'application/pdf'});if(u.error){$('bGo').disabled=false;return say(u.error.message)}
+    const im=$('bI').files[0];if(im){cp=`covers/${id}.${im.type.split('/')[1]}`;const c=await sb.storage.from('library').upload(cp,im,{contentType:im.type});if(c.error)cp=null}
+    const i=await sb.from('yau_books').insert({id,title:t,author:$('bA').value.trim()||null,category:$('bC').value,pdf_path:pp,cover_path:cp});
+    if(i.error){await sb.storage.from('library').remove([pp]);$('bGo').disabled=false;return say(i.error.message)}say('Upload ஆச்சு — இப்போ Approve செய்யுங்க ✓',1);books()};
+  L.querySelectorAll('[data-b]').forEach(row=>row.onclick=async e=>{const k=e.target.dataset.k;if(!k)return;const id=row.dataset.b,p=row.dataset.p,c=row.dataset.c;
+    if(k==='pv'){const u=await sb.storage.from('library').createSignedUrl(p,300);return u.error?say(u.error.message):window.open(u.data.signedUrl,'_blank','noopener')}
+    if(k==='del'){if(!confirm('இந்த புத்தகத்தை நிரந்தரமாக நீக்கவா?'))return;const d=await sb.from('yau_books').delete().eq('id',id);if(d.error)return say(d.error.message);await sb.storage.from('library').remove([p,c].filter(Boolean));say('நீக்கப்பட்டது ✓',1);return books()}
+    let why=null;if(k==='rejected'){why=prompt('காரணம்:','');if(why===null)return}
+    const q=await sb.rpc('lib_set_status',{p_id:id,p_status:k,p_reason:why});if(q.error)return say(q.error.message);say('Done ✓',1);books()})}
 async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');
   if(tab==='reports'||tab==='handled'){const r=await sb.rpc('admin_reports',{p_status:tab==='reports'?'open':'actioned'});if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill ${x.priority===1?'hi':''}">${x.priority===1?'URGENT':'Normal'}</span> <span class="pill">${esc(x.reason)}</span> ${x.post_hidden?'<span class="pill warn">Hidden</span>':''}${x.banned?' <span class="pill hi">Banned</span>':''}
     <p class="small">${x.report_count} report(s) · reported by ${esc(x.reporter_name||'?')} · ${ago(x.created_at)}</p><b>${esc(x.reported_name||'Member')}</b>
     <div class="body">${esc(x.post_body||'[post not found]')}</div>${x.post_image?`<img class="pv" loading="lazy" src="${esc(x.post_image)}" alt="">`:''}${x.admin_note?`<p class="small">Note: ${esc(x.admin_note)}</p>`:''}
     ${tab==='reports'?`<div class="row" data-r="${x.id}" data-p="${x.post_id||''}" data-u="${x.reported_id||''}"><button data-k="hide" class="s">Hide post</button><button data-k="remove" class="d">Remove</button><button data-k="dismiss" class="s">Dismiss</button><button data-k="suspend" class="s">Suspend 7d</button><button data-k="ban" class="d">Ban user</button></div>`:`<div class="row" data-p="${x.post_id||''}"><button data-k="restore" class="s">Restore post</button></div>`}</div>`).join('')||'<div class="card small center">எதுவும் இல்லை ✓</div>';signImgs();return}
+  if(tab==='books')return books();
   if(tab==='songs')return songs();
   if(tab==='approve'){const r=await sb.rpc('admin_pending_posts');if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>{const u=esc(x.image_url||''),v=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(x.image_url||''),a=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(x.image_url||'');

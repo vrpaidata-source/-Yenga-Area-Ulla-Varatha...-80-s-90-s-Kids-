@@ -155,9 +155,9 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
 @keyframes crtWobble{0%,100%{transform:translateX(0)}25%{transform:translateX(.5px)}50%{transform:translateX(-.4px)}75%{transform:translateX(.3px)}}
 
 /* After five seconds, let the video fill the complete TV cabinet; tap to return. */
-.tv-room.tv-cinema{position:relative;isolation:isolate}
+.tv-room.tv-cinema{position:relative;isolation:isolate;padding:0;gap:0}
 .tv-room.tv-cinema .tv-wall{display:none}
-.tv-room.tv-cinema .tv-console{position:absolute;inset:0;z-index:8;width:100%;max-width:none;height:100%;margin:0;padding:0;border:0;border-radius:14px;background:#000;box-shadow:none}
+.tv-room.tv-cinema .tv-console{position:absolute;inset:0;z-index:8;width:100%;max-width:none;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:none}
 .tv-room.tv-cinema .tv-brand,
 .tv-room.tv-cinema .tv-antennas,
 .tv-room.tv-cinema .tv-side,
@@ -165,9 +165,9 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
 .tv-room.tv-cinema .tv-controls{display:none!important}
 .tv-room.tv-cinema .tv-body{display:block;position:absolute;inset:0}
 .tv-room.tv-cinema .tv-bezel{position:absolute;inset:0;padding:0;border:0;border-radius:14px;background:#000;box-shadow:none}
-.tv-room.tv-cinema .tv-screen{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:12px;background:#000;animation:none!important}
-.tv-room.tv-cinema .tv-screen video{width:100%;height:100%;object-fit:contain}
-.tv-room.tv-cinema .tv-screen:after{border-radius:12px;box-shadow:inset 0 0 28px 8px #0009}
+.tv-room.tv-cinema .tv-screen{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#000;animation:none!important}
+.tv-room.tv-cinema .tv-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:#000}
+.tv-room.tv-cinema .tv-screen:after{border-radius:0;box-shadow:none}
 .tv-room.tv-cinema .tv-status,
 .tv-room.tv-cinema .tv-caption,
 .tv-room.tv-cinema .tv-cassette{display:none!important}

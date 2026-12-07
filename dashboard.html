@@ -607,13 +607,26 @@ function moveSpace(){
 /* ---------- 4) FEED ---------- */
 async function loadEdu(ids){
   const need=ids.filter(u=>u&&!(u in edu));if(!need.length)return true;
-  const r=await sb.from('profiles_public').select('id,edu_school_id,edu_year,edu_degree,edu_college_id,edu_college_year,edu_show_level').in('id',need);
-  if(r.error){eduErr=true;need.forEach(u=>edu[u]=null);return false}
-  const sids=[...new Set((r.data||[]).map(x=>x.edu_school_id).filter(Boolean))],cids=[...new Set((r.data||[]).map(x=>x.edu_college_id).filter(Boolean))],sn={},cn={};
+  // IMPORTANT: Load the signed-in user's own education from the owner-only
+  // profiles table. profiles_public intentionally hides education fields
+  // from other members unless the owner enabled edu_show_level; using that
+  // public projection for the owner made the completion dialog reappear.
+  const others=need.filter(u=>u!==me.id),wantsOwn=need.includes(me.id);
+  const [ownResult,publicResult]=await Promise.all([
+    wantsOwn
+      ? sb.from('profiles').select('id,edu_school_id,edu_year,edu_degree,edu_college_id,edu_college_year,edu_show_level').eq('id',me.id).maybeSingle()
+      : Promise.resolve({data:null,error:null}),
+    others.length
+      ? sb.from('profiles_public').select('id,edu_school_id,edu_year,edu_degree,edu_college_id,edu_college_year,edu_show_level').in('id',others)
+      : Promise.resolve({data:[],error:null})
+  ]);
+  if(ownResult.error||publicResult.error){eduErr=true;need.forEach(u=>edu[u]=null);return false}
+  const rows=[...(ownResult.data?[ownResult.data]:[]),...(publicResult.data||[])];
+  const sids=[...new Set(rows.map(x=>x.edu_school_id).filter(Boolean))],cids=[...new Set(rows.map(x=>x.edu_college_id).filter(Boolean))],sn={},cn={};
   if(sids.length){const s=await sb.from('yau_schools').select('id,name').in('id',sids);(s.data||[]).forEach(x=>sn[x.id]=x.name)}
   if(cids.length){const c=await sb.from('yau_colleges').select('id,name').in('id',cids);(c.data||[]).forEach(x=>cn[x.id]=x.name)}
   need.forEach(u=>edu[u]=null);
-  (r.data||[]).forEach(x=>edu[x.id]={school:sn[x.edu_school_id]||'',year:x.edu_year,degree:x.edu_degree,college:cn[x.edu_college_id]||'',cyear:x.edu_college_year,showLevel:!!x.edu_show_level});
+  rows.forEach(x=>edu[x.id]={school:sn[x.edu_school_id]||'',year:x.edu_year,degree:x.edu_degree,college:cn[x.edu_college_id]||'',cyear:x.edu_college_year,showLevel:!!x.edu_show_level});
   return true}
 function eduInfo(e){
   if(!e||(!e.school&&!e.year&&!e.degree&&!e.college))return null;

@@ -175,6 +175,23 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
 .tv-room.tv-cinema .tv-screen{cursor:zoom-out}
 
 
+
+/* YAU Digital Library */
+#viewLib{overflow:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom,0px))}
+.lcats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}.lcats button{flex:none;border:2px solid #ffffff44;background:#ffffff14;border-radius:99px;padding:6px 12px;font-weight:700;font-size:.85rem}.lcats button.on{background:#38f2ff;color:#12042b;border-color:#38f2ff}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:22px 10px;padding:12px 8px 18px;border-radius:10px;background:linear-gradient(#0000 calc(100% - 14px),#7a4a21 calc(100% - 14px));}
+.bk{border:0;background:none;padding:0;text-align:center;font-size:.72rem;color:#fff;transition:transform .2s}.bk:active{transform:translateY(-6px) rotate(-2deg)}
+.bk .cv{aspect-ratio:2/3;border-radius:3px 8px 8px 3px;background:linear-gradient(135deg,#ff4fb8,#7a2cff);box-shadow:-4px 0 0 #0004,0 6px 8px #0007;display:flex;align-items:center;justify-content:center;padding:6px;font:800 .8rem var(--disp);overflow:hidden}
+.bk .cv img{width:100%;height:100%;object-fit:cover}.bk span{display:block;margin-top:5px;line-height:1.2}
+.lmsg{text-align:center;color:#e6d9ff;padding:14px;font-size:.95rem}.lmsg button{margin-top:8px;border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:#ffd21f;color:#2a1a00}
+#reader{position:fixed;inset:0;z-index:50;background:#2b1608 radial-gradient(#4a2a12,#1a0c04);display:flex;flex-direction:column}
+#reader[hidden]{display:none}.rbar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 6px}.rbar b{flex:1;font-size:.9rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rbar button{border:0;border-radius:10px;padding:8px 12px;background:#ffffff22;font-weight:700}
+.rstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;perspective:1600px;overflow:hidden;touch-action:pan-y}
+#pg{max-width:100%;max-height:100%;background:#fff;box-shadow:0 10px 30px #000a,inset 14px 0 18px -12px #0006;transform-origin:left center;border-radius:2px 6px 6px 2px}
+#pg.fo{animation:fo .28s ease-in forwards}#pg.fi{animation:fi .3s ease-out}#pg.bo{animation:bo .28s ease-in forwards}#pg.bi{animation:bi .3s ease-out}
+@keyframes fo{to{transform:rotateY(-85deg);filter:brightness(.6)}}@keyframes fi{from{transform:rotateY(60deg);filter:brightness(.7)}}
+@keyframes bo{to{transform:rotateY(85deg);filter:brightness(.6)}}@keyframes bi{from{transform:rotateY(-60deg);filter:brightness(.7)}}
+.rfoot{text-align:center;padding:6px 0 calc(10px + env(safe-area-inset-bottom,0px));font-size:.85rem;color:#e8c9a0}
 </style></head>
 <body>
 <header>
@@ -186,6 +203,7 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
   <button class="tab" id="tabGame" role="tab" aria-selected="false">⭕ ஆக்கு பாக்கு</button>
   <button class="tab" id="tabTyre" role="tab" aria-selected="false">🛞 டயர் ஓட்டம்</button>
   <button class="tab" id="tabTv" role="tab" aria-selected="false">📺 CRT TV</button>
+  <button class="tab" id="tabLib" role="tab" aria-selected="false">📚 YAU நூலகம்</button>
 </nav>
 
 <div class="view" id="viewHand">
@@ -224,6 +242,12 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
   </div>
 </section>
 
+<section class="view" id="viewLib" hidden>
+  <p class="sub" style="text-align:center;margin:0 0 6px">📚 YAU Digital Library — புத்தகத்தைத் தொட்டு, பக்கம் புரட்டிப் படிங்க</p>
+  <div class="lcats" id="lcats"></div><div id="lmsg" class="lmsg"></div><div class="shelf" id="shelf"></div>
+</section>
+<div id="reader" hidden><div class="rbar"><b id="rt"></b><button id="rx">✕ மூடு</button></div>
+<div class="rstage" id="rs"><canvas id="pg"></canvas></div><div class="rfoot"><span id="rn"></span> · பக்கத்தைத் தொடுங்க / இழுங்க 👆</div></div>
 <section class="view" id="viewTv" hidden>
   <div class="tv-room">
     <div class="tv-wall"></div>
@@ -260,6 +284,8 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
   </div>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const POS=['தைரியமா போ! உன்னால முடியும் 💪','மனசு சொல்றதை கேளு, சரியாவே இருக்கும் ✨','இப்பவே ஆரம்பிச்சிடு, நாளைக்கு தள்ளாதே ⏰','கண்டிப்பா நல்லா வரும் 🌈','முதல் அடி வச்சா பாதி வெற்றி தான் 👣','நம்ம ஏரியா பசங்க துணை இருக்கோம் 🤝','ஒரு தடவை முயற்சி பண்ணு, இழப்பு இல்ல 🙂','சைக்கிள் கத்துகிட்ட மாதிரி — விழுந்தாலும் எழுந்துடுவே 🚲','இது உனக்கு சரியான நேரம் 🕰️','பயம் கொஞ்சம் தான், வாய்ப்பு பெருசு 🎯'];
 const NEG=['கொஞ்சம் பொறு, இன்னொரு தடவை யோசி 🤔','அவசரம் வேண்டாம், ஒரு நாள் தூங்கி பாரு 😴','பெரியவங்க கிட்ட ஒரு வார்த்தை கேட்டுக்கோ 👵','விவரம் தெரியாம இறங்காதே, முதல்ல விசாரி 🔍','இப்போ வேண்டாம், அப்புறம் பார்க்கலாம் ⏳','கேசட்டை ரிவைண்ட் பண்ணி மறுபடி கேளு — முழுசா புரியுதா? ⏪','செலவு, நேரம் ரெண்டையும் கணக்கு போடு 📝','இது அவசியமா, ஆசையா? ரெண்டும் வேற 😉','ஒரு பிளான் B வச்சுக்கோ 🛟','மத்தவங்களை விட உன் மனசை ஒரு தடவை கேளு 💭'];
@@ -301,8 +327,8 @@ addEventListener('pointerdown',e=>{
 });
 
 /* ---------------- tabs ---------------- */
-function showTab(n){song.pause();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n==='tv')tvPowerOn();else{tvPausePlayback();tvCinemaOff()}}
-$('tabHand').onclick=()=>showTab('hand');$('tabGame').onclick=()=>showTab('game');$('tabTyre').onclick=()=>showTab('tyre');$('tabTv').onclick=()=>showTab('tv');
+function showTab(n){song.pause();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv'],['lib','viewLib','tabLib']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n==='tv')tvPowerOn();else{tvPausePlayback();tvCinemaOff()}}
+$('tabHand').onclick=()=>showTab('hand');$('tabGame').onclick=()=>showTab('game');$('tabTyre').onclick=()=>showTab('tyre');$('tabTv').onclick=()=>showTab('tv');$('tabLib').onclick=()=>{showTab('lib');libInit()};
 
 /* ---------------- 📺 CRT TV + VHS local video player ---------------- */
 const tvVideo=$('retroVideo'),tvFile=$('tvFile'),tvStatic=$('tvStatic'),tvTune=$('tvTune'),tvStatus=$('tvStatus'),tvCassette=$('tvCassette'),tvNoise=$('tvNoise'),tvScreen=$('tvScreen');
@@ -496,5 +522,48 @@ function tDraw(){
   if(T.run&&!T.dead&&Math.abs(T.lean)>.16){cx.globalAlpha=.4+.3*Math.sin(T.t*14);cx.fillStyle='#fff';cx.font='bold 56px sans-serif';cx.textAlign='center';cx.fillText(T.lean>0?'◀':'▶',T.lean>0?38:W-38,H*.72);cx.globalAlpha=1}
 }
 function tLoop(ts){if($('viewTyre').hidden){T.loop=0;return}requestAnimationFrame(tLoop);const dt=Math.min(.05,(ts-(tLoop.l||ts))/1000||.016);tLoop.l=ts;tStep(dt);tDraw()}
+
+/* ===== YAU Digital Library ===== */
+const lsb=supabase.createClient('https://geinocdanrtpjbscfxhn.supabase.co','sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8');
+const LCATS=[['all','அனைத்தும்'],['story','📖 கதைகள்'],['novel','📚 நாவல்கள்'],['tnpsc','🎓 TNPSC'],['cartoon','🎨 கார்ட்டூன்']];
+let lbooks=[],lcat='all',lcov={},ldoc=null,lpn=1,lbusy=false;
+const lesc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('lcats').innerHTML=LCATS.map(([k,l])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${l}</button>`).join('');
+$('lcats').onclick=e=>{const b=e.target.closest('button');if(!b)return;lcat=b.dataset.k;[...$('lcats').children].forEach(x=>x.classList.toggle('on',x===b));lshelf()};
+async function libInit(){
+  const m=$('lmsg');m.textContent='நூலகம் திறக்கிறது… 🔑';
+  const {data:{session}}=await lsb.auth.getSession();
+  if(!session){m.innerHTML='புத்தகம் படிக்க உறுப்பினராக உள்நுழையுங்க.<br><button onclick="location.href=\'dashboard.html\'">🔐 உள்நுழை</button>';lbooks=[];$('shelf').innerHTML='';return}
+  const r=await lsb.from('yau_books').select('id,title,author,category,cover_path,pdf_path').eq('status','approved').order('created_at',{ascending:false});
+  if(r.error){m.textContent='நூலகம் திறக்கவில்லை. SQL setup செய்யப்பட்டதா பாருங்க.';return}
+  lbooks=r.data||[];const paths=lbooks.map(b=>b.cover_path).filter(Boolean);
+  if(paths.length){const u=await lsb.storage.from('library').createSignedUrls(paths,3600);(u.data||[]).forEach(x=>{if(x.signedUrl)lcov[x.path]=x.signedUrl})}
+  m.textContent='';lshelf()}
+function lshelf(){
+  const L=lbooks.filter(b=>lcat==='all'||b.category===lcat);
+  $('lmsg').textContent=L.length?'':'இந்த அலமாரியில் இன்னும் புத்தகம் இல்லை 📭';
+  $('shelf').innerHTML=L.map(b=>`<button class="bk" data-id="${b.id}"><div class="cv">${lcov[b.cover_path]?`<img src="${lesc(lcov[b.cover_path])}" alt="">`:lesc(b.title)}</div><span>${lesc(b.title)}</span></button>`).join('')}
+$('shelf').onclick=e=>{const b=e.target.closest('.bk');if(b)lopen(lbooks.find(x=>x.id===b.dataset.id))};
+async function lopen(b){
+  if(!b)return;$('reader').hidden=false;$('rt').textContent=b.title;$('rn').textContent='திறக்கிறது…';
+  const u=await lsb.storage.from('library').createSignedUrl(b.pdf_path,3600);
+  if(u.error){$('rn').textContent='இந்த புத்தகத்தை அணுக முடியவில்லை';return}
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  try{ldoc=await pdfjsLib.getDocument(u.data.signedUrl).promise}catch(_){$('rn').textContent='PDF திறக்கவில்லை';return}
+  lpn=1;await ldraw()}
+async function ldraw(){
+  const pg=await ldoc.getPage(lpn),st=$('rs'),v0=pg.getViewport({scale:1}),
+  sc=Math.min(st.clientWidth/v0.width,st.clientHeight/v0.height)*(devicePixelRatio||1),v=pg.getViewport({scale:sc}),c=$('pg');
+  c.width=v.width;c.height=v.height;c.style.width=v.width/(devicePixelRatio||1)+'px';c.style.height=v.height/(devicePixelRatio||1)+'px';
+  await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;$('rn').textContent=`பக்கம் ${lpn} / ${ldoc.numPages}`}
+async function lflip(d){
+  if(lbusy||!ldoc)return;const n=lpn+d;if(n<1||n>ldoc.numPages)return;lbusy=true;const c=$('pg'),f=d>0?'f':'b';
+  c.className=f+'o';await new Promise(r=>setTimeout(r,270));lpn=n;await ldraw();c.className=f+'i';setTimeout(()=>{c.className='';lbusy=false},300)}
+let ltx=null;const lrs=$('rs');
+lrs.addEventListener('touchstart',e=>{ltx=e.touches[0].clientX},{passive:true});
+lrs.addEventListener('touchend',e=>{if(ltx==null)return;const dx=e.changedTouches[0].clientX-tx;ltx=null;if(Math.abs(dx)>40)lflip(dx<0?1:-1)},{passive:true});
+lrs.onclick=e=>{const r=lrs.getBoundingClientRect();lflip(e.clientX-r.left>r.width/2?1:-1)};
+document.addEventListener('keydown',e=>{if($('reader').hidden)return;if(e.key==='ArrowRight')lflip(1);if(e.key==='ArrowLeft')lflip(-1);if(e.key==='Escape')$('rx').click()});
+$('rx').onclick=()=>{$('reader').hidden=true;if(ldoc){ldoc.destroy();ldoc=null}};
 </script>
 </body></html>

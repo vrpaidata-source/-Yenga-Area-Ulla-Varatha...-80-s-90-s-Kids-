@@ -812,14 +812,15 @@ let sb,me,tt,snd=false,io,cur=null,posts=[],keep,pending=null,pendingAt=0;const 
 function say(m){const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const R=id=>REG[id]!=null?'YAU-'+String(REG[id]).padStart(5,'0'):'YAU-'+String(id||'').replace(/-/g,'').slice(0,5).toUpperCase();
 async function regs(ids){ids=[...new Set(ids)].filter(i=>i&&REG[i]==null);if(!ids.length)return;const r=await sb.rpc('get_reg_nos',{p_ids:ids});if(r.error){console.warn('reg no',r.error.message);return}(r.data||[]).forEach(x=>REG[x.user_id]=x.reg_no)}
-/* ===== CHAT IDENTITY: Reg No + optional public nickname (owner opt-in) + private label (only on my device) ===== */
-const ALI={};
+/* ===== CHAT IDENTITY: profile name + pic shown by default; each user can hide either in Settings (then Reg No only) ===== */
+const IDN={};
 const lblKey=()=>'yau_chat_labels_'+(me&&me.id||'x');
 function lblAll(){try{return JSON.parse(localStorage.getItem(lblKey())||'{}')}catch(_){return{}}}
 function lblSet(id,v){const o=lblAll();v=String(v||'').trim().slice(0,24);if(v)o[id]=v;else delete o[id];try{localStorage.setItem(lblKey(),JSON.stringify(o))}catch(_){}}
-const RL=id=>{const n=lblAll()[id]||ALI[id];return R(id)+(n?' · '+n:'')};
-async function aliases(ids){ids=[...new Set(ids)].filter(i=>i&&!(i in ALI));if(!ids.length)return;ids.forEach(i=>ALI[i]='');const r=await sb.rpc('get_chat_aliases',{p_ids:ids});if(r.error){console.warn('chat alias',r.error.message);return}(r.data||[]).forEach(x=>ALI[x.user_id]=x.alias||'')}
-window.__yauRL=RL;window.__yauAL=aliases;
+const RL=id=>lblAll()[id]||(IDN[id]&&IDN[id].n)||R(id);
+const RA=id=>{const i=IDN[id];return i&&i.a?'<img src="'+esc(i.a)+'" alt="">':(i&&i.n?esc(i.n.slice(0,1).toUpperCase()):'👤')};
+async function idents(ids){ids=[...new Set(ids)].filter(i=>i&&!(i in IDN));if(!ids.length)return;ids.forEach(i=>IDN[i]={n:'',a:''});const r=await sb.rpc('get_chat_identities',{p_ids:ids});if(r.error){console.warn('chat identity',r.error.message);return}(r.data||[]).forEach(x=>IDN[x.user_id]={n:x.name||'',a:x.avatar_url||''})}
+window.__yauRL=RL;window.__yauAL=idents;
 const err=e=>{const m=e.message||String(e);say(/LIMIT_/.test(m)?'இன்னைக்கு limit முடிஞ்சுது. நாளைக்கு வாங்க!':/relation|does not exist|schema cache|policy/i.test(m)?'⚠️ setup_reel_privacy.sql-ஐ Supabase-ல் run பண்ணுங்க':m)};
 
 /* ---------- UI ---------- */
@@ -916,24 +917,26 @@ function banner(){const t=document.querySelector('.sectitle');if(!t||$('frBhogi'
 /* ---------- CHAT: Reg No only (no names, no pics) ---------- */
 let CP=[];const UN={};
 function chatList(){const q=($('frMs')?.value||'').trim().toLowerCase(),L=$('frMl');if(!L)return;
- const rows=CP.map(x=>({id:x.id,r:RL(x.id)})).filter(x=>!q||x.r.toLowerCase().includes(q)).sort((a,b)=>a.r.localeCompare(b.r)).slice(0,40);
- L.innerHTML=rows.map(x=>'<div class="feeditem"><b>'+esc(x.r)+'</b> <button class="btn secondary frchat" data-id="'+esc(x.id)+'">Chat</button></div>').join('')||'<div class="empty">Reg No கிடைக்கல</div>'}
+ const rows=CP.map(x=>({id:x.id,r:RL(x.id),g:R(x.id)})).filter(x=>!q||(x.r+' '+x.g).toLowerCase().includes(q)).sort((a,b)=>a.r.localeCompare(b.r)).slice(0,40);
+ L.innerHTML=rows.map(x=>'<div class="feeditem prow"><div class="avatar sm">'+RA(x.id)+'</div><div style="flex:1;min-width:0"><b>'+esc(x.r)+'</b>'+(x.r!==x.g?'<div class="small">'+esc(x.g)+'</div>':'')+'</div><button class="btn secondary frchat" data-id="'+esc(x.id)+'">Chat</button></div>').join('')||'<div class="empty">Reg No கிடைக்கல</div>'}
 function openBaseChat(id){const x=CP.find(p=>p.id===id);if(!x)return;const find=()=>document.querySelector('#messagePeople .startchat[data-id="'+CSS.escape(id)+'"]');
  const go=b=>{b.click();const m=$('messageSearch');setTimeout(()=>{m.value='';m.dispatchEvent(new Event('input'))},400)};
  const b=find();if(b)return go(b);const m=$('messageSearch');m.value=x.username;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=find();if(b||++n>15){clearInterval(t);if(b)go(b)}},200)}
 async function chatInit(){
  const ms=$('messageSearch');if(!ms||$('frMs'))return;
- ms.insertAdjacentHTML('beforebegin','<input class="search" id="frMs" placeholder="Reg No / nickname தேடு (எ.கா. YAU-00012)" autocomplete="off"><div id="frMl"></div>');
+ ms.insertAdjacentHTML('beforebegin','<input class="search" id="frMs" placeholder="பேர் / Reg No தேடு (எ.கா. YAU-00012)" autocomplete="off"><div id="frMl"></div>');
  $('frMs').oninput=chatList;document.addEventListener('click',e=>{const b=e.target.closest('.frchat');if(b)openBaseChat(b.dataset.id)});
- const r=await sb.from('profiles').select('id,username').neq('id',me.id).limit(200);CP=r.data||[];CP.forEach(x=>UN[x.username]=x.id);await regs(CP.map(x=>x.id));await aliases(CP.map(x=>x.id)).catch(()=>{});chatList();
- const ct=$('chatTitle'),fixT=()=>{const m=/^Chat with (.+)$/.exec(ct.textContent);if(!m||/^YAU-/.test(m[1]))return;const id=UN[m[1]];ct.textContent='Chat with '+(id?RL(id):'YAU-?????')};
+ const r=await sb.from('profiles').select('id,username').neq('id',me.id).limit(200);CP=r.data||[];CP.forEach(x=>UN[x.username]=x.id);await regs(CP.map(x=>x.id));await idents(CP.map(x=>x.id)).catch(()=>{});chatList();
+ const ct=$('chatTitle');ct.insertAdjacentHTML('beforebegin','<span id="chAv" class="avatar sm" style="display:inline-grid;vertical-align:middle;margin-right:8px"></span>');ct.style.display='inline-block';ct.style.verticalAlign='middle';
+ const showT=id=>{const t='Chat with '+RL(id);if(ct.textContent!==t)ct.textContent=t;$('chAv').innerHTML=RA(id)};
+ const fixT=()=>{const id=window.__chatUser;if(!id){return}const m=/^Chat with (.+)$/.exec(ct.textContent);if(!m)return;if(m[1]===RL(id)){$('chAv').innerHTML=RA(id);return}showT(id)};
  new MutationObserver(fixT).observe(ct,{childList:true,characterData:true,subtree:true});
- const tz=$('toast');new MutationObserver(()=>{const m=/^(✉\uFE0F?) (.+) தபால் அனுப்பினார்$/.exec(tz.textContent);if(!m||/^YAU-/.test(m[2])||m[2]==='ஒருவர்')return;const id=UN[m[2]];tz.textContent=m[1]+' '+(id?RL(id):'ஒருவர்')+' தபால் அனுப்பினார்'}).observe(tz,{childList:true,characterData:true,subtree:true});
- const al=$('alerts');new MutationObserver(async()=>{const ns=[...al.querySelectorAll('.note[data-k=message]:not(.frfx)')];if(!ns.length)return;await regs(ns.map(n=>n.dataset.a));await aliases(ns.map(n=>n.dataset.a)).catch(()=>{});ns.forEach(n=>{const b=n.querySelector('.nt>b');if(b)b.textContent=RL(n.dataset.a);n.classList.add('frfx')})}).observe(al,{childList:true,subtree:true});
+ const tz=$('toast');new MutationObserver(()=>{const m=/^(✉\uFE0F?) (.+) தபால் அனுப்பினார்$/.exec(tz.textContent);if(!m||m[2]==='ஒருவர்')return;const id=UN[m[2]];if(!id)return;const t2=m[1]+' '+RL(id)+' தபால் அனுப்பினார்';if(tz.textContent!==t2)tz.textContent=t2}).observe(tz,{childList:true,characterData:true,subtree:true});
+ const al=$('alerts');new MutationObserver(async()=>{const ns=[...al.querySelectorAll('.note[data-k=message]:not(.frfx)')];if(!ns.length)return;await regs(ns.map(n=>n.dataset.a));await idents(ns.map(n=>n.dataset.a)).catch(()=>{});ns.forEach(n=>{const b=n.querySelector('.nt>b');if(b)b.textContent=RL(n.dataset.a);n.classList.add('frfx')})}).observe(al,{childList:true,subtree:true});
  const tl=document.querySelector('.chat-tools');
  if(tl&&!$('chLabel')){tl.insertAdjacentHTML('afterbegin','<button type="button" id="chLabel" class="btn secondary">🏷️ Nickname வை</button>');
   $('chLabel').onclick=()=>{const id=window.__chatUser;if(!id)return;const v=prompt('இந்த நபருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் (அவங்களுக்கு தெரியாது). காலியா விட்டா நீக்கப்படும்:',lblAll()[id]||'');if(v===null)return;lblSet(id,v);ct.textContent='Chat with '+RL(id);chatList();say(v.trim()?'✓ Nickname save ஆச்சு':'Nickname நீக்கப்பட்டது')}}
- const w=setInterval(()=>{const rb=$('reqBox');if(!rb)return;clearInterval(w);const fix=async()=>{const its=[...rb.querySelectorAll('.feeditem:not(.frfx)')].filter(i=>i.querySelector('button[data-s]'));if(!its.length)return;await regs(its.map(i=>i.querySelector('button[data-s]').dataset.s));await aliases(its.map(i=>i.querySelector('button[data-s]').dataset.s)).catch(()=>{});its.forEach(i=>{const b=i.querySelector('b');if(b)b.textContent=RL(i.querySelector('button[data-s]').dataset.s);i.classList.add('frfx')})};new MutationObserver(fix).observe(rb,{childList:true,subtree:true});fix()},400)}
+ const w=setInterval(()=>{const rb=$('reqBox');if(!rb)return;clearInterval(w);const fix=async()=>{const its=[...rb.querySelectorAll('.feeditem:not(.frfx)')].filter(i=>i.querySelector('button[data-s]'));if(!its.length)return;await regs(its.map(i=>i.querySelector('button[data-s]').dataset.s));await idents(its.map(i=>i.querySelector('button[data-s]').dataset.s)).catch(()=>{});its.forEach(i=>{const b=i.querySelector('b');if(b)b.textContent=RL(i.querySelector('button[data-s]').dataset.s);i.classList.add('frfx')})};new MutationObserver(fix).observe(rb,{childList:true,subtree:true});fix()},400)}
 
 /* ---------- expiry footers (reel + feed posts) ---------- */
 const BH=new Date('2027-01-13T00:30:00+05:30').getTime(),DT={};
@@ -1571,27 +1574,24 @@ const avatar=YAU.avatar={orig:null,
  async restore(){if(!avatar.orig)return;const r=await api.sb.from('profiles').update({avatar_url:avatar.orig}).eq('id',api.me.id);if(r.error)throw r.error;api.toast('✓ Original DP திரும்பிடுச்சு');setTimeout(()=>location.reload(),900)}};
 
 /* ---------------- settings ---------------- */
-const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_alias:'',chat_alias_on:false,myreg:null},gender:null,blocked:[],admin:false,
+const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,
  async load(){const id=api.me.id,sb=api.sb;
   const[a,b,g,bl]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',id).maybeSingle(),api.rpc('is_admin').catch(()=>false),sb.from('user_gender').select('gender').eq('user_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',id)]);
-  Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen,chat_alias:a.data?.chat_alias||'',chat_alias_on:!!a.data?.chat_alias_on});
-  try{const rg=await api.rpc('get_reg_nos',{p_ids:[id]});settings.s.myreg=rg&&rg[0]?rg[0].reg_no:null}catch(_){}
+  Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen,chat_show_name:a.data?.chat_show_name!==false,chat_show_pic:a.data?.chat_show_pic!==false});
   try{settings.s.beep=localStorage.getItem('yau_beep')!=='0'}catch(_){}
   settings.admin=b===true;settings.gender=g.data?.gender||null;if(settings.gender==='female')await avatar.origin().catch(()=>{});
   const ids=(bl.data||[]).map(x=>x.blocked_id),nm={};if(ids.length){const p=await sb.from('profiles').select('id,username').in('id',ids);(p.data||[]).forEach(x=>nm[x.id]=x.username)}
   settings.blocked=ids.map(i=>({id:i,name:nm[i]||'Member'}))},
  async save(k,v){if(k==='beep'){try{localStorage.setItem('yau_beep',v?'1':'0')}catch(_){}return}
   if(k==='msg_requests')return api.rpc('set_msg_requests',{p_on:v});
-  if(k==='chat_alias_on'&&v&&!settings.s.chat_alias)throw Error('முதலில் nickname சேமிங்க');
   const r=await api.sb.from('user_settings').upsert({user_id:api.me.id,[k]:v,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error},
  tog:(k,t,d)=>'<label class="opt"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" data-k="'+k+'"'+(settings.s[k]?' checked':'')+'></label>',
- chatHtml(){const S=settings,rn=S.s.myreg!=null?'YAU-'+String(S.s.myreg).padStart(5,'0'):'YAU-?????';return '<div class="sec"><h3>💬 Chat அடையாளம்</h3><p class="note">Chat-ல் எல்லாருக்கும் உங்க Reg No மட்டும்தான் தெரியும். யார்னு தெரிய விரும்பினா ஒரு nickname வைக்கலாம் — real பேர், area, போட்டோ எதுவும் காட்டப்படாது.</p>'+S.tog('chat_alias_on','Chat-ல் nickname காட்டு','உங்க Reg No பக்கத்துல nickname தெரியும். Block பண்ணினவங்களுக்கு தெரியாது')+'<input id="caIn" class="search" maxlength="24" autocomplete="off" placeholder="Nickname (2–24 எழுத்து)" value="'+esc(S.s.chat_alias)+'"><button class="btn" data-a="savealias">💾 Nickname சேமி</button><p class="note" id="caPrev" style="margin-top:8px">மற்றவங்க பார்ப்பது: <b>'+esc(rn+(S.s.chat_alias_on&&S.s.chat_alias?' · '+S.s.chat_alias:''))+'</b></p><p class="note">💡 ஒருத்தருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் வைக்க: அவங்க chat-ல் <b>🏷️ Nickname வை</b> அழுத்துங்க.</p></div>'},
  act:(a,t,c)=>'<button class="btn '+(c||'secondary')+'" data-a="'+a+'">'+t+'</button>',
  html(){const S=settings;return ''
   +'<div class="sec"><h3>👤 Account</h3>'+S.act('profile','✏️ Edit profile')+(S.gender?S.act('gender','Gender correction request'):'')+'</div>'
   +(S.gender==='female'?avatar.html():'')
   +'<div class="sec"><h3>🔒 Privacy</h3>'+S.tog('is_private','Private account','Posts-ஐ followers மட்டும் பார்க்கலாம்')+S.tog('hide_area','Area-வை மறை','மற்றவர்களுக்கு உங்க area தெரியாது')+S.tog('hide_last_seen','Last seen மறை','நீங்க கடைசியா எப்ப வந்தீங்கன்னு தெரியாது')+S.tog('msg_requests','Message requests','தெரியாதவங்க message முதலில் Requests-ல் வரும்')+'</div>'
-  +settings.chatHtml()
+  +'<div class="sec"><h3>💬 Chat privacy</h3><p class="note">Chat-ல் மத்தவங்களுக்கு உங்க profile பேர், படம் தெரியும். மறைச்சா Reg No (YAU-xxxxx) மட்டும் தெரியும். Block பண்ணினவங்களுக்கு எப்பவும் தெரியாது.</p>'+S.tog('chat_show_name','Chat-ல் என் பேர் காட்டு','Off பண்ணினா Reg No மட்டும்')+S.tog('chat_show_pic','Chat-ல் என் profile படம் காட்டு','Off பண்ணினா default படம்')+'<p class="note" style="margin-top:8px">💡 ஒருத்தருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் வைக்க: அவங்க chat-ல் <b>🏷️ Nickname வை</b>.</p></div>'
   +'<div class="sec"><h3>🔔 Alerts</h3>'+S.tog('beep','Beep ஒலி','புது தபால் வந்தா Nokia beep')+'</div>'
   +'<div class="sec"><h3>🚫 Blocked</h3>'+(S.blocked.map(b=>'<div class="opt"><b>'+esc(b.name)+'</b><button class="btn secondary" style="width:auto;margin:0" data-unblock="'+esc(b.id)+'">Unblock</button></div>').join('')||'<p class="note">யாரையும் block பண்ணலை</p>')+'</div>'
   +'<div class="sec"><h3>📦 My data</h3><p class="note">உங்க data உங்க கையில்.</p>'+S.act('export','⬇️ என் data download (JSON)')+S.act('clearseen','🎞️ Reel பார்த்த history அழி')+'</div>'
@@ -1610,10 +1610,6 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
   profile:()=>{$('setPanel').classList.remove('show');$('openProfile').click()},
   gender:()=>{const r=prompt('சரியான option: female / male / transgender / prefer_not');if(!r)return;const why=prompt('காரணம்')||'';return api.rpc('request_gender_correction',{p_gender:r.trim(),p_reason:why}).then(()=>api.toast('✅ Request அனுப்பப்பட்டது'))},
   avrestore:()=>avatar.restore(),export:()=>settings.exportData(btn),
-  savealias:async()=>{const v=($('caIn').value||'').trim().replace(/\s+/g,' ');
-   if(v&&(!/^[\p{L}\p{N} ._-]{2,24}$/u.test(v)||/yau\s*-?\s*\d|admin/i.test(v)))return api.toast('⚠️ 2–24 எழுத்து; எழுத்து/எண்/இடைவெளி மட்டும். "YAU-எண்" அல்லது "admin" வேண்டாம்');
-   const on=v?settings.s.chat_alias_on:false,r=await api.sb.from('user_settings').upsert({user_id:api.me.id,chat_alias:v||null,chat_alias_on:on,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error;
-   settings.s.chat_alias=v;settings.s.chat_alias_on=on;settings.render();api.toast(v?'✓ Nickname சேமிக்கப்பட்டது':'✓ Nickname நீக்கப்பட்டது')},
   clearseen:async()=>{const r=await api.sb.from('reel_seen').delete().eq('user_id',api.me.id);try{localStorage.removeItem('yau_reel_seen_'+api.me.id)}catch(_){}api.toast(r.error?r.error.message:'✓ Reel history அழிஞ்சுது')},
   logout:()=>$('logout').click(),delete:()=>settings.del(),broadcast:()=>admin.broadcast(btn),alerts:()=>admin.alerts()};await (m[a]||(()=>{}))()},
  async exportData(btn){btn.disabled=true;const id=api.me.id,sb=api.sb,pick=async(t,col)=>{const r=await sb.from(t).select('*').eq(col,id);return r.data||[]};

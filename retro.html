@@ -120,6 +120,40 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
 .tv-hidden{display:none!important}
 @media(max-height:650px){.tv-room{gap:5px;padding:6px}.tv-console{padding:8px}.tv-screen{aspect-ratio:16/10}.tv-caption{font-size:.65rem}}
 
+
+/* Authentic CRT power-on, monochrome snow, antenna and analog tracking */
+.tv-console{margin-top:26px}
+.tv-antennas{position:absolute;z-index:3;left:50%;top:-37px;width:120px;height:43px;transform:translateX(-50%);pointer-events:none}
+.tv-antennas:after{content:"";position:absolute;left:50%;bottom:0;width:18px;height:15px;transform:translateX(-50%);border-radius:7px 7px 2px 2px;background:linear-gradient(90deg,#66523a,#d8c49c,#66523a);border:1px solid #5c472e}
+.tv-antennas i{position:absolute;bottom:10px;left:50%;width:3px;height:42px;transform-origin:bottom;background:linear-gradient(90deg,#aaa,#f6f1df,#777);border-radius:3px;box-shadow:0 0 2px #000}
+.tv-antennas i:first-child{transform:translateX(-50%) rotate(-43deg)}
+.tv-antennas i:nth-child(2){transform:translateX(-50%) rotate(43deg)}
+.tv-antennas b{position:absolute;left:50%;bottom:8px;width:8px;height:8px;transform:translateX(-50%);border-radius:50%;background:#c8b28d}
+.tv-screen{border-radius:46%/13%;background:#000;isolation:isolate}
+.tv-screen:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;
+ background:repeating-linear-gradient(0deg,#0000 0 2px,#0005 3px 4px),linear-gradient(90deg,#fff1,#0000 14% 86%,#fff1);
+ box-shadow:inset 0 0 20px 8px #000b,inset 0 0 3px 1px #fff8}
+.tv-screen video{position:relative;z-index:1;filter:grayscale(1) contrast(1.12) brightness(.92)}
+.tv-screen.playing video{filter:url(#analogWave) grayscale(1) contrast(1.15)}
+.tv-noise{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;opacity:1;image-rendering:pixelated}
+.tv-static{z-index:3;opacity:.3;background:
+ repeating-linear-gradient(0deg,#fff4 0 1px,#0000 1px 3px),
+ linear-gradient(90deg,#fff1,#0000 45%,#fff1);mix-blend-mode:screen}
+.tv-static.off{display:none}
+.tv-tune{z-index:5}
+.tv-screen.powering .tv-noise,.tv-screen.powering .tv-static{opacity:0}
+.tv-screen.powering:before{content:"";position:absolute;z-index:6;left:0;right:0;top:50%;height:2px;background:#fff;box-shadow:0 0 15px 5px #fff;transform:scaleX(0);animation:crtLine .32s ease-out forwards}
+.tv-screen.powering:after{animation:crtFlash .55s ease-out}
+@keyframes crtLine{to{transform:scaleX(1)}}
+@keyframes crtFlash{0%{background:#fff;box-shadow:0 0 30px 20px #fff}35%{background:linear-gradient(#fff,#fff);box-shadow:0 0 15px #fff}100%{background:transparent}}
+.tv-screen.tv-on .tv-noise{opacity:1}
+.tv-screen.playing .tv-noise{opacity:0}
+.tv-screen.playing .tv-static{opacity:.14}
+.tv-screen.tracking .tv-static{opacity:1;animation:trackingBars .18s steps(2) infinite}
+@keyframes trackingBars{0%{transform:translateY(-5px)}50%{transform:translateY(5px)}100%{transform:translateY(-2px)}}
+.tv-screen.playing{animation:crtWobble 4.5s ease-in-out infinite}
+@keyframes crtWobble{0%,100%{transform:translateX(0)}25%{transform:translateX(.5px)}50%{transform:translateX(-.4px)}75%{transform:translateX(.3px)}}
+
 </style></head>
 <body>
 <header>
@@ -175,10 +209,13 @@ header h1{margin:0;font:800 1.15rem var(--disp);text-shadow:0 0 10px #38f2ff}
     <button class="tv-eject" id="tvClose" aria-label="Close CRT TV">×</button>
     <div class="tv-console">
       <p class="tv-brand">YENGA AREA · COLOR / B&W TELEVISION</p>
+      <div class="tv-antennas" aria-hidden="true"><i></i><i></i><b></b></div>
       <div class="tv-body">
         <div class="tv-bezel">
           <div class="tv-screen" id="tvScreen" role="button" tabindex="0" aria-label="Tap to choose a video">
+            <svg width="0" height="0" style="position:absolute"><filter id="analogWave"><feTurbulence type="fractalNoise" baseFrequency=".012 .045" numOctaves="2" seed="4"><animate attributeName="baseFrequency" dur="1.8s" values=".012 .045;.018 .065;.012 .045" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" dur="2.4s" values="2;7;3;6;2" repeatCount="indefinite"/></feDisplacementMap></filter></svg>
             <video id="retroVideo" playsinline preload="metadata"></video>
+            <canvas class="tv-noise" id="tvNoise" width="144" height="108"></canvas>
             <div class="tv-static" id="tvStatic"></div>
             <div class="tv-tune" id="tvTune">📺<br>SCREEN-ஐ TOUCH செய்து<br>VIDEO தேர்வு செய்யுங்க</div>
           </div>
@@ -243,49 +280,60 @@ addEventListener('pointerdown',e=>{
 });
 
 /* ---------------- tabs ---------------- */
-function showTab(n){song.pause();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n!=='tv')tvPausePlayback()}
+function showTab(n){song.pause();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n==='tv')tvPowerOn();else tvPausePlayback()}
 $('tabHand').onclick=()=>showTab('hand');$('tabGame').onclick=()=>showTab('game');$('tabTyre').onclick=()=>showTab('tyre');$('tabTv').onclick=()=>showTab('tv');
 
 /* ---------------- 📺 CRT TV + VHS local video player ---------------- */
-const tvVideo=$('retroVideo'),tvFile=$('tvFile'),tvStatic=$('tvStatic'),tvTune=$('tvTune'),tvStatus=$('tvStatus'),tvCassette=$('tvCassette');
-let tvUrl=null,tvGlitchTimer=null,tvGlitching=false,tvLoaded=false;
-function tvSetStatic(on,glitch=false){tvStatic.classList.toggle('off',!on);tvStatic.classList.toggle('glitch',!!on&&glitch)}
-function tvPausePlayback(){if(!tvVideo.paused)tvVideo.pause()}
+const tvVideo=$('retroVideo'),tvFile=$('tvFile'),tvStatic=$('tvStatic'),tvTune=$('tvTune'),tvStatus=$('tvStatus'),tvCassette=$('tvCassette'),tvNoise=$('tvNoise'),tvScreen=$('tvScreen');
+let tvUrl=null,tvGlitching=false,tvLoaded=false,tvNoiseLoop=null,tvPowerTimer=null;
+const tvCtx=tvNoise.getContext('2d',{alpha:false});
+function tvSetStatic(on,glitch=false){tvStatic.classList.toggle('off',!on);tvStatic.classList.toggle('glitch',!!on&&glitch);tvScreen.classList.toggle('tracking',!!glitch)}
+function tvNoiseStart(){
+ if(tvNoiseLoop)return;
+ const w=tvNoise.width,h=tvNoise.height;
+ const frame=()=>{const im=tvCtx.createImageData(w,h);for(let i=0;i<im.data.length;i+=4){const v=Math.random()<.5?0:255;im.data[i]=v;im.data[i+1]=v;im.data[i+2]=v;im.data[i+3]=255}tvCtx.putImageData(im,0,0);tvNoiseLoop=requestAnimationFrame(frame)};
+ frame();
+}
+function tvNoiseStop(){if(tvNoiseLoop){cancelAnimationFrame(tvNoiseLoop);tvNoiseLoop=null}}
+function tvPausePlayback(){if(!tvVideo.paused)tvVideo.pause();tvScreen.classList.remove('playing')}
+function tvPowerOn(){
+ clearTimeout(tvPowerTimer);tvNoiseStart();tvScreen.classList.remove('playing','tracking','tv-on');tvScreen.classList.add('powering');
+ tvTune.classList.remove('tv-hidden');tvTune.textContent='';tvSetStatic(false);
+ tvStatus.textContent='📺 TV ON…';
+ tvPowerTimer=setTimeout(()=>{tvScreen.classList.remove('powering');tvScreen.classList.add('tv-on');tvSetStatic(true);tvTune.textContent='● NO SIGNAL — B/W SNOW';tvStatus.textContent='TV ON! கருப்பு வெள்ளை புள்ளிகள்… கேசட் போடுங்க.'},650);
+}
+function tvPowerOff(){tvPausePlayback();clearTimeout(tvPowerTimer);tvNoiseStop();tvScreen.classList.remove('powering','tv-on','playing','tracking');tvTune.classList.remove('tv-hidden');tvTune.textContent='TV OFF';tvSetStatic(false)}
 function tvOpenPicker(){tvFile.click()}
-$('tvScreen').onclick=tvOpenPicker;
-$('tvScreen').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tvOpenPicker()}};
+tvScreen.onclick=tvOpenPicker;
+tvScreen.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tvOpenPicker()}};
 $('tvChoose').onclick=tvOpenPicker;
 tvFile.onchange=()=>{
-  const f=tvFile.files&&tvFile.files[0];if(!f)return;
-  if(!f.type.startsWith('video/')){tvStatus.textContent='Video file மட்டும் தேர்வு செய்யுங்க.';tvFile.value='';return}
-  if(tvUrl)URL.revokeObjectURL(tvUrl);
-  tvUrl=URL.createObjectURL(f);tvLoaded=false;tvGlitching=false;clearTimeout(tvGlitchTimer);
-  tvVideo.pause();tvVideo.removeAttribute('src');tvVideo.load();tvVideo.src=tvUrl;tvVideo.load();
-  tvCassette.classList.remove('tv-hidden');tvTune.textContent='📼 CASSETTE LOADING…';
-  tvTune.classList.remove('tv-hidden');tvSetStatic(true);
-  tvStatus.textContent='VHS கேசட் உள்ளே செல்கிறது…';
-  setTimeout(()=>{tvLoaded=true;tvCassette.classList.add('tv-hidden');tvTune.classList.add('tv-hidden');tvSetStatic(false);
-    tvStatus.textContent='கேசட் தயார்! ▶ PLAY அழுத்துங்க.'},1250);
-  tvVideo.onended=()=>{tvStatus.textContent='படம் முடிந்தது. மீண்டும் PLAY செய்யலாம்.';tvSetStatic(true)};
-  tvFile.value='';
+ const f=tvFile.files&&tvFile.files[0];if(!f)return;
+ if(!f.type.startsWith('video/')){tvStatus.textContent='Video file மட்டும் தேர்வு செய்யுங்க.';tvFile.value='';return}
+ if(tvUrl)URL.revokeObjectURL(tvUrl);
+ tvUrl=URL.createObjectURL(f);tvLoaded=false;tvGlitching=false;tvPausePlayback();
+ tvVideo.removeAttribute('src');tvVideo.load();tvVideo.src=tvUrl;tvVideo.load();
+ tvCassette.classList.remove('tv-hidden');tvTune.classList.remove('tv-hidden');tvTune.textContent='📼 CASSETTE LOADING…';
+ tvSetStatic(true);tvNoiseStart();tvStatus.textContent='VHS கேசட் உள்ளே செல்கிறது…';
+ setTimeout(()=>{tvLoaded=true;tvCassette.classList.add('tv-hidden');tvTune.classList.add('tv-hidden');tvSetStatic(true);tvStatus.textContent='கேசட் தயார்! ▶ PLAY அழுத்துங்க.'},1400);
+ tvVideo.onended=()=>{tvPausePlayback();tvSetStatic(true);tvStatus.textContent='படம் முடிந்தது. மீண்டும் PLAY செய்யலாம்.'};
+ tvFile.value='';
 };
 $('tvPlay').onclick=async()=>{
-  if(!tvLoaded||!tvUrl){tvStatus.textContent='முதலில் TV screen-ஐத் தொட்டு video தேர்வு செய்யுங்க.';return}
-  try{tvGlitching=false;clearTimeout(tvGlitchTimer);tvSetStatic(false);tvTune.classList.add('tv-hidden');await tvVideo.play();tvStatus.textContent='▶ பழைய TV-ல படம் ஓடுது…'}
-  catch(_){tvStatus.textContent='இந்த video format play ஆகவில்லை. வேறு video தேர்வு செய்யுங்க.';tvSetStatic(true)}
+ if(!tvLoaded||!tvUrl){tvStatus.textContent='முதலில் TV screen-ஐத் தொட்டு video தேர்வு செய்யுங்க.';return}
+ try{tvGlitching=false;tvSetStatic(false);tvTune.classList.add('tv-hidden');tvNoiseStop();await tvVideo.play();tvScreen.classList.add('playing');tvStatus.textContent='▶ பழைய CRT TV-ல படம் ஓடுது…'}
+ catch(_){tvStatus.textContent='இந்த video format play ஆகவில்லை. வேறு video தேர்வு செய்யுங்க.';tvSetStatic(true);tvNoiseStart()}
 };
-$('tvPause').onclick=()=>{tvPausePlayback();if(tvLoaded){tvStatus.textContent='Ⅱ படம் pause செய்யப்பட்டது.'}};
-$('tvRewind').onclick=()=>{if(!tvLoaded)return;tvVideo.currentTime=Math.max(0,(tvVideo.currentTime||0)-10);tvStatus.textContent='⏪ 10 seconds rewind';tvSetStatic(true);setTimeout(()=>{if(!tvGlitching)tvSetStatic(false)},350)};
+$('tvPause').onclick=()=>{tvPausePlayback();if(tvLoaded){tvSetStatic(true);tvNoiseStart();tvStatus.textContent='Ⅱ படம் pause செய்யப்பட்டது.'}};
+$('tvRewind').onclick=()=>{if(!tvLoaded)return;tvVideo.currentTime=Math.max(0,(tvVideo.currentTime||0)-10);tvStatus.textContent='⏪ 10 seconds rewind';tvScreen.classList.add('tracking');tvSetStatic(true,true);setTimeout(()=>{if(!tvGlitching){tvScreen.classList.remove('tracking');tvSetStatic(false)}},420)};
 function tvSideTap(){
-  if(!tvLoaded)return;
-  if(tvGlitching){tvGlitching=false;clearTimeout(tvGlitchTimer);tvSetStatic(false);tvVideo.play().then(()=>tvStatus.textContent='📺 பக்கத்துல தட்டினதும் படம் திரும்ப ஓடுது!').catch(()=>tvStatus.textContent='▶ PLAY அழுத்துங்க.')}
-  else{tvPausePlayback();tvGlitching=true;tvSetStatic(true,true);tvStatus.textContent='📡 SIGNAL LOST… TV பக்கத்துல தட்டுங்க!'}
+ if(!tvLoaded)return;
+ if(tvGlitching){tvGlitching=false;tvScreen.classList.remove('tracking');tvSetStatic(false);tvNoiseStop();tvVideo.play().then(()=>{tvScreen.classList.add('playing');tvStatus.textContent='📺 பக்கத்துல தட்டினதும் படம் திரும்ப ஓடுது!'}).catch(()=>tvStatus.textContent='▶ PLAY அழுத்துங்க.')}
+ else{tvPausePlayback();tvGlitching=true;tvNoiseStart();tvSetStatic(true,true);tvStatus.textContent='📡 SIGNAL LOST… TV பக்கத்துல தட்டுங்க!'}
 }
 $('tvSide').onclick=tvSideTap;
 $('tvSide').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tvSideTap()}};
-$('tvClose').onclick=()=>{tvPausePlayback();tvGlitching=false;clearTimeout(tvGlitchTimer);tvSetStatic(true);tvTune.classList.remove('tv-hidden');tvTune.textContent='📺 TV OFF';tvStatus.textContent='TV நிறுத்தப்பட்டது. Screen-ஐத் தொட்டு மீண்டும் video தேர்வு செய்யலாம்.'};
-
-
+$('tvClose').onclick=()=>{tvPowerOff();tvStatus.textContent='TV OFF. மீண்டும் திறந்தால் பழைய TV போல ON ஆகும்.'};
 /* ---------------- ஆக்கு பாக்கு (counting-out rhyme) ---------------- */
 const LINES=[['ஆக்கு','பாக்கு','வெத்தலை','பாக்கு'],['டாமூ','டூமூ','கொய்யா'],['அஸ்கலக்கடி','புஸ்கலக்கடி'],['சாகப்','போற','பையா!']];
 const GW=LINES.flat();                      // 12 beats — one finger-touch per word

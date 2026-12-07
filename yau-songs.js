@@ -9,7 +9,8 @@
 const $=id=>document.getElementById(id),sb=()=>window.__sb;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okUrl=u=>/^(https:\/\/|blob:)/.test(u||'');
-const COLS='id,title,movie,music_director,year,audio_url,uploader_name,status,confirmed_at,reject_reason,created_at';
+const COLS='id,title,movie,music_director,year,audio_url,audio_path,uploader_name,status,confirmed_at,reject_reason,created_at';
+ async function signSong(s){if(!s)return s;if(s.audio_path){const r=await sb().storage.from('songs').createSignedUrl(s.audio_path,3600);s.audio_url=!r.error&&r.data?.signedUrl?r.data.signedUrl:'';}return s;}
 let picked=null,A=new Audio(),playBtn=null,ORIG=null;
 
 /* ---------- styles ---------- */
@@ -115,12 +116,13 @@ function libList(box,label){
   let r=sb().from('yau_songs').select(COLS).eq('status','approved').order('created_at',{ascending:false}).limit(40);
   if(k)r=r.or('title.ilike.%'+k+'%,movie.ilike.%'+k+'%,music_director.ilike.%'+k+'%');
   const d=await r;if(d.error){list.textContent='Library load failed';return}
-  list.innerHTML=d.data.length?d.data.map(s=>'<div class="ys-row"><button data-p aria-label="Play">▶</button><div class="t"><b>'+esc(s.title)+'</b><small>'+meta(s)+'<br>'+credit(s)+'</small></div><button class="go" data-s>'+(label==='Select'?'Select':'Post-la use')+'</button></div>').join(''):'<p class="ys-msg">Song innum illa. Mela upload pannunga.</p>';
-  list.querySelectorAll('.ys-row').forEach((row,i)=>{const s=d.data[i];row.querySelector('[data-p]').onclick=e=>play(s.audio_url,e.target);row.querySelector('[data-s]').onclick=()=>pick(s)})}
+  const songs=await Promise.all((d.data||[]).map(signSong));
+  list.innerHTML=songs.length?songs.map(s=>'<div class="ys-row"><button data-p aria-label="Play">▶</button><div class="t"><b>'+esc(s.title)+'</b><small>'+meta(s)+'<br>'+credit(s)+'</small></div><button class="go" data-s>'+(label==='Select'?'Select':'Post-la use')+'</button></div>').join(''):'<p class="ys-msg">Song innum illa. Mela upload pannunga.</p>';
+  list.querySelectorAll('.ys-row').forEach((row,i)=>{const s=songs[i];row.querySelector('[data-p]').onclick=e=>play(s.audio_url,e.target);row.querySelector('[data-s]').onclick=()=>pick(s)})}
  q.oninput=()=>{clearTimeout(t);t=setTimeout(load,300)};load();box._reload=load}
 async function mineList(box){
  const u=(await sb().auth.getUser()).data.user;
- const r=await sb().from('yau_songs').select(COLS).eq('uploader_id',u.id).in('status',['pending','rejected','removed']).order('created_at',{ascending:false}).limit(10);
+ const r=await sb().from('yau_songs').select(COLS).eq('uploader_id',u.id).in('status',['personal','pending','rejected','removed']).order('created_at',{ascending:false}).limit(10);
  box.innerHTML=r.data&&r.data.length?'<h3 style="margin:16px 0 0">என் uploads</h3>'+r.data.map(s=>'<div class="ys-row"><div class="t"><b>'+esc(s.title)+'</b><small>'+meta(s)+'</small>'+(s.reject_reason?'<small>Reason: '+esc(s.reject_reason)+'</small>':'')+'</div><span class="ys-pill '+s.status+'">'+({pending:'Admin review-la',rejected:'Reject',removed:'Removed'}[s.status]||s.status)+'</span></div>').join(''):''}
 
 /* ---------- YAU MUSIC Library page: its own song-post tool ---------- */
@@ -133,16 +135,17 @@ function openLibrary(){$('ysLib')?.remove();
 
 /* ---------- ADMIN: user song check + title / movie / music director edit + approve / reject ---------- */
 async function adminSongs(pb){let ok=false;try{const r=await sb().rpc('is_admin');ok=r.data===true}catch(_){}if(!ok)return;
- const sec=document.createElement('section');sec.className='card';sec.innerHTML='<h2>🛡️ Admin · Song review</h2><div class="ys-chips" id="asT"><button type="button" data-s="pending" class="on">Pending</button><button type="button" data-s="personal">Own songs</button><button type="button" data-s="approved">Approved</button><button type="button" data-s="rejected">Rejected</button></div><div id="asL"></div>';
+ const sec=document.createElement('section');sec.className='card';sec.innerHTML='<h2>🛡️ Admin · Song review</h2><div class="ys-chips" id="asT"><button type="button" data-s="pending" class="on">Pending</button><button type="button" data-s="approved">Approved</button><button type="button" data-s="rejected">Rejected</button></div><div id="asL"></div>';
  pb.insertBefore(sec,pb.firstChild);let st='pending';const L=sec.querySelector('#asL');
  const inp=(k,v,ph,w)=>'<input data-k="'+k+'" value="'+esc(v)+'" placeholder="'+ph+'" maxlength="100" style="padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#f6faf9;'+(w?'width:'+w+';':'flex:1;min-width:0;')+'">';
  async function load(){L.innerHTML='<p class="ys-msg">Loading…</p>';
   const r=await sb().from('yau_songs').select(COLS).eq('status',st).order('created_at',{ascending:false}).limit(40);
   if(r.error){L.innerHTML='<p class="ys-msg err">'+esc(r.error.message)+'</p>';return}
-  L.innerHTML=r.data.length?r.data.map(x=>'<div class="ys-row" data-id="'+esc(x.id)+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px;align-items:center"><button data-a="p" aria-label="Play">▶</button><small style="flex:1">'+credit(x)+' · '+esc(x.status)+'</small></div>'
+  const songs=await Promise.all((r.data||[]).map(signSong));
+  L.innerHTML=songs.length?songs.map(x=>'<div class="ys-row" data-id="'+esc(x.id)+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px;align-items:center"><button data-a="p" aria-label="Play">▶</button><small style="flex:1">'+credit(x)+' · '+esc(x.status)+'</small></div>'
    +'<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">'+inp('title',x.title,'Song title','100%')+inp('movie',x.movie,'Movie','100%')+inp('music_director',x.music_director,'Music director','100%')+inp('year',x.year||'','Year','100px')+'</div>'
    +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go" data-a="s">💾 Save</button>'+(st!=='approved'?'<button class="go" data-a="ok">✅ Approve</button>':'')+(st!=='rejected'?'<button class="no" data-a="no">❌ Reject</button>':'')+'</div><p class="ys-msg" data-m></p></div>').join(''):'<p class="ys-msg">Songs illa</p>';
-  L._d={};r.data.forEach(x=>L._d[x.id]=x)}
+  L._d={};songs.forEach(x=>L._d[x.id]=x)}
  sec.querySelector('#asT').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st=b.dataset.s;sec.querySelectorAll('#asT button').forEach(x=>x.classList.toggle('on',x===b));A.pause();load()};
  L.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const row=b.closest('.ys-row'),id=row.dataset.id,x=L._d[id],m=row.querySelector('[data-m]'),k=b.dataset.a;
   if(k==='p'){play(x.audio_url,b);return}
@@ -168,7 +171,7 @@ function uploadForm(body){
 let ft;async function decorate(){const F=$('feed');if(!F||!sb())return;
  const arts=[...F.querySelectorAll('article.post[data-id]:not([data-ys])')];if(!arts.length)return;arts.forEach(a=>a.dataset.ys=1);
  const p=await sb().from('posts').select('id,song_id,song_start,song_len').in('id',arts.map(a=>a.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
- const s=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const M={};(s.data||[]).forEach(x=>M[x.id]=x);
+ const s=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const M={};const signed=await Promise.all((s.data||[]).map(signSong));signed.forEach(x=>M[x.id]=x);
  p.data.forEach(x=>{const song=M[x.song_id],art=F.querySelector('article.post[data-id="'+x.id+'"]');if(!song||!art||art.querySelector('.ys-sub'))return;
   const pb=document.createElement('button');
   const mt=art.querySelector('.posthead .meta');if(mt){const d=document.createElement('div');d.className='ys-sub';d.innerHTML='🎵 <span class="ys-t">'+esc(song.title)+'</span> · '+meta(song)+'<br>'+credit(song)+'';mt.insertBefore(d,mt.children[1]||null)}
@@ -192,7 +195,7 @@ function reelHook(S,P){
   else if(R._c===c){R.pause()}if(e.isIntersecting)R._c=c}),{root:S,threshold:.65});
  async function deco(){const cards=[...S.querySelectorAll('.frc[data-id]:not([data-ys])')];if(!cards.length)return;cards.forEach(c=>c.dataset.ys=1);
   const p=await sb().from('posts').select('id,song_id,song_start,song_len').in('id',cards.map(c=>c.dataset.id)).not('song_id','is',null);if(!p.data||!p.data.length)return;
-  const q=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);(q.data||[]).forEach(x=>SONGM[x.id]=x);
+  const q=await sb().from('yau_songs').select(COLS).in('id',[...new Set(p.data.map(x=>x.song_id))]);const signed=await Promise.all((q.data||[]).map(signSong));signed.forEach(x=>SONGM[x.id]=x);
   p.data.forEach(x=>{const s=SONGM[x.song_id],c=S.querySelector('.frc[data-id="'+x.id+'"]');if(!s||!c||!okUrl(s.audio_url))return;c.dataset.song=s.id;c.dataset.ss=x.song_start||0;c.dataset.sl=x.song_len||CLIP;
    const d=document.createElement('div');d.className='ys-rs';d.innerHTML='<span>🎵</span><div class="t"><b>'+esc(s.title)+'</b><small>'+meta(s)+' · '+credit(s)+'</small></div><button aria-label="Mute song">'+(rmute?'🔇':'🔊')+'</button>';
    d.querySelector('button').onclick=e=>{rmute=!rmute;R.muted=rmute;S.querySelectorAll('.ys-rs button').forEach(b=>b.textContent=rmute?'🔇':'🔊')};c.appendChild(d);

@@ -1042,7 +1042,6 @@ const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
-<!--
 <script id="yau-referral-dashboard">
 (()=>{
 'use strict';
@@ -1071,19 +1070,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  if(t.id==='yauRefCopy'){if(!refLink)return;const api=API();try{await navigator.clipboard.writeText(refLink)}catch(_){$('yauRefLink').select();document.execCommand('copy')}api&&api.toast&&api.toast('Referral link copied ✓');return}
  if(t.id==='yauRefWhatsApp'){if(!refLink)return;window.open('https://wa.me/?text='+encodeURIComponent('Yenga Area-க்கு join பண்ணுங்க! நம்ம 80s & 90s kids community. இந்த link-ஐ திறந்து signup செய்யுங்கள்: '+refLink),'_blank','noopener');return}
  e.preventDefault();openRef()},true);
-/* small 🎁 icon beside the 80s·90s retro button */
+/* small 🎁 icon beside the 80s·90s retro button (right side) */
 function mkGift(){if(document.querySelector('.yau-gift')||!document.body)return;
  const st=document.createElement('style');st.textContent='.yau-gift{position:fixed;z-index:62;width:34px;height:34px;border-radius:50%;border:1px solid #ffd21f55;background:linear-gradient(#2e2e36,#1b1b22);font-size:17px;line-height:1;padding:0;box-shadow:0 4px 0 #0b0b0f,0 8px 14px rgba(0,0,0,.35);right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}.yau-gift:active{transform:translateY(3px)}.yau-gift b{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff3b5c;display:none}';document.head.appendChild(st);
  const g=document.createElement('button');g.type='button';g.className='yau-gift';g.setAttribute('aria-label','Referral');g.innerHTML='🎁<b></b>';document.body.appendChild(g);
- const pos=()=>{const r=document.querySelector('.yd-retro-btn');if(!r)return;const q=r.getBoundingClientRect();g.style.right=(innerWidth-q.left+8)+'px';g.style.bottom=(innerHeight-q.bottom+(q.height-34)/2)+'px'};
- pos();addEventListener('resize',pos);let n=0;const iv=setInterval(()=>{pos();if(++n>20)clearInterval(iv)},500);
+ /* retro button konjam idathu pakkam nagarum; 🎁 adhukku valathu pakkam */
+ const pos=()=>{const r=document.querySelector('.yd-retro-btn')||[...document.querySelectorAll('body>button,body>a,body>div')].find(x=>x.textContent.length<30&&/retro/i.test(x.textContent));if(!r)return;
+  r.style.setProperty('right','56px','important');r.style.setProperty('left','auto','important');
+  const q=r.getBoundingClientRect();if(q.height)g.style.bottom=(innerHeight-q.bottom+(q.height-34)/2)+'px'};
+ pos();addEventListener('resize',pos);new MutationObserver(pos).observe(document.body,{childList:true});
  let k=0;const w=setInterval(async()=>{const api=API();if(++k>60)clearInterval(w);if(!api||!api.sb||!api.me)return;clearInterval(w);
   try{const r=await api.sb.rpc('yau_recent_joiners'),x=r.data&&r.data[0];if(!x)return;let s='';try{s=localStorage.getItem(SEEN)||''}catch(_){}if(s!==x.joined_at)g.querySelector('b').style.display='block'}catch(_){}},500)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mkGift);else mkGift();
 })();
 </script>
-</body>, after your last <script>.
-     Needs yenga_reg_setup.sql run once in Supabase (for Reg No). -->
 <style>
 :root{--lcd:#FFC400;--disp:'Bricolage Grotesque','Latha','Mukta Malar','Noto Sans Tamil',system-ui,sans-serif}
 body,button,input,textarea,select,.brand small,#gBox{font-family:'Latha','Mukta Malar','Noto Sans Tamil',system-ui,sans-serif}

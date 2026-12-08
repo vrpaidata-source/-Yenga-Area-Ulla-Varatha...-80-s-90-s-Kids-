@@ -1046,45 +1046,40 @@ const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 <script id="yau-referral-dashboard">
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id);
-let started=false,refLink='';
-async function init(){
- if(started||!window.YAU?.api?.sb||!window.YAU.api.me)return;
- started=true;const api=window.YAU.api,sb=api.sb,me=api.me,tile=$('tileReferral');
- if(!tile)return;
- const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),SEEN='yau_ref_seen';
- async function loadBoard(){try{const [a,b]=await Promise.all([sb.rpc('yau_referral_board'),sb.rpc('yau_recent_joiners')]);if(a.error||b.error)throw 0;
+const $=id=>document.getElementById(id),API=()=>window.YAU&&window.YAU.api,SEEN='yau_ref_seen',BASE='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/index.html';
+const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let refLink='';
+async function loadBoard(){const api=API();if(!api||!api.sb)return;
+ try{const [a,b]=await Promise.all([api.sb.rpc('yau_referral_board'),api.sb.rpc('yau_recent_joiners')]);if(a.error||b.error)throw 0;
   $('yauRefBoard').innerHTML=(a.data||[]).length?'<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left;padding:5px 4px;border-bottom:2px solid #0003">வ.எண்</th><th style="text-align:left;padding:5px 4px;border-bottom:2px solid #0003">வரவேற்பாளர்</th><th style="text-align:right;padding:5px 4px;border-bottom:2px solid #0003">வருகை</th></tr>'+a.data.map((u,i)=>'<tr><td style="padding:6px 4px;border-bottom:1px solid #0001">'+(i+1)+'</td><td style="padding:6px 4px;border-bottom:1px solid #0001">'+E(u.username)+'</td><td style="text-align:right;font-weight:800;border-bottom:1px solid #0001">'+(+u.refs||0)+' user</td></tr>').join('')+'</table>':'இன்னும் யாரும் இல்லை';
   $('yauRefNew').innerHTML=(b.data||[]).length?b.data.map(u=>'<div style="padding:4px 0">🎉 Welcome <b>'+E(u.username)+'</b></div>').join(''):'இன்னும் யாரும் இல்லை';
   try{if(b.data&&b.data[0])localStorage.setItem(SEEN,b.data[0].joined_at)}catch(_){}
-  const dot=document.querySelector('.yau-gift b');if(dot)dot.style.display='none'}catch(_){$('yauRefBoard').textContent='Board setup pending';$('yauRefNew').textContent=''}}
- function placeGift(open){
-  if(!document.getElementById('yauGiftCss')){const st=document.createElement('style');st.id='yauGiftCss';st.textContent='.yau-gift{position:fixed;z-index:62;width:34px;height:34px;border-radius:50%;border:1px solid #ffd21f55;background:linear-gradient(#2e2e36,#1b1b22);font-size:17px;line-height:1;padding:0;box-shadow:0 4px 0 #0b0b0f,0 8px 14px rgba(0,0,0,.35)}.yau-gift:active{transform:translateY(3px)}.yau-gift b{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff3b5c;display:none}';document.head.appendChild(st)}
-  const g=document.createElement('button');g.className='yau-gift';g.setAttribute('aria-label','Referral');g.innerHTML='🎁<b></b>';g.onclick=open;document.body.appendChild(g);
-  const pos=()=>{const r=document.querySelector('.yd-retro-btn');if(!r){g.style.right='10px';g.style.bottom='calc(env(safe-area-inset-bottom,0px) + 84px)';return}const q=r.getBoundingClientRect();g.style.right=(innerWidth-q.left+8)+'px';g.style.bottom=(innerHeight-q.bottom+(q.height-34)/2)+'px'};
-  pos();[400,1200,3000].forEach(t=>setTimeout(pos,t));addEventListener('resize',pos);
-  sb.rpc('yau_recent_joiners').then(r=>{const n=r.data&&r.data[0];if(!n)return;let s='';try{s=localStorage.getItem(SEEN)||''}catch(_){}if(s!==n.joined_at)g.querySelector('b').style.display='block'}).catch(()=>{})}
- const openRef=async()=>{
-  api.open('referralPanel');$('yauRefStatus').textContent='Loading referral details…';loadBoard();
-  try{
-   const [codeRes,countRes]=await Promise.all([
-    sb.from('yau_referral_codes').select('referral_code').eq('user_id',me.id).maybeSingle(),
-    sb.rpc('yau_my_referral_count')
-   ]);
-   if(codeRes.error)throw codeRes.error;if(countRes.error)throw countRes.error;
-   if(!codeRes.data?.referral_code)throw new Error('உங்கள் Referral code இன்னும் உருவாகவில்லை. Account setup-ஐ சரிபார்க்கவும்.');
-   const code=String(codeRes.data.referral_code);
-   const base='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/index.html';refLink=base+'?ref='+encodeURIComponent(code);
-   $('yauRefCode').value=code;$('yauRefLink').value=refLink;
-   $('yauRefCount').textContent='Successful referrals: '+String(countRes.data??0);
-   $('yauRefStatus').textContent='';
-  }catch(e){$('yauRefStatus').textContent='Referral load failed: '+(e.message||e)}
- };
- tile.addEventListener('click',openRef);placeGift(openRef);
- $('yauRefCopy').addEventListener('click',async()=>{if(!refLink)return;try{await navigator.clipboard.writeText(refLink);api.toast('Referral link copied ✓')}catch(_){$('yauRefLink').select();document.execCommand('copy');api.toast('Referral link copied ✓')}});
- $('yauRefWhatsApp').addEventListener('click',()=>{if(!refLink)return;const text='Yenga Area-க்கு join பண்ணுங்க! நம்ம 80s & 90s kids community. இந்த link-ஐ திறந்து signup செய்யுங்கள்: '+refLink;window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')});
-}
-const wait=setInterval(()=>{if(window.YAU?.api?.me){clearInterval(wait);init()}},300);
+  const dot=document.querySelector('.yau-gift b');if(dot)dot.style.display='none'
+ }catch(_){$('yauRefBoard').textContent='Board setup pending';$('yauRefNew').textContent=''}}
+async function openRef(){
+ const api=API();if(!api||!api.sb||!api.me){if(api&&api.toast)api.toast('கொஞ்சம் காத்திருங்க… load ஆகுது');return}
+ api.open('referralPanel');$('yauRefStatus').textContent='Loading referral details…';loadBoard();
+ try{
+  const [codeRes,countRes]=await Promise.all([api.sb.from('yau_referral_codes').select('referral_code').eq('user_id',api.me.id).maybeSingle(),api.sb.rpc('yau_my_referral_count')]);
+  if(codeRes.error)throw codeRes.error;if(countRes.error)throw countRes.error;
+  if(!codeRes.data?.referral_code)throw new Error('உங்கள் Referral code இன்னும் உருவாகவில்லை. Account setup-ஐ சரிபார்க்கவும்.');
+  const code=String(codeRes.data.referral_code);refLink=BASE+'?ref='+encodeURIComponent(code);
+  $('yauRefCode').value=code;$('yauRefLink').value=refLink;$('yauRefCount').textContent='Successful referrals: '+String(countRes.data??0);$('yauRefStatus').textContent='';
+ }catch(e){$('yauRefStatus').textContent='Referral load failed: '+(e.message||e)}}
+/* one delegated listener: works for the My space tile and the 🎁 icon, whenever/wherever they are rendered */
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#tileReferral,.yau-gift,#yauRefCopy,#yauRefWhatsApp');if(!t)return;
+ if(t.id==='yauRefCopy'){if(!refLink)return;const api=API();try{await navigator.clipboard.writeText(refLink)}catch(_){$('yauRefLink').select();document.execCommand('copy')}api&&api.toast&&api.toast('Referral link copied ✓');return}
+ if(t.id==='yauRefWhatsApp'){if(!refLink)return;window.open('https://wa.me/?text='+encodeURIComponent('Yenga Area-க்கு join பண்ணுங்க! நம்ம 80s & 90s kids community. இந்த link-ஐ திறந்து signup செய்யுங்கள்: '+refLink),'_blank','noopener');return}
+ e.preventDefault();openRef()},true);
+/* small 🎁 icon beside the 80s·90s retro button */
+function mkGift(){if(document.querySelector('.yau-gift')||!document.body)return;
+ const st=document.createElement('style');st.textContent='.yau-gift{position:fixed;z-index:62;width:34px;height:34px;border-radius:50%;border:1px solid #ffd21f55;background:linear-gradient(#2e2e36,#1b1b22);font-size:17px;line-height:1;padding:0;box-shadow:0 4px 0 #0b0b0f,0 8px 14px rgba(0,0,0,.35);right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}.yau-gift:active{transform:translateY(3px)}.yau-gift b{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff3b5c;display:none}';document.head.appendChild(st);
+ const g=document.createElement('button');g.type='button';g.className='yau-gift';g.setAttribute('aria-label','Referral');g.innerHTML='🎁<b></b>';document.body.appendChild(g);
+ const pos=()=>{const r=document.querySelector('.yd-retro-btn');if(!r)return;const q=r.getBoundingClientRect();g.style.right=(innerWidth-q.left+8)+'px';g.style.bottom=(innerHeight-q.bottom+(q.height-34)/2)+'px'};
+ pos();addEventListener('resize',pos);let n=0;const iv=setInterval(()=>{pos();if(++n>20)clearInterval(iv)},500);
+ let k=0;const w=setInterval(async()=>{const api=API();if(++k>60)clearInterval(w);if(!api||!api.sb||!api.me)return;clearInterval(w);
+  try{const r=await api.sb.rpc('yau_recent_joiners'),x=r.data&&r.data[0];if(!x)return;let s='';try{s=localStorage.getItem(SEEN)||''}catch(_){}if(s!==x.joined_at)g.querySelector('b').style.display='block'}catch(_){}},500)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mkGift);else mkGift();
 })();
 </script>
 </body>, after your last <script>.

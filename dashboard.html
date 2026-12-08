@@ -169,9 +169,10 @@ img, video, picture, canvas {
 </section>
 <section class="card"><div class="composer"><div id="composerAvatar" class="avatar">Y</div><input id="postBody" placeholder="What's happening in your area?" maxlength="3000"><button id="createPost" class="btn">Post</button></div><label class="photo">Photo, video or audio (optional)<input id="postFile" type="file" accept="image/*,video/*,audio/*"></label><div class="chips" id="cChips"></div><p id="status" class="status"></p></section>
 <h2 class="sectitle">Home feed</h2><div id="feed"></div></div>
-<aside class="rail"><div class="card"><h2>Explore</h2><input id="search" class="search" placeholder="Search people by username / area"><div id="people"></div></div><div class="card memory"><h2>📼 இன்றைய நினைவு</h2><p id="memText"></p><button class="btn secondary" id="memBtn">இதைப் பற்றி post போடு</button></div><div class="card"><h2>My space</h2><div class="tilelist"><button class="tile" id="tileProfile">👤<b>Profile</b></button><button class="tile" id="tileAlerts">🔔<b>Notifications</b></button><button class="tile" id="tileMessages">💬<b>Messages</b></button><button class="tile" id="tileExplore">🔍<b>Search</b></button><button class="tile" id="tileSaved">🔖<b>Saved</b></button><button class="tile" id="tileSettings">⚙️<b>Privacy</b></button></div></div></aside>
+<aside class="rail"><div class="card"><h2>Explore</h2><input id="search" class="search" placeholder="Search people by username / area"><div id="people"></div></div><div class="card memory"><h2>📼 இன்றைய நினைவு</h2><p id="memText"></p><button class="btn secondary" id="memBtn">இதைப் பற்றி post போடு</button></div><div class="card"><h2>My space</h2><div class="tilelist"><button class="tile" id="tileProfile">👤<b>Profile</b></button><button class="tile" id="tileAlerts">🔔<b>Notifications</b></button><button class="tile" id="tileMessages">💬<b>Messages</b></button><button class="tile" id="tileExplore">🔍<b>Search</b></button><button class="tile" id="tileSaved">🔖<b>Saved</b></button><button class="tile" id="tileSettings">⚙️<b>Privacy</b></button><button class="tile" id="tileReferral">🎁<b>Invite friends</b></button></div></div></aside>
 </main>
 <div class="panel" id="profilePanel"><div class="box"><div class="head"><h2>My profile</h2><button class="close" data-close aria-label="Close">×</button></div><div style="padding:6px 0 16px"><div class="avatar big" id="profilePhoto">Y</div></div><div class="fields"><label>Username<input id="username" maxlength="24"></label><label>Bio<textarea id="bio" maxlength="160"></textarea></label><label>Area<input id="area" maxlength="60"></label><label>Profile photo<input id="profileFile" type="file" accept="image/*"></label><button id="saveProfile" class="btn">Save profile</button><p id="profileMsg" class="status"></p></div></div></div>
+<div class="panel" id="referralPanel"><div class="box"><div class="head"><h2>🎁 Invite friends</h2><button class="close" data-close aria-label="Close">×</button></div><div class="fields"><p class="small">உங்கள் Referral link-ஐ நண்பர்களுடன் பகிருங்கள். அவர்கள் email verify செய்து join ஆனதும் உங்கள் எண்ணிக்கையில் சேரும்.</p><label>Your referral code<input id="yauRefCode" readonly value="Loading…"></label><label>Your referral link<input id="yauRefLink" readonly value="Loading…"></label><div class="row2"><button class="btn" id="yauRefCopy">Copy link</button><button class="btn secondary" id="yauRefWhatsApp">Share WhatsApp</button></div><div class="feeditem" style="margin-top:12px"><b id="yauRefCount">Successful referrals: …</b><div class="small">Cash reward இல்லை — Recognition மட்டும். Referral limit இல்லை.</div></div><p id="yauRefStatus" class="status" aria-live="polite"></p></div></div></div>
 <div class="panel" id="alertsPanel"><div class="box"><div class="head"><h2>Notifications</h2><button class="close" data-close aria-label="Close">×</button></div><div id="alerts"></div></div></div>
 <div class="panel" id="messagesPanel"><div class="box"><div class="head"><h2>Messages</h2><button class="close" data-close aria-label="Close">×</button></div><input class="search" id="messageSearch" placeholder="Search user username"><div id="messagePeople"></div><div id="chat" class="hidden"><h3 id="chatTitle"></h3>
 <div id="chatConsent" class="chat-consent"><h3>🔐 Chat Safety Confirmation</h3><p class="small">இந்த உரையாடலைத் தொடங்குவதற்கு முன் கீழே உள்ள இரண்டையும் உறுதிப்படுத்தவும்.</p>
@@ -1042,6 +1043,37 @@ const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 })();
 </script>
 <!--
+<script id="yau-referral-dashboard">
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+let started=false,refLink='';
+async function init(){
+ if(started||!window.YAU?.api?.sb||!window.YAU.api.me)return;
+ started=true;const api=window.YAU.api,sb=api.sb,me=api.me,tile=$('tileReferral');
+ if(!tile)return;
+ tile.addEventListener('click',async()=>{
+  api.open('referralPanel');$('yauRefStatus').textContent='Loading referral details…';
+  try{
+   const [codeRes,countRes]=await Promise.all([
+    sb.from('yau_referral_codes').select('referral_code').eq('user_id',me.id).maybeSingle(),
+    sb.rpc('yau_my_referral_count')
+   ]);
+   if(codeRes.error)throw codeRes.error;if(countRes.error)throw countRes.error;
+   if(!codeRes.data?.referral_code)throw new Error('உங்கள் Referral code இன்னும் உருவாகவில்லை. Account setup-ஐ சரிபார்க்கவும்.');
+   const code=String(codeRes.data.referral_code);
+   const base='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/index.html';refLink=base+'?ref='+encodeURIComponent(code);
+   $('yauRefCode').value=code;$('yauRefLink').value=refLink;
+   $('yauRefCount').textContent='Successful referrals: '+String(countRes.data??0);
+   $('yauRefStatus').textContent='';
+  }catch(e){$('yauRefStatus').textContent='Referral load failed: '+(e.message||e)}
+ });
+ $('yauRefCopy').addEventListener('click',async()=>{if(!refLink)return;try{await navigator.clipboard.writeText(refLink);api.toast('Referral link copied ✓')}catch(_){$('yauRefLink').select();document.execCommand('copy');api.toast('Referral link copied ✓')}});
+ $('yauRefWhatsApp').addEventListener('click',()=>{if(!refLink)return;const text='Yenga Area-க்கு join பண்ணுங்க! நம்ம 80s & 90s kids community. இந்த link-ஐ திறந்து signup செய்யுங்கள்: '+refLink;window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')});
+}
+const wait=setInterval(()=>{if(window.YAU?.api?.me){clearInterval(wait);init()}},300);
+})();
+</script>
 </body>, after your last <script>.
      Needs yenga_reg_setup.sql run once in Supabase (for Reg No). -->
 <style>

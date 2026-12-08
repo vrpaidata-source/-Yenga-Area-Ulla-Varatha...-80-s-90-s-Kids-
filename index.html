@@ -553,6 +553,30 @@ var SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co',
     AUTH_REDIRECT='dashboard.html?fresh='+Date.now(),
     LIB_ERR='சேவையை இணைக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து refresh செய்யவும்.';
 var sb=null;
+/* ===== YAU REFERRAL: preserve ?ref=CODE across email verification ===== */
+var REF_KEY='yau_pending_referral';
+function readReferralCode(){
+ try{
+  var q=new URLSearchParams(location.search).get('ref');
+  if(q){q=q.trim().slice(0,80);if(/^[A-Za-z0-9_-]+$/.test(q))localStorage.setItem(REF_KEY,q)}
+  return localStorage.getItem(REF_KEY)||'';
+ }catch(_){return ''}
+}
+function clearReferralCode(){try{localStorage.removeItem(REF_KEY)}catch(_){}}
+async function claimPendingReferral(){
+ var code=readReferralCode();if(!code||!initSb())return false;
+ try{
+  var r=await sb.rpc('yau_claim_referral',{p_code:code});
+  if(r.error){
+   var m=String(r.error.message||'');
+   if(/Invalid referral code|Self referral not allowed|Referral already claimed|Referral claim period expired/i.test(m))clearReferralCode();
+   console.warn('YAU referral claim:',m);return false;
+  }
+  if(r.data===true){clearReferralCode();return true}
+  return false;
+ }catch(e){console.warn('YAU referral claim skipped:',e);return false}
+}
+function referralEmailRedirect(){var code=readReferralCode();return APP_BASE+'index.html'+(code?'?ref='+encodeURIComponent(code):'')}
 function initSb(){
  if(sb)return sb;
  try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
@@ -630,9 +654,10 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  if(!initSb())return fail(F.up,LIB_ERR,'Sign up library failed to load. Refresh the page.');
  var btn=F.up.querySelector('.btn'),old=btn.innerHTML;btn.disabled=true;btn.textContent='Creating account…';
  try{
-  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:APP_BASE+'index.html',captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
+  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
-  msg(F.up,r.data.session?'Account created!':'Account created. Check your email to confirm it.','ok');
+  var claimed=false;if(r.data.session)claimed=await claimPendingReferral();
+  msg(F.up,r.data.session?(claimed?'Account created! Referral connected.':'Account created!'):'Account created. Check your email to confirm it.','ok');
   if(r.data.session)welcome();
  }catch(err){msg(F.up,err.message||'Sign-up failed. Please try again.','err')}
  finally{btn.disabled=false;btn.innerHTML=old;tsReset('up')}
@@ -663,7 +688,8 @@ F.in.addEventListener('submit',async function(e){
   var r=await sb.auth.signInWithPassword({email:id,password:pw,options:{captchaToken:tsToken||undefined}});
   if(r.error)throw r.error;
   try{await claimDeviceLock()}catch(lockErr){await sb.auth.signOut();throw lockErr}
-  msg(F.in,'Gate opens! Welcome machi…','ok');
+  var referralClaimed=await claimPendingReferral();
+  msg(F.in,referralClaimed?'Gate opens! Referral connected. Welcome machi…':'Gate opens! Welcome machi…','ok');
   await playWelcomeVideo();
  }catch(err){tsReset();
   var m=String(err&&err.message||''),t;

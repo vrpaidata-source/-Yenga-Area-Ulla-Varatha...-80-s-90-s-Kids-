@@ -690,6 +690,12 @@ F.in.addEventListener('submit',async function(e){
   try{await claimDeviceLock()}catch(lockErr){await sb.auth.signOut();throw lockErr}
   var referralClaimed=await claimPendingReferral();
   msg(F.in,referralClaimed?'Gate opens! Referral connected. Welcome machi…':'Gate opens! Welcome machi…','ok');
+  /* welcome video: only the FIRST login of each user (this device via localStorage, any device via user_metadata) */
+  var wu=(r.data&&r.data.user)||{},wk='yau_welcome_seen_'+(wu.id||''),wseen=!!(wu.user_metadata&&wu.user_metadata.welcome_seen);
+  try{if(localStorage.getItem(wk)==='1')wseen=true}catch(_){}
+  if(wseen){location.replace(AUTH_REDIRECT);return}
+  try{localStorage.setItem(wk,'1')}catch(_){}
+  try{sb.auth.updateUser({data:{welcome_seen:true}}).catch(function(){})}catch(_){}
   await playWelcomeVideo();
  }catch(err){tsReset();
   var m=String(err&&err.message||''),t;

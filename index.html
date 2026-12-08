@@ -18,8 +18,8 @@
 <meta property="og:title" content="Yenga Area Ulla Varatha...!!">
 <meta property="og:description" content="80’s &amp; 90’s Kids Allowed Only. Join the community.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/og.png">
-<meta property="og:url" content="https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/">
+<meta property="og:image" content="https://yengaarea.in/og.png">
+<meta property="og:url" content="https://yengaarea.in/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314787A'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23F5A524'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -547,7 +547,7 @@ var em=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function dobBad(d){return d<'1980-01-01'||d>'1999-12-31'}
 
 /* ===== SUPABASE CLIENT (lazy init, retries if SDK loaded late) ===== */
-var WEB_BASE='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/',APP_BASE=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||location.hostname==='localhost'||location.protocol==='file:')?WEB_BASE:new URL('./',location.href).href;
+var WEB_BASE='https://yengaarea.in/',APP_BASE=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||location.hostname==='localhost'||location.protocol==='file:')?WEB_BASE:new URL('./',location.href).href;
 var SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co',
     SUPABASE_ANON_KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8',
     AUTH_REDIRECT='dashboard.html?fresh='+Date.now(),
@@ -599,6 +599,7 @@ async function checkExistingSession(){
    // only an explicit "false" from the server means another device owns the account; a network error must NOT log the user out
    if(!ok||ok.error||ok.data===true||!navigator.onLine){
     existingSessionRedirecting=true;
+    await claimPendingReferral(); /* email verify link-ல் வந்தவங்க referral-உம் count ஆகணும் */
     location.replace(AUTH_REDIRECT);
     return true;
    }
@@ -664,6 +665,44 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
 });
 
 /* ===== 3-SECOND LOGIN WELCOME VIDEO ===== */
+/* ===== SOCIAL AWARENESS: sign in ஆனதும் 3 sec, ஒவ்வொரு தடவையும் வேற message ===== */
+/* புது message சேர்க்க: ['படம் (emoji)','தலைப்பு','வரி','color'] */
+var AWARE=[
+ ['🚭','புகை பிடிக்காதீர்','புகை உங்களுக்கு மட்டுமல்ல, பக்கத்தில் இருப்பவருக்கும் கேடு.','#8e1b1b'],
+ ['<span style="position:relative;display:inline-block"><span style="font-size:.7em;position:absolute;left:0;right:0;top:.28em">🍺</span><span style="position:relative;opacity:.8">🚫</span></span>','மது வேண்டாம்','குடி குடியைக் கெடுக்கும். குடும்பம் உங்களுக்காகக் காத்திருக்கு.','#5b2a86'],
+ ['⛑️','ஹெல்மெட் போடுங்க','தலைக்கவசம் உயிர்க்கவசம்.','#9a4d00'],
+ ['📵','ஓட்டும்போது Phone வேண்டாம்','ஒரு call-ஐ விட உங்க உயிர் முக்கியம்.','#0b4f6c'],
+ ['💧','தண்ணீரை சேமிப்போம்','ஒவ்வொரு துளியும் நாளைய தலைமுறைக்கு.','#0a5c8a'],
+ ['🌳','ஒரு மரம் நடுவோம்','இன்று நடும் மரம், நாளை நம் பிள்ளைகளுக்கு நிழல்.','#1f6b33'],
+ ['🩸','இரத்த தானம் செய்வோம்','உங்கள் ஒரு தானம் ஒரு உயிரைக் காக்கும்.','#a3123a'],
+ ['♻️','Plastic-ஐ தவிர்ப்போம்','கடைக்குப் போகும்போது துணிப்பை எடுத்துப் போங்க.','#14675a'],
+ ['👵','பெற்றோரை மதிப்போம்','அவங்களோட கொஞ்ச நேரம் பேசுங்க. அது தான் பெரிய பரிசு.','#7a3b12'],
+ ['👧','பெண் குழந்தையைப் படிக்க வைப்போம்','ஒரு பெண் படித்தால் ஒரு குடும்பமே உயரும்.','#8a1e63'],
+ ['🔐','OTP யாருக்கும் சொல்லாதீர்','Bank-ல இருந்து பேசுறேன்னு சொன்னாலும் OTP, PIN தர வேண்டாம்.','#1d2f6f'],
+ ['🗑️','குப்பையை தொட்டியில் போடுங்க','நம்ம ஏரியா சுத்தமா இருப்பது நம்ம கையில்.','#37474f'],
+ ['🚗','சீட் பெல்ட் போடுங்க','ஒரு click, ஒரு உயிர் பாதுகாப்பு.','#33415c'],
+ ['🚑','விபத்தில் உதவுங்க','108-க்கு உடனே call பண்ணுங்க. உங்கள் உதவி ஒரு உயிரைக் காக்கும்.','#9b1c1c'],
+ ['🍚','உணவை வீணாக்காதீர்','தேவையான அளவு எடுங்க. பலருக்கு ஒரு வேளை சோறே கனவு.','#6d4c0f'],
+ ['💡','மின்சாரம் சேமிப்போம்','தேவையில்லாத light, fan-ஐ அணைத்து விடுங்க.','#7a5c00'],
+ ['👁️','கண் தானம் செய்வோம்','நம் காலத்துக்குப் பிறகும் நம் கண்கள் உலகைப் பார்க்கட்டும்.','#004d61'],
+ ['📰','பொய்ச் செய்தி பகிராதீர்','Forward பண்ணும் முன் உண்மையா என்று பாருங்க.','#3b3170'],
+ ['⛔','போதைப்பொருள் வேண்டாம்','ஒரு தடவை தானே என்பது வாழ்க்கையையே அழிக்கும்.','#4a1212'],
+ ['🚶','தினமும் நடங்க','தினமும் 30 நிமிடம் நடை, உடலுக்கும் மனசுக்கும் நல்லது.','#2e5e1e']
+];
+function showAwareness(){return new Promise(function(resolve){
+ var i=-1;try{i=parseInt(localStorage.getItem('yau_aware_i'),10)}catch(_){}
+ if(!(i>=0))i=Math.floor(Math.random()*AWARE.length);else i=(i+1)%AWARE.length;
+ try{localStorage.setItem('yau_aware_i',i)}catch(_){}
+ var a=AWARE[i],d=document.createElement('div');
+ d.id='awareScreen';d.setAttribute('role','status');
+ d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;color:#fff;background:'+a[3];
+ d.innerHTML='<div style="position:absolute;top:22px;left:0;right:0;font-size:1rem;font-weight:700;letter-spacing:.5px">Powered by VRPAIData</div><div style="position:absolute;bottom:18px;left:0;right:0;font-size:.75rem;font-weight:700;letter-spacing:3px;opacity:.85">YAU</div><div style="font-size:.95rem;opacity:.85">📢 சமூக விழிப்புணர்வு</div><div style="width:190px;height:190px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:104px;line-height:1">'+a[0]+'</div><div style="font-size:1.7rem;font-weight:800;line-height:1.35">'+a[1]+'</div><div style="font-size:1.05rem;line-height:1.6;max-width:320px">'+a[2]+'</div><div style="width:180px;height:5px;border-radius:5px;background:#fff4;overflow:hidden"><div style="height:100%;width:0;background:#fff;transition:width 3s linear"></div></div>';
+ document.body.appendChild(d);
+ var l=document.createElement('link');l.rel='prefetch';l.href=AUTH_REDIRECT;document.head.appendChild(l); /* 3 sec-ல் dashboard முன்கூட்டியே load */
+ var bar=d.lastChild.firstChild;bar.offsetWidth;bar.style.width='100%';
+ setTimeout(resolve,3000);
+})}
+
 function playWelcomeVideo(){return new Promise(function(resolve){
  var screen=document.getElementById('welcomeVideoScreen'),vid=document.getElementById('welcomeLoginVideo'),fallback=document.getElementById('welcomeVideoFallback');
  screen.classList.add('show');vid.currentTime=0;fallback.style.display='none';
@@ -693,7 +732,7 @@ F.in.addEventListener('submit',async function(e){
   /* welcome video: only the FIRST login of each user (this device via localStorage, any device via user_metadata) */
   var wu=(r.data&&r.data.user)||{},wk='yau_welcome_seen_'+(wu.id||''),wseen=!!(wu.user_metadata&&wu.user_metadata.welcome_seen);
   try{if(localStorage.getItem(wk)==='1')wseen=true}catch(_){}
-  if(wseen){location.replace(AUTH_REDIRECT);return}
+  if(wseen){await showAwareness();location.replace(AUTH_REDIRECT);return}
   try{localStorage.setItem(wk,'1')}catch(_){}
   try{sb.auth.updateUser({data:{welcome_seen:true}}).catch(function(){})}catch(_){}
   await playWelcomeVideo();

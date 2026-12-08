@@ -1045,12 +1045,13 @@ const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 <script id="yau-referral-dashboard">
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id),API=()=>window.YAU&&window.YAU.api,SEEN='yau_ref_seen',BASE='https://vrpaidata-source.github.io/-Yenga-Area-Ulla-Varatha...-80-s-90-s-Kids-/index.html';
+const $=id=>document.getElementById(id),API=()=>window.YAU&&window.YAU.api,SEEN='yau_ref_seen',BASE='https://yengaarea.in/';
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let refLink='';
 async function loadBoard(){const api=API();if(!api||!api.sb)return;
  try{const [a,b]=await Promise.all([api.sb.rpc('yau_referral_board'),api.sb.rpc('yau_recent_joiners')]);if(a.error||b.error)throw 0;
-  $('yauRefBoard').innerHTML=(a.data||[]).length?'<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left;padding:5px 4px;border-bottom:2px solid #0003">வ.எண்</th><th style="text-align:left;padding:5px 4px;border-bottom:2px solid #0003">வரவேற்பாளர்</th><th style="text-align:right;padding:5px 4px;border-bottom:2px solid #0003">வருகை</th></tr>'+a.data.map((u,i)=>'<tr><td style="padding:6px 4px;border-bottom:1px solid #0001">'+(i+1)+'</td><td style="padding:6px 4px;border-bottom:1px solid #0001">'+E(u.username)+'</td><td style="text-align:right;font-weight:800;border-bottom:1px solid #0001">'+(+u.refs||0)+' user</td></tr>').join('')+'</table>':'இன்னும் யாரும் இல்லை';
+  const top=(a.data||[]).filter(u=>+u.refs>0).sort((x,y)=>y.refs-x.refs).slice(0,10),td='padding:7px 6px;border-bottom:1px solid #0001;';
+  $('yauRefBoard').innerHTML=top.length?'<table style="width:100%;border-collapse:collapse"><tr style="background:#ffd21f33"><th style="text-align:left;padding:7px 6px">வ.எண்</th><th style="text-align:left;padding:7px 6px">வரவேற்பாளர்</th><th style="text-align:right;padding:7px 6px">வருகை</th></tr>'+top.map((u,i)=>'<tr><td style="'+td+'white-space:nowrap">'+(i+1)+' '+(['🏆','🥈','🥉'][i]||'')+'</td><td style="'+td+'word-break:break-word">'+E(u.username)+'</td><td style="'+td+'text-align:right;font-weight:800">'+(+u.refs)+'</td></tr>').join('')+'</table>':'இன்னும் யாரும் இல்லை';
   $('yauRefNew').innerHTML=(b.data||[]).length?b.data.map(u=>'<div style="padding:4px 0">🎉 Welcome <b>'+E(u.username)+'</b></div>').join(''):'இன்னும் யாரும் இல்லை';
   try{if(b.data&&b.data[0])localStorage.setItem(SEEN,b.data[0].joined_at)}catch(_){}
   const dot=document.querySelector('.yau-gift b');if(dot)dot.style.display='none'
@@ -1196,7 +1197,7 @@ function ui(){
 /* ---------- ticker: only when a message/notification ARRIVES ---------- */
 const Q=[];let busy=false,ab=false,y0=0;
 const reelOpen=()=>{const e=$('frP');return !!(e&&e.classList.contains('open'))};
-async function onNote(x){if(bl.has(x.actor_id)||reelOpen())return;const m=await nm([x.actor_id]),k=KIND[x.kind]||['🔔',''];if(/^admin/.test(x.kind)){Q.push((x.kind==='admin'?'📢 ':'⚠️ ')+(x.content||''));show();return}if(x.kind==='message'){await regs([x.actor_id]);try{await window.__yauAL([x.actor_id])}catch(_){}}Q.push(k[0]+' '+(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்'))+' '+k[1]);show()}
+async function onNote(x){if(bl.has(x.actor_id)||reelOpen())return;const m=await nm([x.actor_id]),k=KIND[x.kind]||['🔔',x.kind==='welcome'?x.content||'':''];if(/^admin/.test(x.kind)){Q.push((x.kind==='admin'?'📢 ':'⚠️ ')+(x.content||''));show();return}if(x.kind==='message'){await regs([x.actor_id]);try{await window.__yauAL([x.actor_id])}catch(_){}}Q.push(k[0]+' '+(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்'))+' '+k[1]);show()}
 function abortTk(){if(!busy)return;ab=true;Q.length=0;$('tkt').getAnimations().forEach(a=>a.cancel());$('tk').classList.remove('on')}
 async function show(){if(busy)return;busy=true;ab=false;const tk=$('tk'),bell=$('tkBell'),tkt=$('tkt'),tkv=$('tkv');
  while(Q.length&&!ab){const items=Q.splice(0,8);y0=scrollY;document.querySelector('header').classList.remove('hhide');bell.classList.remove('gone','ring');tk.classList.add('on');await sleep(450);if(ab)break;
@@ -1211,7 +1212,7 @@ addEventListener('scroll',()=>{if(busy&&Math.abs(scrollY-y0)>30)abortTk()},{pass
 
 /* ---------- swipe-left mailbox ---------- */
 async function renderNt(){const r=await sb.from('notifications').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(15),rows=r.data||[],m=await nm(rows.map(x=>x.actor_id));
- await regs(rows.filter(x=>x.kind==='message').map(x=>x.actor_id));try{await window.__yauAL(rows.filter(x=>x.kind==='message').map(x=>x.actor_id))}catch(_){}$('ntList').innerHTML=rows.map(x=>{const k=KIND[x.kind]||['🔔',''];return '<div class="feeditem" style="'+(x.read?'':'background:#fff8e4;border-color:var(--gold)')+'">'+k[0]+' <b>'+esc(/^admin/.test(x.kind)?'🛡️ Admin':(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்')))+'</b> '+(/^admin/.test(x.kind)?esc(x.content||''):k[1])+'<div class="small">'+ago(x.created_at)+'</div></div>'}).join('')||'<div class="empty">📮 தபால் இல்ல</div>'}
+ await regs(rows.filter(x=>x.kind==='message').map(x=>x.actor_id));try{await window.__yauAL(rows.filter(x=>x.kind==='message').map(x=>x.actor_id))}catch(_){}$('ntList').innerHTML=rows.map(x=>{const k=KIND[x.kind]||['🔔',x.kind==='welcome'?esc(x.content||''):''];return '<div class="feeditem" style="'+(x.read?'':'background:#fff8e4;border-color:var(--gold)')+'">'+k[0]+' <b>'+esc(/^admin/.test(x.kind)?'🛡️ Admin':(x.kind==='message'?(window.__yauRL?window.__yauRL(x.actor_id):R(REG[x.actor_id])):(m[x.actor_id]||'ஒருவர்')))+'</b> '+(/^admin/.test(x.kind)?esc(x.content||''):k[1])+'<div class="small">'+ago(x.created_at)+'</div></div>'}).join('')||'<div class="empty">📮 தபால் இல்ல</div>'}
 window.__openNt=()=>openNt();function openNt(){$('ntP').classList.add('open');$('ntBd').classList.add('on');renderNt()}
 function closeNt(){$('ntP').classList.remove('open');$('ntBd').classList.remove('on');if(gt){stopG();$('gmGo').textContent='▶ தொடரு'}}
 /* Snake: 1 player, walls wrap (easy) */
@@ -2023,7 +2024,7 @@ function addButtons(){
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
- const pad=9,d=Math.max(44,Math.round(Math.min(w,h)*.045)),r=d/2,cv=g.canvas,bh=d+pad*2;
+ const pad=9,d=Math.max(64,Math.round(Math.min(w,h)*.12)),r=d/2,cv=g.canvas,bh=d+pad*2;
  cv.__n=(cv.__n||0)+1;
  if(cv.__n%20===1){try{const dt=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dt.length;i+=64){t+=.299*dt[i]+.587*dt[i+1]+.114*dt[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140,col=light?'#0B3B3C':'#FFD23F',txt=light?'#111111':'#FFFFFF',sh=light?'rgba(255,255,255,.75)':'rgba(0,0,0,.7)',cx=pad+r,cy=h-pad-r;
@@ -2036,7 +2037,7 @@ function mark(g,w,h,text){
  [-.34,0,.34].forEach(a=>{g.beginPath();g.arc(cx+rr*Math.sin(Math.PI+a),cy-rr*Math.cos(Math.PI+a),Math.max(.7,d*.018),0,6.2832);g.fill()});
  g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('VR',cx,cy+d*.01);
  /* right side: YAU-00000-D1 · upload date */
- let ts=7;g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
+ let ts=Math.max(14,Math.round(Math.min(w,h)*.034));g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
  g.font='700 '+ts+'px sans-serif';g.textAlign='right';g.fillStyle=txt;g.globalAlpha=.85;g.fillText(text,w-pad,cy);
  g.restore()}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('⬇️ Download ஆச்சு')}

@@ -1081,7 +1081,7 @@ async function openRef(){
 /* one delegated listener: works for the My space tile and the 🎁 icon, whenever/wherever they are rendered */
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#tileReferral,.yau-gift,#yauRefCopy,#yauRefWhatsApp');if(!t)return;
  if(t.id==='yauRefCopy'){if(!refLink)return;const api=API();try{await navigator.clipboard.writeText(refLink)}catch(_){$('yauRefLink').select();document.execCommand('copy')}api&&api.toast&&api.toast('Referral link copied ✓');return}
- if(t.id==='yauRefWhatsApp'){if(!refLink)return;window.open('https://wa.me/?text='+encodeURIComponent('Yenga Area-க்கு join பண்ணுங்க! நம்ம 80s & 90s kids சமூக வலைதளம். இந்த link-ஐ திறந்து signup செய்யுங்கள்: '+refLink),'_blank','noopener');return}
+ if(t.id==='yauRefWhatsApp'){if(!refLink)return;const shareMessage='🎉 Yenga Area-க்கு வரவேற்கிறோம்!\n\nநம்ம 80s & 90s Kids நண்பர்கள் மீண்டும் ஒன்று சேரலாம்! ❤️\n\nஉங்கள் கணக்கை இங்கே தொடங்குங்கள் 👇\n'+refLink+'\n\n80s & 90s Kids Allowed Only!';window.open('https://wa.me/?text='+encodeURIComponent(shareMessage),'_blank','noopener');return}
  e.preventDefault();openRef()},true);
 /* small 🎁 icon beside the 80s·90s retro button (right side) */
 function mkGift(){if(document.querySelector('.yau-gift')||!document.body)return;

@@ -7,12 +7,14 @@
 </script>
 <style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
 /* Investor information and enquiry */
-.feats .investor-cta{display:flex;flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:.3em;
-  min-width:0;min-height:0;margin:0;padding:0 clamp(10px,3vw,20px);
+.feats > *{flex:1 1 0;min-width:0;box-sizing:border-box}
+.feats .investor-cta{display:flex;flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:4px;
+  min-width:0;min-height:0;margin:0;padding:0 5px;
   border:0;border-left:1px solid rgba(255,255,255,.3);border-radius:0;
-  background:transparent;color:inherit;font:inherit;font-size:.8em;font-weight:700;
-  line-height:1.2;text-align:center;white-space:normal;cursor:pointer;box-shadow:none}
-.feats .investor-cta .investor-icon{font-size:1em;line-height:1;white-space:nowrap}
+  background:transparent;color:inherit;font:inherit;font-size:.9rem;font-weight:700;
+  line-height:1.2;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:none}
+.feats .investor-cta .investor-icon{display:inline-block;flex:0 0 auto;font-size:1em;line-height:1;white-space:nowrap}
+.feats .investor-cta span:last-child{display:inline-block;flex:0 1 auto;white-space:nowrap}
 #investorModal{position:fixed;inset:0;z-index:1000;display:none;overflow:auto;
   padding:18px 12px;background:rgba(1,8,35,.88);backdrop-filter:blur(8px)}
 #investorModal.open{display:block}

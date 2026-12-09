@@ -709,9 +709,9 @@ async function checkExistingSession(){
    var c=initSb();if(!c)return false;
    var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var ok=null;try{ok=await c.rpc('verify_device_lock',{p_device_token:deviceToken()})}catch(_){}
+   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(_){}
    // only an explicit "false" from the server means another device owns the account; a network error must NOT log the user out
-   if(!ok||ok.error||ok.data===true||!navigator.onLine){
+   if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}else if(!ok||ok.data!==true){
     existingSessionRedirecting=true;
     await claimPendingReferral(); /* email verify link-ல் வந்தவங்க referral-உம் count ஆகணும் */
     location.replace(AUTH_REDIRECT);
@@ -739,7 +739,10 @@ function deviceToken(){var k='yau_device_token',t=null;
  try{sessionStorage.setItem(k,t)}catch(_){}                    // dashboard.html still reads this one
  try{document.cookie=k+'='+t+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}
  return t}
-async function claimDeviceLock(){var r=await sb.rpc('claim_device_lock',{p_device_token:deviceToken()});if(r.error)throw r.error;if(r.data!==true)throw new Error('இந்த account ஏற்கனவே வேறு device-ல் பயன்படுத்தப்படுகிறது. முதலில் அந்த device-ல் Logout செய்யுங்கள்.')}
+function yauPlatform(){return (window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web')}
+function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));var p=yauPlatform();try{sessionStorage.setItem('yau_device_token',t);if(p!=='web'){localStorage.setItem('yau_device_token',t);localStorage.setItem('yau_pwa_device_token',t)}else{sessionStorage.setItem('yau_web_session_token',t)}}catch(_){}return t}
+async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error('புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p}
+
 
 $('up-dob').addEventListener('input',function(){var d=this.value;if(d.length===10&&dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');cuffs(d.slice(0,4))}});
 /* Cloudflare Turnstile: a VISIBLE box beside each submit button. Submit waits for the token (no more "keep touching until it opens"). */
@@ -771,7 +774,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  try{
   var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
-  var claimed=false;if(r.data.session)claimed=await claimPendingReferral();
+  var claimed=false;if(r.data.session){await claimDeviceLock();claimed=await claimPendingReferral();}
   msg(F.up,r.data.session?(claimed?'Account created! Referral connected.':'Account created!'):'Account created. Check your email to confirm it.','ok');
   if(r.data.session)welcome();
  }catch(err){msg(F.up,err.message||'Sign-up failed. Please try again.','err')}

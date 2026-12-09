@@ -779,7 +779,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
 });
 
 /* ===== 3-SECOND LOGIN WELCOME VIDEO ===== */
-/* ===== SOCIAL AWARENESS: sign in ஆனதும் 3 sec, ஒவ்வொரு தடவையும் வேற message ===== */
+/* ===== SOCIAL AWARENESS: sign in ஆனதும் 5 sec; dashboard background prefetch ===== */
 /* புது message சேர்க்க: ['படம் (emoji)','தலைப்பு','வரி','color'] */
 var AWARE=[
  ['🚭','புகை பிடிக்காதீர்','புகை உங்களுக்கு மட்டுமல்ல, பக்கத்தில் இருப்பவருக்கும் கேடு.','#8e1b1b'],
@@ -810,20 +810,39 @@ function showAwareness(){return new Promise(function(resolve){
  var a=AWARE[i],d=document.createElement('div');
  d.id='awareScreen';d.setAttribute('role','status');
  d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;color:#fff;background:'+a[3];
- d.innerHTML='<div style="position:absolute;top:22px;left:0;right:0;font-size:1rem;font-weight:700;letter-spacing:.5px">Powered by VRPAIData</div><div style="position:absolute;bottom:18px;left:0;right:0;font-size:.75rem;font-weight:700;letter-spacing:3px;opacity:.85">YAU</div><div style="font-size:.95rem;opacity:.85">📢 சமூக விழிப்புணர்வு</div><div style="width:190px;height:190px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:104px;line-height:1">'+a[0]+'</div><div style="font-size:1.7rem;font-weight:800;line-height:1.35">'+a[1]+'</div><div style="font-size:1.05rem;line-height:1.6;max-width:320px">'+a[2]+'</div><div style="width:180px;height:5px;border-radius:5px;background:#fff4;overflow:hidden"><div style="height:100%;width:0;background:#fff;transition:width 3s linear"></div></div>';
+ d.innerHTML='<div style="position:absolute;top:22px;left:0;right:0;font-size:1rem;font-weight:700;letter-spacing:.5px">Powered by VRPAIData</div><div style="position:absolute;bottom:18px;left:0;right:0;font-size:.75rem;font-weight:700;letter-spacing:3px;opacity:.85">YAU</div><div style="font-size:.95rem;opacity:.85">📢 சமூக விழிப்புணர்வு</div><div style="width:190px;height:190px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:104px;line-height:1">'+a[0]+'</div><div style="font-size:1.7rem;font-weight:800;line-height:1.35">'+a[1]+'</div><div style="font-size:1.05rem;line-height:1.6;max-width:320px">'+a[2]+'</div><div style="width:180px;height:5px;border-radius:5px;background:#fff4;overflow:hidden"><div style="height:100%;width:0;background:#fff;transition:width 5s linear"></div></div>';
  document.body.appendChild(d);
- var l=document.createElement('link');l.rel='prefetch';l.href=AUTH_REDIRECT;document.head.appendChild(l); /* 3 sec-ல் dashboard முன்கூட்டியே load */
+ var l=document.createElement('link');l.rel='prefetch';l.href=AUTH_REDIRECT;l.as='document';document.head.appendChild(l); /* Awareness 5 sec காட்டும் நேரத்தில் dashboard background-ல் cache ஆகட்டும் */
  var bar=d.lastChild.firstChild;bar.offsetWidth;bar.style.width='100%';
- setTimeout(resolve,3000);
+ setTimeout(resolve,5000);
 })}
 
 function playWelcomeVideo(){return new Promise(function(resolve){
  var screen=document.getElementById('welcomeVideoScreen'),vid=document.getElementById('welcomeLoginVideo'),fallback=document.getElementById('welcomeVideoFallback');
- screen.classList.add('show');vid.currentTime=0;fallback.style.display='none';
- vid.onended=function(){try{sessionStorage.setItem('yau_welcome','1')}catch(_){}location.replace(AUTH_REDIRECT);resolve()};
- vid.onerror=function(){fallback.style.display='flex'};
- var p=vid.play();if(p&&p.catch)p.catch(function(){fallback.style.display='flex'});
- fallback.onclick=function(){vid.play().catch(function(){})};
+ if(!screen||!vid){showAwareness().then(function(){location.replace(AUTH_REDIRECT);resolve()});return}
+ screen.classList.add('show');fallback.style.display='none';
+ /* Muted inline playback is permitted by mobile browsers more reliably. */
+ vid.muted=true;vid.playsInline=true;vid.currentTime=0;
+ var finished=false;
+ async function complete(){
+  if(finished)return;finished=true;
+  var u=sb&&sb.auth?await sb.auth.getUser():null;
+  var user=u&&u.data&&u.data.user;
+  var key='yau_welcome_video_v2_'+(user&&user.id||'');
+  try{localStorage.setItem(key,'1')}catch(_){}
+  try{if(user)await sb.auth.updateUser({data:{welcome_video_completed_v2:true}})}catch(_){}
+  try{sessionStorage.setItem('yau_welcome','1')}catch(_){}
+  location.replace(AUTH_REDIRECT);resolve();
+ }
+ vid.onended=complete;
+ vid.onerror=function(){fallback.textContent='Welcome video load ஆகவில்லை. மீண்டும் முயற்சிக்கவும்.';fallback.style.display='flex'};
+ function startPlayback(){
+  fallback.style.display='none';
+  var p=vid.play();
+  if(p&&p.catch)p.catch(function(){fallback.textContent='Welcome video-ஐ இயக்க இங்கே தொடவும்';fallback.style.display='flex'});
+ }
+ fallback.onclick=startPlayback;
+ startPlayback();
 })}
 
 /* ===== REAL SUPABASE SIGN-IN ===== */
@@ -843,12 +862,11 @@ F.in.addEventListener('submit',async function(e){
   try{await claimDeviceLock()}catch(lockErr){await sb.auth.signOut();throw lockErr}
   var referralClaimed=await claimPendingReferral();
   msg(F.in,referralClaimed?'Gate opens! Referral connected. Welcome machi…':'Gate opens! Welcome machi…','ok');
-  /* welcome video: only the FIRST login of each user (this device via localStorage, any device via user_metadata) */
-  var wu=(r.data&&r.data.user)||{},wk='yau_welcome_seen_'+(wu.id||''),wseen=!!(wu.user_metadata&&wu.user_metadata.welcome_seen);
+  /* First successful welcome-video completion only; do not mark as seen before playback succeeds. */
+  var wu=(r.data&&r.data.user)||{},wk='yau_welcome_video_v2_'+(wu.id||'');
+  var wseen=!!(wu.user_metadata&&wu.user_metadata.welcome_video_completed_v2);
   try{if(localStorage.getItem(wk)==='1')wseen=true}catch(_){}
   if(wseen){await showAwareness();location.replace(AUTH_REDIRECT);return}
-  try{localStorage.setItem(wk,'1')}catch(_){}
-  try{sb.auth.updateUser({data:{welcome_seen:true}}).catch(function(){})}catch(_){}
   await playWelcomeVideo();
  }catch(err){tsReset();
   var m=String(err&&err.message||''),t;

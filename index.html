@@ -5,7 +5,35 @@
 <script>/* saved login found -> keep the login form hidden while the session is restored (Facebook/Instagram style) */
 (function(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500);break}}}catch(_){}})();
 </script>
-<style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}</style>
+<style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
+/* Investor information and enquiry */
+.investor-cta{display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+  min-height:38px;margin:6px 4px;padding:7px 12px;border:1px solid #ffd21f;
+  border-radius:999px;background:linear-gradient(135deg,#ffe36b,#f5a524);
+  color:#071a4f;font:800 .82rem/1.15 system-ui;white-space:normal;cursor:pointer;
+  box-shadow:0 4px 14px #00164d66}
+#investorModal{position:fixed;inset:0;z-index:1000;display:none;overflow:auto;
+  padding:18px 12px;background:rgba(1,8,35,.88);backdrop-filter:blur(8px)}
+#investorModal.open{display:block}
+#investorModal .im-panel{width:min(100%,620px);margin:4vh auto;padding:20px;
+  border:1px solid #8eb9ff;border-radius:22px;background:#071a4f;color:#fff;
+  box-shadow:0 18px 60px #0009}
+#investorModal h2{color:#ffd21f;text-align:left;font-size:1.5rem}
+#investorModal p{line-height:1.55}
+#investorModal label{display:block;margin-top:10px;font-weight:700}
+#investorModal input,#investorModal textarea,#investorModal select{display:block;width:100%;
+  min-height:44px;margin-top:5px;padding:10px 12px;border:1px solid #7397da;
+  border-radius:12px;background:#041246;color:#fff;font:inherit;font-size:16px}
+#investorModal textarea{min-height:100px;resize:vertical}
+#investorModal .im-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#investorModal .im-actions button{min-height:44px;padding:9px 16px;border:0;border-radius:12px;
+  background:#ffd21f;color:#071a4f;font-weight:900;cursor:pointer}
+#investorModal .im-actions .im-close{background:#dce8ff}
+#investorModal .im-msg{min-height:1.4em;font-weight:700;color:#a8f0bf}
+#investorModal .im-note{font-size:.82rem;color:#c5d8ff}
+@media(max-width:520px){.investor-cta{font-size:.72rem;padding:6px 8px}}
+
+</style>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Yenga Area"> 
@@ -402,6 +430,14 @@ a,button,.btn,.link,nav,.tabs,.eye{-webkit-tap-highlight-color:transparent;-webk
 a[data-href]{cursor:pointer}.tick a[data-href],.foot a[data-href]{text-decoration:underline}nav a[data-href]{text-decoration:none}
 img,video,audio,canvas{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}
 </style>
+<!-- Google Analytics 4: Yenga Area -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-M939GLN3LJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-M939GLN3LJ');
+</script>
 </head>
 <body><script>
 /* ===== VIDEO CONTROL: slow speed + play once (3s), replay only on touch ===== */
@@ -451,7 +487,7 @@ window.YAV=(function(){
 <div class="feats">
 <div id="dlApp" role="button" tabindex="0" style="cursor:pointer" aria-label="Download Yenga Area Android app"><span aria-hidden="true" style="font-size:1.4em;line-height:1">🤖</span><span>Download App</span></div>
 <div><svg class="i"><use href="#horn"/></svg>Awareness</div>
-<div><svg class="i"><use href="#ppl"/></svg>சமூக வலைதளம்</div>
+<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor">For the Attention of Investors</button>
 </div>
 </section>
 
@@ -988,5 +1024,64 @@ function dl(){var a=document.createElement('a');a.href='YengaArea.apk';a.downloa
 b.addEventListener('click',dl);b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();dl()}});
 })();
 </script>
+
+<div id="investorModal" aria-hidden="true">
+ <div class="im-panel" role="dialog" aria-modal="true" aria-labelledby="investorTitle">
+  <button type="button" id="closeInvestor" aria-label="Close" style="float:right;border:0;border-radius:10px;padding:7px 12px;font-weight:900">✕</button>
+  <h2 id="investorTitle">For the Attention of Investors</h2>
+  <p><b>Yenga Area</b> is a Tamil + English social networking platform for 80s &amp; 90s kids. This page is for people interested in learning more about the project and discussing potential investment opportunities.</p>
+  <p class="im-note">Submitting this enquiry is not an offer, allotment, or guarantee of investment returns. Our team will review your details and contact you.</p>
+  <form id="investorForm">
+   <label>Full Name *<input name="full_name" required maxlength="100" autocomplete="name"></label>
+   <label>Email Address *<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+   <label>Phone / WhatsApp<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+   <label>Company / Organisation<input name="organization" maxlength="120"></label>
+   <label>Area of Interest
+    <select name="investment_interest">
+     <option value="General discussion">General discussion</option>
+     <option value="Strategic investment">Strategic investment</option>
+     <option value="Business partnership">Business partnership</option>
+     <option value="Other">Other</option>
+    </select>
+   </label>
+   <label>Message *<textarea name="message" required maxlength="3000" placeholder="Please share a little about your enquiry..."></textarea></label>
+   <div class="im-actions">
+    <button type="submit" id="investorSubmit">Submit Enquiry</button>
+    <button type="button" class="im-close" id="closeInvestor2">Close</button>
+   </div>
+   <p id="investorMsg" class="im-msg" role="status" aria-live="polite"></p>
+  </form>
+ </div>
+</div>
+<script id="yau-investor-enquiry">
+(()=>{
+ const modal=document.getElementById('investorModal'), form=document.getElementById('investorForm');
+ if(!modal||!form)return;
+ const open=()=>{modal.classList.add('open');modal.setAttribute('aria-hidden','false')};
+ const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')};
+ document.getElementById('openInvestor')?.addEventListener('click',open);
+ document.getElementById('closeInvestor')?.addEventListener('click',close);
+ document.getElementById('closeInvestor2')?.addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close()});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=document.getElementById('investorSubmit'),msg=document.getElementById('investorMsg');
+  const data=Object.fromEntries(new FormData(form).entries());
+  btn.disabled=true;msg.textContent='Submitting…';
+  try{
+   const response=await fetch('https://geinocdanrtpjbscfxhn.supabase.co/functions/v1/investor-enquiry',{
+    method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8'},
+    body:JSON.stringify(data)
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Enquiry அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');
+   form.reset();msg.textContent='நன்றி! உங்கள் enquiry கிடைத்துவிட்டது. Confirmation email விரைவில் வரும்.';
+  }catch(err){msg.textContent=err.message||'தற்காலிக பிழை. மீண்டும் முயற்சிக்கவும்.'}
+  finally{btn.disabled=false}
+ });
+})();
+</script>
+
 </body>
 </html>

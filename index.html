@@ -38,6 +38,54 @@
 #investorModal .im-note{font-size:.82rem;color:#c5d8ff}
 @media(max-width:520px){.feats .investor-cta{font-size:.8em;padding:0 10px}}
 
+
+/* FINAL FIX: keep all four hero actions in one clean, evenly spaced row on mobile */
+.feats{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  width:calc(100vw - 24px)!important;
+  max-width:760px!important;
+  margin-top:.85em!important;
+  gap:0!important;
+  box-sizing:border-box!important;
+}
+.feats>div,
+.feats>.investor-cta{
+  min-width:0!important;
+  width:auto!important;
+  min-height:42px!important;
+  margin:0!important;
+  padding:4px 3px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  border:0!important;
+  border-left:1px solid rgba(255,255,255,.3)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#fff!important;
+  font-family:inherit!important;
+  font-size:clamp(10px,2.8vw,13px)!important;
+  font-weight:700!important;
+  line-height:1.15!important;
+  text-align:center!important;
+  white-space:normal!important;
+  box-shadow:none!important;
+  box-sizing:border-box!important;
+}
+.feats>div:first-child{border-left:0!important}
+.feats>div svg{display:block!important;width:1.35em!important;height:1.35em!important;margin:0!important;flex:none!important}
+.feats>.investor-cta{cursor:pointer!important}
+.feats>.investor-cta .investor-icon{display:block!important;font-size:1.25em!important;line-height:1!important}
+.feats>.investor-cta span:last-child{display:block!important;white-space:nowrap!important}
+@media(min-width:900px){
+ .feats{width:100%!important;max-width:100%!important}
+}
+
 </style>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

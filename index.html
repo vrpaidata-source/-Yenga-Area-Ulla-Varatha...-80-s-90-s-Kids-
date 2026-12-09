@@ -7,15 +7,17 @@
 </script>
 <style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
 /* Investor information and enquiry */
-.feats .investor-cta{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+.feats .investor-cta{display:flex;flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:.3em;
   min-width:0;min-height:0;margin:0;padding:0 clamp(10px,3vw,20px);
   border:0;border-left:1px solid rgba(255,255,255,.3);border-radius:0;
   background:transparent;color:inherit;font:inherit;font-size:.8em;font-weight:700;
   line-height:1.2;text-align:center;white-space:normal;cursor:pointer;box-shadow:none}
-.feats .investor-cta .investor-icon{font-size:1.35rem;line-height:1.1}
+.feats .investor-cta .investor-icon{font-size:1em;line-height:1;white-space:nowrap}
 #investorModal{position:fixed;inset:0;z-index:1000;display:none;overflow:auto;
   padding:18px 12px;background:rgba(1,8,35,.88);backdrop-filter:blur(8px)}
 #investorModal.open{display:block}
+/* Keep the investor enquiry form visible; the main sign-in page hides generic forms. */
+#investorModal form#investorForm{display:block!important}
 #investorModal .im-panel{width:min(100%,620px);margin:4vh auto;padding:20px;
   border:1px solid #8eb9ff;border-radius:22px;background:#071a4f;color:#fff;
   box-shadow:0 18px 60px #0009}
@@ -488,7 +490,7 @@ window.YAV=(function(){
 <div class="feats">
 <div id="dlApp" role="button" tabindex="0" style="cursor:pointer" aria-label="Download Yenga Area Android app"><span aria-hidden="true" style="font-size:1.4em;line-height:1">🤖</span><span>Download App</span></div>
 <div><svg class="i"><use href="#horn"/></svg>Awareness</div>
-<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor"><span class="investor-icon" aria-hidden="true">👨‍💼</span><span>Attention of<br>Investors</span></button>
+<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor"><span class="investor-icon" aria-hidden="true">🤝</span><span>Investors</span></button>
 </div>
 </section>
 

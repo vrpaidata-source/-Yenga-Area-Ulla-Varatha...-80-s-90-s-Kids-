@@ -709,11 +709,20 @@ async function checkExistingSession(){
    var c=initSb();if(!c)return false;
    var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(_){}
-   // only an explicit "false" from the server means another device owns the account; a network error must NOT log the user out
-   if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}else if(!ok||ok.data!==true){
+   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(e){ok={error:e}}
+   // A verification/network error must NOT destroy a saved login.
+   if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}
+   else if(ok&&ok.data===true){
+    // Existing valid login: keep the session/token; show the usual 5-sec awareness screen, then open Dashboard.
     existingSessionRedirecting=true;
-    await claimPendingReferral(); /* email verify link-ல் வந்தவங்க referral-உம் count ஆகணும் */
+    await claimPendingReferral();
+    await showAwareness();
+    location.replace(AUTH_REDIRECT);
+    return true;
+   }else{
+    // Server explicitly says this saved token is no longer the active session.
+    existingSessionRedirecting=true;
+    await claimPendingReferral();
     location.replace(AUTH_REDIRECT);
     return true;
    }

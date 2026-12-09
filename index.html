@@ -7,11 +7,12 @@
 </script>
 <style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
 /* Investor information and enquiry */
-.investor-cta{display:inline-flex;align-items:center;justify-content:center;gap:.45em;
-  min-height:38px;margin:6px 4px;padding:7px 12px;border:1px solid #ffd21f;
-  border-radius:999px;background:linear-gradient(135deg,#ffe36b,#f5a524);
-  color:#071a4f;font:800 .82rem/1.15 system-ui;white-space:normal;cursor:pointer;
-  box-shadow:0 4px 14px #00164d66}
+.feats .investor-cta{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-width:0;min-height:0;margin:0;padding:0 clamp(10px,3vw,20px);
+  border:0;border-left:1px solid rgba(255,255,255,.3);border-radius:0;
+  background:transparent;color:inherit;font:inherit;font-size:.8em;font-weight:700;
+  line-height:1.2;text-align:center;white-space:normal;cursor:pointer;box-shadow:none}
+.feats .investor-cta .investor-icon{font-size:1.35rem;line-height:1.1}
 #investorModal{position:fixed;inset:0;z-index:1000;display:none;overflow:auto;
   padding:18px 12px;background:rgba(1,8,35,.88);backdrop-filter:blur(8px)}
 #investorModal.open{display:block}
@@ -31,7 +32,7 @@
 #investorModal .im-actions .im-close{background:#dce8ff}
 #investorModal .im-msg{min-height:1.4em;font-weight:700;color:#a8f0bf}
 #investorModal .im-note{font-size:.82rem;color:#c5d8ff}
-@media(max-width:520px){.investor-cta{font-size:.72rem;padding:6px 8px}}
+@media(max-width:520px){.feats .investor-cta{font-size:.8em;padding:0 10px}}
 
 </style>
 <meta name="mobile-web-app-capable" content="yes">
@@ -487,7 +488,7 @@ window.YAV=(function(){
 <div class="feats">
 <div id="dlApp" role="button" tabindex="0" style="cursor:pointer" aria-label="Download Yenga Area Android app"><span aria-hidden="true" style="font-size:1.4em;line-height:1">🤖</span><span>Download App</span></div>
 <div><svg class="i"><use href="#horn"/></svg>Awareness</div>
-<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor">For the Attention of Investors</button>
+<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor"><span class="investor-icon" aria-hidden="true">👨‍💼</span><span>Attention of<br>Investors</span></button>
 </div>
 </section>
 

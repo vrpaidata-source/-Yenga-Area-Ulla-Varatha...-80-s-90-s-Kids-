@@ -1,0 +1,18 @@
+YENGA AREA – NOKIA RTTL RINGTONE LIBRARY
+
+இந்த ZIP-ல் செய்யப்பட்ட மாற்றங்கள்:
+1. retro.html – Nokia / Samsung keypad-style RTTL Composer சேர்க்கப்பட்டது.
+2. yau-songs.js – YAU MUSIC Library-ல் Songs / Ringtones filter, RTTL beep playback, Admin-only ringtone add/remove இணைக்கப்பட்டது.
+3. dashboard.html – yau-songs.js cache version v9 ஆக உயர்த்தப்பட்டது.
+4. yau_ringtones_setup.sql – RTTL text column மற்றும் Admin-only RPC functions உருவாக்கும் migration.
+
+முக்கியம் – Deploy செய்வதற்கு முன்:
+1. Supabase SQL Editor திறக்கவும்.
+2. yau_ringtones_setup.sql முழுவதையும் ஒருமுறை Run செய்யவும்.
+3. Query வெற்றியடைந்த பிறகே ZIP-ல் உள்ள site files-ஐ GitHub Pages-க்கு push செய்யவும்.
+4. Admin account-ல் Dashboard → YAU MUSIC Library திறந்தால் Admin · Ringtones பகுதி வரும்.
+5. Tune பெயர் + Composer-ல் Copy செய்த RTTL text paste செய்து Test, பின்னர் Save.
+6. சாதாரண Users-க்கு Admin upload controls தெரியாது; Library-ல் approved ringtones மட்டும் தேர்வு செய்து பயன்படுத்த முடியும்.
+
+RTTL-க்கு audio file upload இல்லை. Tune text மட்டும் public library row-ஆக சேமிக்கப்படும்.
+இந்த migration ஏற்கெனவே உள்ள yau_songs table-ஐ எதிர்பார்க்கிறது; அது இல்லையெனில் முதலில் உங்கள் தற்போதைய YAU MUSIC schema setup-ஐ run செய்ய வேண்டும்.

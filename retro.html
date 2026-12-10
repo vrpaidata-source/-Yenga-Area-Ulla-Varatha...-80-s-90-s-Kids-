@@ -211,6 +211,32 @@ body.open .tabs{display:none}
 @keyframes fo{to{transform:rotateY(-85deg);filter:brightness(.6)}}@keyframes fi{from{transform:rotateY(60deg);filter:brightness(.7)}}
 @keyframes bo{to{transform:rotateY(85deg);filter:brightness(.6)}}@keyframes bi{from{transform:rotateY(-60deg);filter:brightness(.7)}}
 .rfoot{text-align:center;padding:6px 0 calc(10px + env(safe-area-inset-bottom,0px));font-size:.85rem;color:#e8c9a0}
+
+/* ---- Nokia / Samsung keypad Ringtone Composer (RTTL) ---- */
+#viewRing{overflow:auto;padding:0 14px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+#viewRing>*{flex:none}
+.rg-phone{width:100%;max-width:400px;margin:0 auto;background:linear-gradient(#2b3b8c,#0f1748);border:3px solid #000;border-radius:26px;padding:14px;box-shadow:0 6px 0 #000a;color:#fff}
+.rg-lcd{background:#9bb07a;color:#1b2b12;border:3px solid #2c3b1d;border-radius:8px;padding:8px 12px;font-family:'DotGothic16','Courier New',monospace;text-shadow:1px 1px 0 #b7c99a;box-shadow:inset 0 0 14px #5a6e3d;min-height:92px}
+#rgL1{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #2c3b1d55;padding-bottom:2px}
+#rgL2{font-size:1.9rem;font-weight:700;line-height:1.5}
+#rgL3{font-size:.78rem}
+.rg-lab{display:block;margin:10px 0 0;font-size:.8rem;color:#cfd8ff}
+.rg-lab input,.rg-sel{width:100%;margin-top:3px;padding:8px 10px;border-radius:10px;border:2px solid #000;background:#eef1ff;color:#111;font:inherit;font-weight:700}
+.rg-g7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.rg-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.rg-g6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:4px}
+.rg-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.rg-k{border:2px solid #000;border-radius:10px;background:#dfe3ee;color:#111;font-weight:800;font-size:.95rem;padding:11px 0;box-shadow:0 3px 0 #000;min-height:44px}
+.rg-k:active{transform:translateY(3px);box-shadow:none}
+.rg-k.sh{background:#20233a;color:#fff}
+.rg-k.on{background:#ffd21f;color:#2a1a00}
+.rg-k.go{background:#2fbf4a;color:#fff}.rg-k.no{background:#e04444;color:#fff}
+.rg-k.sm{padding:9px 0;font-size:.85rem}
+.rg-step{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.8rem}
+.rg-step b{flex:1;color:#cfd8ff}.rg-step span{min-width:38px;text-align:center;font-weight:800;font-size:1.05rem}
+.rg-step button{width:44px;height:40px;border:2px solid #000;border-radius:10px;background:#dfe3ee;font-weight:800;font-size:1.1rem;color:#111}
+.rg-cap{margin:6px 0 0;font-size:.72rem;color:#cfd8ff}
+#rgText{width:100%;margin-top:10px;min-height:92px;resize:vertical;padding:8px 10px;border-radius:10px;border:2px solid #38f2ff;background:#071033;color:#b8fff0;font:600 .85rem/1.4 'Courier New',monospace;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
 </style></head>
 <body>
 <header>
@@ -224,6 +250,7 @@ body.open .tabs{display:none}
   <button class="tab" id="tabTyre" role="tab" aria-selected="false">🛞 டயர் ஓட்டம்</button>
   <button class="tab" id="tabTv" role="tab" aria-selected="false">📺 CRT TV</button>
   <button class="tab" id="tabLib" role="tab" aria-selected="false">📚 YAU நூலகம்</button>
+  <button class="tab" id="tabRing" role="tab" aria-selected="false">🎵 Nokia Ringtone Composer</button>
 </nav>
 
 <div class="view" id="viewHand">
@@ -268,6 +295,37 @@ body.open .tabs{display:none}
 </section>
 <div id="reader" hidden><div class="rbar"><b id="rt"></b><button id="rx">✕ மூடு</button></div>
 <div class="rstage" id="rs"><div id="pgw"><canvas id="pgP"></canvas><canvas id="pgN"></canvas><canvas id="pg"></canvas></div></div><div class="rfoot"><span id="rn"></span> · பக்கத்தைத் தொடுங்க / இழுங்க 👆</div></div>
+<section class="view" id="viewRing" hidden>
+  <div class="rg-phone" id="rgPhone">
+    <div class="rg-lcd"><div id="rgL1">YAU</div><div id="rgL2">♪ ready</div><div id="rgL3"></div></div>
+    <label class="rg-lab">Ringtone பேர் (max 10 எழுத்து)<input id="rgName" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    <div class="rg-g7" id="rgNat"></div>
+    <div class="rg-g7" id="rgSh"></div>
+    <div class="rg-g4">
+      <button class="rg-k" id="rgRest">REST</button>
+      <button class="rg-k" id="rgDot">• DOT</button>
+      <button class="rg-k" id="rgBs">⌫</button>
+      <button class="rg-k" id="rgClr">🗑</button>
+    </div>
+    <div class="rg-step"><b>OCTAVE</b><button id="rgOm">−</button><span id="rgOct">5</span><button id="rgOp">+</button></div>
+    <div class="rg-step"><b>SPEED (BPM)</b><button id="rgBm">−</button><span id="rgBpm">120</span><button id="rgBp">+</button></div>
+    <p class="rg-cap">நீளம்: 1 = முழு · 2 = அரை · 4 = கால் · 8 = அரைக்கால் · 16 · 32</p>
+    <div class="rg-g6" id="rgDur"></div>
+    <textarea id="rgText" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="RTTL text"></textarea>
+    <select class="rg-sel" id="rgPre" aria-label="Sample ringtones"></select>
+    <div class="rg-g3">
+      <button class="rg-k go" id="rgPlay">▶ PLAY</button>
+      <button class="rg-k no" id="rgStop">■ STOP</button>
+      <button class="rg-k" id="rgCopy">📋 COPY</button>
+    </div>
+    <div class="rg-g3">
+      <button class="rg-k" id="rgWav">⬇ WAV</button>
+      <button class="rg-k" id="rgShare">📤 SHARE</button>
+      <span></span>
+    </div>
+    <p class="rg-cap">RTTL = Nokia / Samsung keypad phone ringtone format. Format: பேர்:d=நீளம்,o=octave,b=speed:notes — Text-ஐ நேரடியாவும் edit பண்ணலாம்.</p>
+  </div>
+</section>
 <section class="view" id="viewTv" hidden>
   <div class="tv-room">
     <div class="tv-wall"></div>
@@ -347,8 +405,8 @@ addEventListener('pointerdown',e=>{
 });
 
 /* ---------------- tabs ---------------- */
-function showTab(n){song.pause();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv'],['lib','viewLib','tabLib']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n==='tv')tvPowerOn();else{tvPausePlayback();tvCinemaOff()}}
-$('tabHand').onclick=()=>showTab('hand');$('tabGame').onclick=()=>showTab('game');$('tabTyre').onclick=()=>showTab('tyre');$('tabTv').onclick=()=>showTab('tv');$('tabLib').onclick=()=>{showTab('lib');libInit()};
+function showTab(n){song.pause();if(window.RingStop)window.RingStop();[['hand','viewHand','tabHand'],['game','viewGame','tabGame'],['tyre','viewTyre','tabTyre'],['tv','viewTv','tabTv'],['lib','viewLib','tabLib'],['ring','viewRing','tabRing']].forEach(([k,v,t])=>{$(v).hidden=k!==n;$(t).setAttribute('aria-selected',String(k===n))});if(n==='tyre')tyreOn();if(n==='tv')tvPowerOn();else{tvPausePlayback();tvCinemaOff()}}
+$('tabHand').onclick=()=>showTab('hand');$('tabGame').onclick=()=>showTab('game');$('tabTyre').onclick=()=>showTab('tyre');$('tabTv').onclick=()=>showTab('tv');$('tabLib').onclick=()=>{showTab('lib');libInit()};$('tabRing').onclick=()=>showTab('ring');
 
 /* ---------------- 📺 CRT TV + VHS local video player ---------------- */
 const tvVideo=$('retroVideo'),tvFile=$('tvFile'),tvStatic=$('tvStatic'),tvTune=$('tvTune'),tvStatus=$('tvStatus'),tvCassette=$('tvCassette'),tvNoise=$('tvNoise'),tvScreen=$('tvScreen');
@@ -608,5 +666,130 @@ function lshelf(){
   const o=lbooks.filter(b=>!known.includes(b.category));if(o.length)G.push(['📦 மற்றவை',o]);
   $('lmsg').textContent=lbooks.length?'':'இந்த அலமாரியில் இன்னும் புத்தகம் இல்லை 📭';
   $('shelf').innerHTML=G.filter(g=>g[1].length).map(([l,L])=>`<div class="case"><div class="plaque">${lesc(l)}</div><div class="row">${L.map(bk).join('')}</div></div>`).join('')}
+</script>
+<script>
+(()=>{
+const R=id=>document.getElementById(id);
+if(!R('rgText'))return;
+//PURE-START
+const SEMI={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
+const DURS=[1,2,4,8,16,32];
+function parse(txt){
+ txt=String(txt||'').trim();
+ const p=txt.split(':');
+ if(p.length<3)return{err:'Format: பேர்:d=4,o=5,b=120:notes'};
+ const name=p[0].trim().slice(0,10);
+ const def={d:4,o:6,b:63};
+ p[1].split(',').forEach(x=>{const m=x.trim().toLowerCase().match(/^([dob])=(\d+)$/);if(m)def[m[1]]=+m[2]});
+ if(!DURS.includes(def.d))return{err:'d= 1,2,4,8,16,32 மட்டும்'};
+ if(def.o<3||def.o>8)return{err:'o= 3 to 8'};
+ if(def.b<20||def.b>400)return{err:'b= 20 to 400'};
+ const toks=p.slice(2).join(':').split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
+ const notes=[];
+ for(const t of toks){
+  const m=t.match(/^(\d+)?(p|[a-g]#?)(\.)?(\d)?(\.)?$/);
+  if(!m)return{err:'தப்பான note: "'+t+'"'};
+  const d=m[1]?+m[1]:def.d;
+  if(!DURS.includes(d))return{err:'தப்பான நீளம்: "'+t+'"'};
+  notes.push({d,n:m[2],dot:!!(m[3]||m[5]),o:m[4]?+m[4]:def.o});
+ }
+ if(!notes.length)return{err:'Notes இல்ல — keypad தொடுங்க 🎹'};
+ if(notes.length>300)return{err:'ரொம்ப நீளம் (max 300 notes)'};
+ return{name,def,notes};
+}
+function freq(n,o){return 440*Math.pow(2,(12*(o+1)+SEMI[n]-69)/12)}
+function plan(t){let at=0;return t.notes.map(x=>{let len=(240/t.def.b)/x.d;if(x.dot)len*=1.5;const r={at,len,f:x.n==='p'?0:freq(x.n,x.o),n:x.n,o:x.o};at+=len;return r})}
+//PURE-END
+let oct=5,dur=8,dot=false,bpm=120,ac=null,master=null,timers=[];
+const ta=R('rgText'),nm=R('rgName'),L1=R('rgL1'),L2=R('rgL2'),L3=R('rgL3');
+const NAMES={c:'C','c#':'C♯',d:'D','d#':'D♯',e:'E',f:'F','f#':'F♯',g:'G','g#':'G♯',a:'A','a#':'A♯',b:'B',p:'—'};
+const PRESETS=[
+ ['YAUHello','YAUHello:d=8,o=5,b=125:e,g,a,4b,a,g,e,4g,p,e,g,a,2b'],
+ ['Gate','Gate:d=8,o=5,b=100:4g,4c6,4e6,2g6,p,4e6,4c6,2g'],
+ ['Scale','Scale:d=8,o=5,b=140:c,d,e,f,g,a,b,c6,b,a,g,f,e,d,2c'],
+ ['Alarm','Alarm:d=16,o=6,b=160:c,p,c,p,c,p,4c,p,c,p,c,p,c,p,4c'],
+ ['(புதுசு)','New:d=4,o=5,b=120:']
+];
+function AC(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function sched(c,dest,pl,t0){pl.forEach(x=>{if(!x.f)return;const o=c.createOscillator(),g=c.createGain(),a=t0+x.at;o.type='square';o.frequency.value=x.f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.004);g.gain.setValueAtTime(1,a+x.len*.88);g.gain.linearRampToValueAtTime(0,a+x.len*.95);o.connect(g);g.connect(dest);o.start(a);o.stop(a+x.len)})}
+function beep(f){try{const c=AC(),m=c.createGain();m.gain.value=.25;m.connect(c.destination);sched(c,m,[{at:0,len:.18,f}],c.currentTime+.01)}catch(e){}}
+function info(t,bad){L3.textContent=t;L3.style.color=bad?'#8a0000':''}
+function total(pl){const x=pl[pl.length-1];return x?x.at+x.len:0}
+function mk(name,b,body){return((name||'YAU').replace(/[:,\s]/g,'').slice(0,10)||'YAU')+':d=4,o=5,b='+b+':'+body}
+function refresh(){
+ const t=parse(ta.value);
+ if(t.err){L1.textContent='—';info('⚠ '+t.err,1);return null}
+ const pl=plan(t);L1.textContent=t.name||'YAU';
+ if(document.activeElement!==nm)nm.value=t.name;
+ bpm=t.def.b;R('rgBpm').textContent=bpm;
+ info(t.notes.length+' notes · '+total(pl).toFixed(1)+' sec');
+ return{t,pl};
+}
+function stop(){timers.forEach(clearTimeout);timers=[];if(master){try{master.disconnect()}catch(e){}master=null}L2.textContent='♪ ready'}
+function play(){
+ stop();const r=refresh();if(!r)return;
+ if(total(r.pl)>90){info('⚠ 90 sec-ku மேல வேண்டாம்',1);return}
+ const c=AC();master=c.createGain();master.gain.value=.25;master.connect(c.destination);
+ sched(c,master,r.pl,c.currentTime+.05);
+ r.pl.forEach(x=>timers.push(setTimeout(()=>{L2.textContent=x.f?'♪ '+NAMES[x.n]+x.o:'… rest'},50+x.at*1000)));
+ timers.push(setTimeout(stop,150+total(r.pl)*1000));
+}
+function add(n){
+ let v=ta.value.trim();if(v.split(':').length<3)v=mk(nm.value,bpm,'');
+ v=v.replace(/[,\s]+$/,'');
+ ta.value=v+(v.endsWith(':')?'':',')+dur+n+(n==='p'?'':oct)+(dot?'.':'');
+ if(n!=='p')beep(freq(n,oct));
+ refresh();ta.scrollTop=ta.scrollHeight;
+}
+function back(){const v=ta.value.trim();if(v.split(':').length<3)return;const k=Math.max(v.lastIndexOf(','),v.lastIndexOf(':'));ta.value=v.charAt(k)===':'?v.slice(0,k+1):v.slice(0,k);refresh()}
+function setBpm(b){
+ bpm=Math.min(300,Math.max(40,b));R('rgBpm').textContent=bpm;let v=ta.value;
+ if(v.split(':').length<3)v=mk(nm.value,bpm,'');
+ else if(/^[^:]*:[^:]*\bb=\d+/i.test(v))v=v.replace(/^([^:]*:[^:]*\bb=)\d+/i,(m,a)=>a+bpm);
+ else v=v.replace(/^([^:]*:)([^:]*)/,(m,a,b2)=>a+b2+',b='+bpm);
+ ta.value=v;refresh();
+}
+function paint(){R('rgOct').textContent=oct;R('rgDot').classList.toggle('on',dot);R('rgDur').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.d===dur))}
+function copy(){
+ const done=()=>info('📋 Copy ஆச்சு');
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}
+ else{ta.select();try{document.execCommand('copy')}catch(e){}done()}
+}
+async function wav(){
+ const r=refresh();if(!r)return;if(total(r.pl)>90){info('⚠ 90 sec-ku மேல வேண்டாம்',1);return}
+ try{
+  const sr=22050,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,Math.ceil((total(r.pl)+.2)*sr),sr),m=oc.createGain();
+  m.gain.value=.5;m.connect(oc.destination);sched(oc,m,r.pl,0);
+  const d=(await oc.startRendering()).getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2));
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:'audio/wav'}));a.download=(r.t.name||'ringtone')+'.wav';document.body.appendChild(a);a.click();a.remove();
+  info('⬇ WAV ready');
+ }catch(e){info('⚠ WAV செய்ய முடியல',1)}
+}
+function share(){const txt=ta.value;if(navigator.share){navigator.share({title:'YAU Ringtone',text:txt}).catch(()=>{})}else copy()}
+R('rgNat').innerHTML=['c','d','e','f','g','a','b'].map(n=>'<button class="rg-k" data-n="'+n+'">'+NAMES[n]+'</button>').join('');
+R('rgSh').innerHTML=['c#','d#','','f#','g#','a#',''].map(n=>n?'<button class="rg-k sh" data-n="'+n+'">'+NAMES[n]+'</button>':'<span></span>').join('');
+R('rgDur').innerHTML=DURS.map(d=>'<button class="rg-k sm" data-d="'+d+'">'+d+'</button>').join('');
+R('rgPre').innerHTML=PRESETS.map((p,i)=>'<option value="'+i+'">'+(i<PRESETS.length-1?'🎶 Sample: ':'')+p[0]+'</option>').join('');
+R('rgPhone').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.n)add(b.dataset.n);
+ else if(b.dataset.d){dur=+b.dataset.d;paint()}
+});
+R('rgRest').onclick=()=>add('p');
+R('rgDot').onclick=()=>{dot=!dot;paint()};
+R('rgBs').onclick=back;
+R('rgClr').onclick=()=>{stop();ta.value=mk(nm.value,bpm,'');refresh()};
+R('rgOm').onclick=()=>{oct=Math.max(3,oct-1);paint()};R('rgOp').onclick=()=>{oct=Math.min(7,oct+1);paint()};
+R('rgBm').onclick=()=>setBpm(bpm-5);R('rgBp').onclick=()=>setBpm(bpm+5);
+R('rgPlay').onclick=play;R('rgStop').onclick=stop;R('rgCopy').onclick=copy;R('rgWav').onclick=wav;R('rgShare').onclick=share;
+R('rgPre').onchange=()=>{stop();ta.value=PRESETS[+R('rgPre').value][1];refresh()};
+ta.addEventListener('input',()=>{stop();refresh()});
+nm.addEventListener('input',()=>{const n=nm.value.replace(/[:,\s]/g,'').slice(0,10),v=ta.value,i=v.indexOf(':');ta.value=i<0?mk(n,bpm,''):(n||'YAU')+v.slice(i);L1.textContent=n||'YAU'});
+window.RingStop=stop;
+ta.value=PRESETS[0][1];paint();refresh();
+})();
 </script>
 </body></html>

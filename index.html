@@ -1049,43 +1049,7 @@ start();
 (function(){var i=document.getElementById('up-pass'),b=document.getElementById('pwBar');if(!i||!b)return;
 i.addEventListener('input',function(){var v=i.value,n=0;if(v.length>=8)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;b.className='pw-bar'+(n?' s'+n:'');});})();
 </script>
-<script>
-/* ===== SERVICE WORKER UPDATE CHECK (preserves existing page/video logic) ===== */
-(function () {
-  if (!("serviceWorker" in navigator)) return;
-
-  var reloadOnce = false;
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (reloadOnce) return;
-    reloadOnce = true;
-    window.location.reload();
-  });
-
-  function updateWorker() {
-    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-      .then(function (registration) {
-        console.log("Yenga Area PWA Ready", registration.scope);
-        return registration.update();
-      })
-      .catch(function (err) {
-        console.error("SW Error:", err);
-      });
-  }
-
-  if (document.readyState === "complete") updateWorker();
-  else window.addEventListener("load", updateWorker, { once: true });
-
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") {
-      navigator.serviceWorker.getRegistration()
-        .then(function (registration) {
-          if (registration) return registration.update();
-        })
-        .catch(function () {});
-    }
-  });
-})();
-</script>
+<script src="./yau-update.js"></script>
 <script id="yau-nolink-script">
 /* Links open by JS (no href) -> no URL preview/"copy link" on long-press, no URL in the status bar on hover */
 (function(){

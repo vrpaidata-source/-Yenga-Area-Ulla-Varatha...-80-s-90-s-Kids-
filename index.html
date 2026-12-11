@@ -2,8 +2,8 @@
 <html lang="en-IN">
 <head>
  <link rel="manifest" href="./manifest.json">
-<script>/* saved login found -> keep the login form hidden while the session is restored (Facebook/Instagram style) */
-(function(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500);break}}}catch(_){}})();
+<script>/* Restore only the auth session belonging to this runtime: web, installed PWA, or native APK. */
+(function(){try{var p=(window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true?'pwa':'web');var k='yau-'+p+'-auth-v2';if(localStorage.getItem(k)){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500)}}catch(_){}})();
 </script>
 <style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
 /* Investor information and enquiry */
@@ -697,7 +697,7 @@ async function claimPendingReferral(){
 function referralEmailRedirect(){var code=readReferralCode();return APP_BASE+'index.html'+(code?'?ref='+encodeURIComponent(code):'')}
 function initSb(){
  if(sb)return sb;
- try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
+ try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'yau-'+yauPlatform()+'-auth-v2',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
  catch(x){console.error('Supabase init failed:',x)}
  return sb}
 initSb();
@@ -713,7 +713,7 @@ async function checkExistingSession(){
    var c=initSb();if(!c)return false;
    var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(e){ok={error:e}}
+   var p=yauPlatform(),tk=localStorage.getItem('yau_device_token_'+p)||sessionStorage.getItem('yau_device_token_'+p);if(!tk){if(p==='web'){try{await c.auth.signOut({scope:'local'})}catch(_){}try{localStorage.removeItem('yau-web-auth-v2');localStorage.removeItem('yau_device_token_web')}catch(_){}}return false}var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk,p_platform:p})}catch(e){ok={error:e}}
    // A verification/network error must NOT destroy a saved login.
    if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}
    else if(ok&&ok.data===true){
@@ -724,11 +724,10 @@ async function checkExistingSession(){
     location.replace(AUTH_REDIRECT);
     return true;
    }else{
-    // Server explicitly says this saved token is no longer the active session.
-    existingSessionRedirecting=true;
-    await claimPendingReferral();
-    location.replace(AUTH_REDIRECT);
-    return true;
+    // Server explicitly rejected this mode's token: clear only this mode's saved auth/token.
+    try{await c.auth.signOut({scope:'local'})}catch(_){}
+    try{localStorage.removeItem('yau_device_token_'+p);sessionStorage.removeItem('yau_device_token_'+p)}catch(_){}
+    return false;
    }
   }catch(e){console.warn('Existing session check skipped:',e)}
   finally{existingSessionCheck=null}
@@ -743,18 +742,22 @@ window.addEventListener('pageshow',function(e){if(e.persisted)checkExistingSessi
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkExistingSession()});
 /* ask the browser not to evict the saved login */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
-function deviceToken(){var k='yau_device_token',t=null;
- try{t=localStorage.getItem(k)}catch(_){}
- if(!t){try{t=(document.cookie.match(/(?:^|; )yau_device_token=([^;]+)/)||[])[1]||null}catch(_){}}
- if(!t){try{t=sessionStorage.getItem(k)}catch(_){}}            // migrate the old per-tab token
- if(!t)t=(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2));
- try{localStorage.setItem(k,t);localStorage.setItem('yau_pwa_device_token',t)}catch(_){}
- try{sessionStorage.setItem(k,t)}catch(_){}                    // dashboard.html still reads this one
- try{document.cookie=k+'='+t+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}
- return t}
+function deviceToken(){var p=yauPlatform(),k='yau_device_token_'+p,t=null;try{t=localStorage.getItem(k)||sessionStorage.getItem(k)}catch(_){}if(!t)t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));try{localStorage.setItem(k,t);sessionStorage.setItem(k,t)}catch(_){}return t}
 function yauPlatform(){return (window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web')}
-function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));var p=yauPlatform();try{sessionStorage.setItem('yau_device_token',t);if(p!=='web'){localStorage.setItem('yau_device_token',t);localStorage.setItem('yau_pwa_device_token',t)}else{sessionStorage.setItem('yau_web_session_token',t)}}catch(_){}return t}
-async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error('புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p}
+function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)),p=yauPlatform(),k='yau_device_token_'+p;try{localStorage.setItem(k,t);sessionStorage.setItem(k,t)}catch(_){}return t}
+function clearWebSessionForPwa(userId){
+ // Same-origin localStorage is shared by the installed PWA and browser tab.
+ // Remove WEB credentials only when they belong to this same user; never log out Email B.
+ try{
+  var raw=localStorage.getItem('yau-web-auth-v2'),saved=raw?JSON.parse(raw):null;
+  var webUserId=saved&&(saved.user&&saved.user.id||saved.currentSession&&saved.currentSession.user&&saved.currentSession.user.id);
+  if(userId&&webUserId===userId){
+   localStorage.removeItem('yau-web-auth-v2');localStorage.removeItem('yau_device_token_web');
+   try{sessionStorage.removeItem('yau_device_token_web');sessionStorage.removeItem('yau_web_session_token')}catch(_){}
+  }
+ }catch(_){}
+}
+async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error(p==='web'?'இந்த Email தற்போது PWA App-ல் பயன்படுத்தப்படுகிறது. Website Login அனுமதி இல்லை.':'புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p;if(p==='pwa'){var ss=await sb.auth.getSession();var uid=ss&&ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.id;clearWebSessionForPwa(uid)}}
 
 
 $('up-dob').addEventListener('input',function(){var d=this.value;if(d.length===10&&dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');cuffs(d.slice(0,4))}});

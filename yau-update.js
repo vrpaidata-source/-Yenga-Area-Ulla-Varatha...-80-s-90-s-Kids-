@@ -10,17 +10,18 @@
   window.YAU_MODE = mode;
   var sw = 'serviceWorker' in navigator;
 
-  function wipeCaches() {
-    return ('caches' in window) ? caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }) : Promise.resolve();
-  }
+  // Do not clear origin caches here: the installed PWA uses the same origin.
+  // Its yau-pages/yau-images caches must survive visits from a normal web tab.
+  function wipeCaches() { return Promise.resolve(); }
   function refreshHttpCache() {
     var u = ['./', 'index.html', 'dashboard.html', 'yau-update.js', 'sw.js', 'manifest.json'];
     return Promise.all(u.map(function (x) { return fetch(x, { cache: 'reload' }).catch(function () {}); }));
   }
 
+  // A PWA service worker is origin-scoped and can also control browser tabs.
+  // Never unregister it from the web runtime; doing so breaks the installed PWA.
   if (sw && mode === 'web') {
-    navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
-    wipeCaches();
+    // Network-first requests plus server-side session verification protect the web dashboard.
   }
   if (sw && mode === 'pwa') {
     var reloaded = false;

@@ -123,18 +123,6 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
   #messagesPanel .box{width:100%;max-width:100%;border-radius:24px 24px 0 0;padding-left:14px;padding-right:14px}
 }
 
-
-/* ===== Preferred language + regional identity ===== */
-.lang-pref{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#f8fbfa,#e8f2ef)}
-.lang-pref h3{margin:0 0 5px;color:var(--ink)}
-.lang-pref .hint{font-size:.82rem;color:var(--muted);margin:0 0 10px}
-.lang-pref select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
-.lang-landmark{position:relative;overflow:hidden;min-height:112px;margin-top:10px;padding:14px;border-radius:16px;color:#fff;background:linear-gradient(120deg,#0b3b3c,#14787a);display:flex;align-items:center;gap:14px}
-.lang-landmark .landmark-art{width:76px;height:76px;flex:none;border-radius:18px;display:grid;place-items:center;background:#ffffff20;border:1px solid #ffffff55;font-size:2.8rem}
-.lang-landmark b{display:block;font-size:1.05rem}
-.lang-landmark small{display:block;color:#e3efed}
-.lang-landmark:after{content:"";position:absolute;width:160px;height:160px;border:1px solid #ffffff24;border-radius:50%;right:-55px;top:-65px;box-shadow:0 0 0 18px #ffffff0a,0 0 0 38px #ffffff08;pointer-events:none}
-.lang-status{min-height:1.3em;margin:7px 0 0;font-size:.85rem;color:var(--muted)}
 </style><style id="yau-media-protection">
 /* Yenga Area media protection: discourage save/drag/long-press actions */
 img, video, audio, picture, canvas,
@@ -156,6 +144,42 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-TX4499P7');</script>
 <!-- End Google Tag Manager -->
+
+<style id="yau-settings-cinematic">
+#yau-settings-backdrop{position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,12,20,.48),rgba(1,8,16,.94)),radial-gradient(ellipse at 15% 8%,#b66a2b 0,transparent 30%),radial-gradient(ellipse at 85% 12%,#0a7774 0,transparent 35%),linear-gradient(135deg,#102b35,#06111e 58%,#321b18);pointer-events:none}
+#yau-settings-backdrop:before{content:"🌴   ✦                     ✦      🌴";position:absolute;inset:0;color:#e4b66d;font-size:clamp(24px,8vw,56px);opacity:.24;display:flex;align-items:flex-start;justify-content:space-between;padding:30px 18px;white-space:pre-wrap}
+#setPanel{background:rgba(0,0,0,.72)!important;backdrop-filter:blur(9px)!important;z-index:95!important}
+#setPanel .box{position:relative;isolation:isolate;max-width:620px!important;width:100%;max-height:94dvh!important;border-radius:28px!important;padding:12px 16px calc(22px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(160deg,rgba(5,17,29,.97),rgba(8,23,35,.98))!important;border:1px solid rgba(96,204,236,.35);box-shadow:0 0 35px rgba(22,183,255,.16),0 20px 60px #0009;color:#f5fbff}
+#setPanel .box:before{background:#86a8ad!important}
+#setPanel .head{position:sticky;top:0;z-index:4;padding:12px 2px 14px;margin:0 0 12px;background:rgba(5,17,29,.96);border-bottom:1px solid #ffffff18}
+#setPanel .head h2{color:#f5fbff!important;font-size:1.35rem!important}
+#setPanel .close{background:#173b45!important;color:#dffaff!important;border:1px solid #5ed9ff55}
+#setPanel #setBody{position:relative;z-index:1}
+#setPanel .sec{background:linear-gradient(135deg,rgba(14,31,47,.96),rgba(9,22,36,.96))!important;border:1px solid rgba(110,174,204,.26)!important;border-radius:19px!important;padding:14px!important;margin:0 0 12px!important;color:#f3f8fb;box-shadow:inset 0 1px #ffffff0b}
+#setPanel .sec>h3{color:#f6d58b!important;font-size:1.05rem!important;margin-bottom:8px}
+#setPanel .sec .note,#setPanel .opt small{color:#c4d2dc!important}
+#setPanel .opt{border-top:1px solid #ffffff18!important}
+#setPanel .opt b{color:#f4f8fb}
+#setPanel .opt input[type=checkbox]{accent-color:#21c5ff}
+#setPanel .btn{border-radius:13px!important}
+#setPanel .btn.secondary{background:#153e49!important;color:#e8fbff!important;border:1px solid #5ddcff55!important}
+#setPanel .sec.danger{background:linear-gradient(135deg,#321b24,#1c1521)!important;border-color:#b65a6a!important}
+#setPanel .lang-choice{margin:0 0 14px;padding:15px;border:1px solid #53d5ff88;border-radius:22px;background:linear-gradient(145deg,#0c2938,#071827);box-shadow:0 0 20px #19baff20}
+#setPanel .lang-choice h3{margin:0 0 5px;color:#ffe2a0;font-size:1.2rem}
+#setPanel .lang-choice p{margin:0 0 12px;color:#c8d6df;font-size:.87rem}
+#setPanel .lang-choice select{width:100%;padding:14px;border-radius:14px;border:1px solid #8bdff7;background:#091b2b;color:#fff;font:inherit;font-size:16px}
+#setPanel .landmark-banner{display:flex;align-items:center;gap:14px;margin-top:12px;padding:13px;border:1px solid #8deaff77;border-radius:17px;background:linear-gradient(110deg,#082f3b,#075d67,#102c3b);min-height:105px;position:relative;overflow:hidden}
+#setPanel .landmark-banner:after{content:"";position:absolute;width:170px;height:170px;right:-65px;top:-75px;border:1px solid #ffffff2b;border-radius:50%;box-shadow:0 0 0 18px #ffffff09,0 0 0 38px #ffffff08}
+#setPanel .landmark-emoji{width:74px;height:74px;flex:none;display:grid;place-items:center;border-radius:17px;background:#ffffff17;border:1px solid #ffffff55;font-size:2.6rem}
+#setPanel .landmark-banner b,#setPanel .landmark-banner small{display:block;position:relative;z-index:1}
+#setPanel .landmark-banner b{font-size:1.08rem;color:#fff}
+#setPanel .landmark-banner small{color:#d5e8ec}
+#setPanel .lang-save-status{min-height:1.2em;color:#c6e7e7;font-size:.82rem;margin:8px 0 0}
+#setPanel .settings-row{display:flex;gap:10px;align-items:center;padding:12px;border-radius:15px;background:#ffffff09;border:1px solid #ffffff16;margin:8px 0;color:#f3f8fb}
+#setPanel .settings-row .sico{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#ffffff12;font-size:1.35rem}
+#setPanel .settings-row span{flex:1;min-width:0}
+@media(max-width:600px){#setPanel .box{max-height:94dvh!important;border-radius:28px 28px 0 0!important;padding-left:14px!important;padding-right:14px!important}}
+</style>
 </head><body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TX4499P7"
@@ -1679,12 +1703,12 @@ const avatar=YAU.avatar={orig:null,
  async restore(){if(!avatar.orig)return;const r=await api.sb.from('profiles').update({avatar_url:avatar.orig}).eq('id',api.me.id);if(r.error)throw r.error;api.toast('✓ Original DP திரும்பிடுச்சு');setTimeout(()=>location.reload(),900)}};
 
 /* ---------------- settings ---------------- */
-const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,language:'ta',languageError:'',
+const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,
  async load(){const id=api.me.id,sb=api.sb;
   const[a,b,g,bl,lp]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',id).maybeSingle(),api.rpc('is_admin').catch(()=>false),sb.from('user_gender').select('gender').eq('user_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',id),sb.from('yau_language_preferences').select('preferred_language').eq('user_id',id).maybeSingle()]);
   Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen,chat_show_name:a.data?.chat_show_name!==false,chat_show_pic:a.data?.chat_show_pic!==false});
   try{settings.s.beep=localStorage.getItem('yau_beep')!=='0'}catch(_){}
-  settings.admin=b===true;settings.gender=g.data?.gender||null;settings.language=lp.data?.preferred_language||api.me.user_metadata?.preferred_language||'ta';settings.languageError=lp.error?.message||'';if(settings.gender==='female')await avatar.origin().catch(()=>{});
+  settings.admin=b===true;settings.gender=g.data?.gender||null;settings.language=lp.data?.preferred_language||api.me.user_metadata?.preferred_language||'ta';if(settings.gender==='female')await avatar.origin().catch(()=>{});
   const ids=(bl.data||[]).map(x=>x.blocked_id),nm={};if(ids.length){const p=await sb.from('profiles_public').select('id,username').in('id',ids);(p.data||[]).forEach(x=>nm[x.id]=x.username)}
   settings.blocked=ids.map(i=>({id:i,name:nm[i]||'Member'}))},
  async save(k,v){if(k==='beep'){try{localStorage.setItem('yau_beep',v?'1':'0')}catch(_){}return}
@@ -1692,17 +1716,18 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
   const r=await api.sb.from('user_settings').upsert({user_id:api.me.id,[k]:v,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error},
  tog:(k,t,d)=>'<label class="opt"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" data-k="'+k+'"'+(settings.s[k]?' checked':'')+'></label>',
  act:(a,t,c)=>'<button class="btn '+(c||'secondary')+'" data-a="'+a+'">'+t+'</button>',
- html(){const S=settings;return ''
-  +'<div class="lang-pref"><h3>🌐 Preferred language</h3><p class="hint">மொழியைத் தேர்ந்தெடுத்தால், அந்த மொழியுடன் தொடர்புடைய மாநில அடையாளம் காட்டப்படும். App மொழி மாற்றப்படாது.</p><select id="yauPreferredLanguage" aria-label="Preferred language">'
-  +[['ta','தமிழ் (Tamil)'],['en','English'],['hi','हिन्दी (Hindi)'],['te','తెలుగు (Telugu)'],['ml','മലയാളം (Malayalam)'],['kn','ಕನ್ನಡ (Kannada)'],['mr','मराठी (Marathi)'],['bn','বাংলা (Bengali)'],['gu','ગુજરાતી (Gujarati)'],['pa','ਪੰਜਾਬੀ (Punjabi)']].map(x=>'<option value="'+x[0]+'"'+(S.language===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')
-  +'</select><div class="lang-landmark" id="yauLanguageLandmark"><div class="landmark-art" id="yauLandmarkIcon">🏛️</div><div><b id="yauLandmarkName">தமிழ்நாடு</b><small id="yauLandmarkPlace">தஞ்சைப் பெரிய கோவில்</small></div></div><p class="lang-status" id="yauLanguageStatus" aria-live="polite"></p></div>'
-  +'<div class="sec"><h3>👤 Account</h3>'+S.act('profile','✏️ Edit profile')+(S.gender?S.act('gender','Gender correction request'):'')+'</div>'
+ html(){const S=settings;const langs=[['ta','தமிழ் (Tamil)'],['en','English'],['hi','हिन्दी (Hindi)'],['te','తెలుగు (Telugu)'],['ml','മലയാളം (Malayalam)'],['kn','ಕನ್ನಡ (Kannada)'],['mr','मराठी (Marathi)'],['bn','বাংলা (Bengali)'],['gu','ગુજરાતી (Gujarati)'],['pa','ਪੰਜਾਬੀ (Punjabi)']];return ''
+  +'<div id="yau-settings-backdrop" aria-hidden="true"></div>'
+  +'<div class="lang-choice"><h3>🌐 App Language</h3><p>നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഭാഷയാണ് Yenga Area-യുടെ இயல்புநிலை மொழி. மொழி மாறும்போது பயன்பாட்டின் உரைகளும் அந்த மொழிக்கேற்ப மாறும்.</p><select id="yauPreferredLanguage" aria-label="App language">'+langs.map(x=>'<option value="'+x[0]+'"'+(S.language===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select><div class="landmark-banner"><div class="landmark-emoji" id="yauLandmarkIcon">🇮🇳</div><div><b id="yauLandmarkName">தமிழ்நாடு</b><small id="yauLandmarkPlace">தஞ்சைப் பெரிய கோவில்</small></div></div><p id="yauLanguageStatus" class="lang-save-status" aria-live="polite"></p></div>'
+  +'<div class="sec"><h3>👤 Profile</h3><div class="settings-row"><div class="sico">👤</div><span><b>Personal profile</b><small>உங்கள் தனிப்பட்ட விவரங்களை நிர்வகிக்கவும்</small></span>'+S.act('profile','›')+'</div>'+(S.gender?S.act('gender','Gender correction request'):'')+'</div>'
   +(S.gender==='female'?avatar.html():'')
-  +'<div class="sec"><h3>🔒 Privacy</h3>'+S.tog('is_private','Private account','Posts-ஐ followers மட்டும் பார்க்கலாம்')+S.tog('hide_area','Area-வை மறை','மற்றவர்களுக்கு உங்க area தெரியாது')+S.tog('hide_last_seen','Last seen மறை','நீங்க கடைசியா எப்ப வந்தீங்கன்னு தெரியாது')+S.tog('msg_requests','Message requests','தெரியாதவங்க message முதலில் Requests-ல் வரும்')+'</div>'
-  +'<div class="sec"><h3>💬 Chat privacy</h3><p class="note">Chat-ல் மத்தவங்களுக்கு உங்க profile பேர், படம் தெரியும். மறைச்சா Reg No (YAU-xxxxx) மட்டும் தெரியும். Block பண்ணினவங்களுக்கு எப்பவும் தெரியாது.</p>'+S.tog('chat_show_name','Chat-ல் என் பேர் காட்டு','Off பண்ணினா Reg No மட்டும்')+S.tog('chat_show_pic','Chat-ல் என் profile படம் காட்டு','Off பண்ணினா default படம்')+'<p class="note" style="margin-top:8px">💡 ஒருத்தருக்கு உங்களுக்கு மட்டும் தெரியும் பேர் வைக்க: அவங்க chat-ல் <b>🏷️ Nickname வை</b>.</p></div>'
-  +'<div class="sec"><h3>🔔 Alerts</h3>'+S.tog('beep','Beep ஒலி','புது தபால் வந்தா Nokia beep')+'</div>'
-  +'<div class="sec"><h3>🚫 Blocked</h3>'+(S.blocked.map(b=>'<div class="opt"><b>'+esc(b.name)+'</b><button class="btn secondary" style="width:auto;margin:0" data-unblock="'+esc(b.id)+'">Unblock</button></div>').join('')||'<p class="note">யாரையும் block பண்ணலை</p>')+'</div>'
-  +'<div class="sec"><h3>📦 My data</h3><p class="note">உங்க data உங்க கையில்.</p>'+S.act('export','⬇️ என் data download (JSON)')+S.act('clearseen','🎞️ Reel பார்த்த history அழி')+'</div>'
+  +'<div class="sec"><h3>📍 State &amp; region</h3><div class="settings-row"><div class="sico">📍</div><span><b>State identity</b><small>மொழிக்கு ஏற்ற மாநில அடையாளம்</small></span></div></div>'
+  +'<div class="sec"><h3>🔔 Notifications</h3>'+S.tog('beep','Notification sound','புதிய அறிவிப்புகளுக்கு ஒலி')+'</div>'
+  +'<div class="sec"><h3>🔒 Privacy</h3>'+S.tog('is_private','Private account','Posts-ஐ followers மட்டும் பார்க்கலாம்')+S.tog('hide_area','Hide my area','மற்றவர்களுக்கு உங்க area தெரியாது')+S.tog('hide_last_seen','Hide last seen','கடைசியாக வந்த நேரத்தை மறைக்கவும்')+S.tog('msg_requests','Message requests','தெரியாதவர்களின் messages முதலில் Requests-ல் வரும்')+'</div>'
+  +'<div class="sec"><h3>🛡️ Security</h3>'+S.tog('chat_show_name','Show my name in chat','Off செய்தால் Reg No மட்டும்')+S.tog('chat_show_pic','Show my profile photo in chat','Off செய்தால் default படம்')+'</div>'
+  +'<div class="sec"><h3>🚫 Blocked users</h3>'+(S.blocked.map(b=>'<div class="opt"><b>'+esc(b.name)+'</b><button class="btn secondary" style="width:auto;margin:0" data-unblock="'+esc(b.id)+'">Unblock</button></div>').join('')||'<p class="note">யாரையும் block பண்ணலை</p>')+'</div>'
+  +'<div class="sec"><h3>💾 Data &amp; storage</h3><p class="note">உங்கள் தகவல்களைப் பதிவிறக்கவும் அல்லது Reel பார்த்த history-ஐ அழிக்கவும்.</p>'+S.act('export','⬇️ Download my data (JSON)')+S.act('clearseen','🎞️ Clear reel watch history')+'</div>'
+  +'<div class="sec"><h3>ℹ️ App information</h3><div class="settings-row"><div class="sico">📺</div><span><b>Yenga Area</b><small>80’s &amp; 90’s Kids Community</small></span></div></div>'
   +(S.admin?'<div class="sec"><h3>🛡️ Admin</h3><p class="note">நாளைக்கு ஒரு செய்தி எல்லாருக்கும் போகும்.</p><textarea id="adTxt" maxlength="300" placeholder="இன்றைய செய்தி…"></textarea>'+S.act('broadcast','📢 எல்லாருக்கும் அனுப்பு','btn')+'<div id="adAl"></div>'+S.act('alerts','⚠️ Abuse alerts பார்')+'</div>':'')
   +'<div class="sec danger"><h3>⚠️ Account</h3>'+S.act('logout','Log out')+S.act('delete','🗑️ Account delete','danger')+'</div>'},
  async open(){api.open('setPanel');$('setBody').innerHTML='<div class="empty">⏳</div>';try{await settings.load()}catch(e){console.warn(e)}settings.render();history.replaceState(null,'','#settings')},
@@ -1713,8 +1738,8 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
    try{if(u)return await settings.unblock(u);if(v)return await avatar.choose(v.dataset.av);if(a)await settings.run(a.dataset.a,a)}catch(err){api.toast(api.hint(err))}});
   window.addEventListener('click',e=>{if(e.target.closest('#tileSettings,#pvSet')){e.stopImmediatePropagation();e.preventDefault();settings.open()}},true);
   addEventListener('hashchange',()=>{if(location.hash==='#settings')setTimeout(settings.open,60)});if(location.hash==='#settings')settings.open()},
- async setLanguage(code){const select=$('yauPreferredLanguage'),status=$('yauLanguageStatus');if(!/^(ta|en|hi|te|ml|kn|mr|bn|gu|pa)$/.test(code))return;select.disabled=true;status.textContent='சேமிக்கப்படுகிறது…';try{const r=await api.sb.from('yau_language_preferences').upsert({user_id:api.me.id,preferred_language:code,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error;settings.language=code;settings.paintLanguage();status.textContent='✓ உங்கள் Default Language சேமிக்கப்பட்டது'}catch(e){status.textContent='சேமிக்க முடியவில்லை: '+e.message;select.value=settings.language}finally{select.disabled=false}},
- paintLanguage(){const data={ta:['🇮🇳','தமிழ்நாடு','தஞ்சைப் பெரிய கோவில்'],en:['🇮🇳','India','India Gate'],hi:['🇮🇳','உத்தரப் பிரதேசம்','தாஜ்மஹால்'],te:['🇮🇳','ஆந்திரப் பிரதேசம்','திருப்பதி கோவில்'],ml:['🚤','കേരളം','ആലപ്പുഴ കായൽ & ഹൗസ്‌ബോട്ട്'],kn:['🏰','ಕರ್ನಾಟಕ','ಮೈಸೂರು ಅರಮನೆ'],mr:['🏛️','മഹാരാഷ്ട്ര','ഗേറ്റ്‌வே ஆஃப் இந்தியா'],bn:['🌉','পশ্চিমবঙ্গ','হাওড়া ব্রিজ'],gu:['🗽','ગુજરાત','સ્ટેચ્યુ ઑફ યુનિટી'],pa:['🛕','ਪੰਜਾਬ','ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ']},d=data[settings.language]||data.ta;if($('yauLandmarkIcon'))$('yauLandmarkIcon').textContent=d[0];if($('yauLandmarkName'))$('yauLandmarkName').textContent=d[1];if($('yauLandmarkPlace'))$('yauLandmarkPlace').textContent=d[2]},
+ async setLanguage(code){if(!/^(ta|en|hi|te|ml|kn|mr|bn|gu|pa)$/.test(code))return;const sel=$('yauPreferredLanguage'),st=$('yauLanguageStatus');if(sel)sel.disabled=true;if(st)st.textContent='Saving…';try{const r=await api.sb.from('yau_language_preferences').upsert({user_id:api.me.id,preferred_language:code,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error;settings.language=code;try{localStorage.setItem('yau_preferred_language',code)}catch(_){}settings.paintLanguage();if(st)st.textContent='✓ Default language saved'}catch(e){if(st)st.textContent='Could not save: '+e.message;if(sel)sel.value=settings.language}finally{if(sel)sel.disabled=false}},
+ paintLanguage(){const d={ta:['🇮🇳','தமிழ்நாடு','தஞ்சைப் பெரிய கோவில்'],en:['🇮🇳','India','India Gate'],hi:['🇮🇳','उत्तर प्रदेश','ताजमहल'],te:['🛕','ఆంధ్రప్రదేశ్','తిరుమల తిరుపతి దేవస్థానం'],ml:['🚤','കേരളം','ആലപ്പുഴ കായലും ഹൗസ്‌ബോട്ടും'],kn:['🏰','ಕರ್ನಾಟಕ','ಮೈಸೂರು ಅರಮನೆ'],mr:['🏛️','महाराष्ट्र','गेटवे ऑफ इंडिया'],bn:['🌉','পশ্চিমবঙ্গ','হাওড়া ব্রিজ'],gu:['🗽','ગુજરાત','સ્ટેચ્યુ ઑફ યુનિટી'],pa:['🛕','ਪੰਜਾਬ','ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ']}[settings.language]||['🇮🇳','தமிழ்நாடு','தஞ்சைப் பெரிய கோவில்'];if($('yauLandmarkIcon'))$('yauLandmarkIcon').textContent=d[0];if($('yauLandmarkName'))$('yauLandmarkName').textContent=d[1];if($('yauLandmarkPlace'))$('yauLandmarkPlace').textContent=d[2]},
  async unblock(b){const r=await api.sb.from('blocks').delete().eq('blocker_id',api.me.id).eq('blocked_id',b.dataset.unblock);if(r.error)throw r.error;settings.blocked=settings.blocked.filter(x=>x.id!==b.dataset.unblock);settings.render();api.toast('Unblock ஆச்சு — refresh பண்ணுங்க')},
  async run(a,btn){const m={
   profile:()=>{$('setPanel').classList.remove('show');$('openProfile').click()},

@@ -164,6 +164,8 @@ h2{margin:6px 0 2px;text-align:center;font-size:1.5rem}
 .f>svg{position:absolute;left:16px;top:50%;translate:0 -50%;color:#fff;opacity:.95}
 .f input{width:100%;min-height:48px;font:inherit;font-size:1rem;color:#fff;background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:12px 46px 12px 46px}
 .f input::placeholder{color:#e9f0ff;opacity:.9}
+.f select{width:100%;min-height:48px;font:inherit;font-size:1rem;color:#fff;background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:12px 18px 12px 46px;appearance:auto}
+.f select option{color:#142044;background:#fff}
 .f input[type=date]{color-scheme:dark}
 .f input:focus{outline:3px solid #ffd21f66;border-color:var(--y)}
 .eye{position:absolute;right:8px;top:50%;translate:0 -50%;border:0;background:none;color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
@@ -570,6 +572,8 @@ window.YAV=(function(){
 <div class="f"><svg class="i"><use href="#usr"/></svg><input id="up-name" type="text" autocomplete="name" placeholder="Full Name" aria-label="Full name"></div>
 <div class="f"><svg class="i"><use href="#mail"/></svg><input id="up-email" type="email" autocomplete="email" placeholder="Email Address" aria-label="Email address"></div>
 <div class="f"><svg class="i"><use href="#tel"/></svg><input id="up-mob" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile Number" aria-label="Mobile number"></div>
+<div class="f"><svg class="i"><use href="#usr"/></svg><select id="up-state" aria-label="State" required><option value="">Select your State</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option></select></div>
+<div class="f"><svg class="i"><use href="#usr"/></svg><select id="up-language" aria-label="Preferred language"><option value="ta">தமிழ்</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option><option value="pa">ਪੰਜਾਬੀ</option></select></div>
 <div class="f"><svg class="i"><use href="#cal"/></svg><input id="up-dob" type="date" min="1980-01-01" max="1999-12-31" aria-label="Date of birth (1980 to 1999 only)" title="Date of birth (1980 to 1999 only)"></div>
 <div class="f"><svg class="i"><use href="#lock"/></svg><input id="up-pass" type="password" autocomplete="new-password" placeholder="Create Password" aria-label="Create password"><button type="button" class="eye" aria-label="Show password"><svg class="i"><use href="#eye"/></svg></button></div>
 <div class="pw-bar" id="pwBar" aria-hidden="true"><i></i></div>
@@ -779,6 +783,7 @@ if(TS_KEY){window.onTsLoad=function(){inSync();if(F.up.classList.contains('on'))
 F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-dob');
  if(!v('up-name')||!em.test(v('up-email')))return fail(F.up,'Enter your name and a valid email.','Name or email is missing.');
  if(!/^\+?[0-9 ]{7,15}$/.test(v('up-mob')))return fail(F.up,'Enter a valid mobile number.','Mobile number looks invalid.');
+ if(!$('up-state').value)return fail(F.up,'Please select your State.','State is required.');
  if(!d)return fail(F.up,'Date of birth please. The guards need to check!','Date of birth missing.');
  if(dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');return cuffs(d.slice(0,4))}
  if($('up-pass').value.length<8)return fail(F.up,'Password needs at least 8 characters.','Password too short. Minimum eight characters.');
@@ -788,7 +793,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  if(!initSb())return fail(F.up,LIB_ERR,'Sign up library failed to load. Refresh the page.');
  var btn=F.up.querySelector('.btn'),old=btn.innerHTML;btn.disabled=true;btn.textContent='Creating account…';
  try{
-  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
+  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),state:$('up-state').value,preferred_language:$('up-language').value,date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
   var claimed=false;if(r.data.session){await claimDeviceLock();claimed=await claimPendingReferral();}
   msg(F.up,r.data.session?(claimed?'Account created! Referral connected.':'Account created!'):'Account created. Check your email to confirm it.','ok');

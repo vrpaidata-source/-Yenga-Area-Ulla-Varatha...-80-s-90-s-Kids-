@@ -3,6 +3,14 @@
 const L=['ta','en','hi','te','ml','kn','mr','bn','gu','pa'];
 // key = text exactly as in the app (trimmed). value = [ta,en,hi,te,ml,kn,mr,bn,gu,pa]
 const D={
+'முகப்பு':['முகப்பு','Home','होम','హోమ్','ഹോം','ಮುಖಪುಟ','मुख्यपृष्ठ','হোম','હોમ','ਹੋਮ'],
+'தேடு':['தேடு','Search','खोजें','వెతకండి','തിരയുക','ಹುಡುಕಿ','शोधा','অনুসন্ধান','શોધો','ਖੋਜੋ'],
+'உருவாக்கு':['உருவாக்கு','Create','बनाएँ','సృష్టించు','സൃഷ്ടിക്കുക','ರಚಿಸಿ','तयार करा','তৈরি করুন','બનાવો','ਬਣਾਓ'],
+'வெளியேறு':['வெளியேறு','Log out','लॉग आउट','లాగ్ అవుట్','ലോഗ് ഔട്ട്','ಲಾಗ್ ಔಟ್','लॉग आउट','লগ আউট','લૉગ આઉટ','ਲੌਗ ਆਊਟ'],
+'சுயவிவரம்':['சுயவிவரம்','Profile','प्रोफ़ाइल','ప్రొఫైల్','പ്രൊഫൈൽ','ಪ್ರೊಫೈಲ್','प्रोफाइल','প্রোফাইল','પ્રોફાઇલ','ਪ੍ਰੋਫਾਈਲ'],
+'Profile photo':['சுயவிவரப் படம்','Profile photo','प्रोफ़ाइल फ़ोटो','ప్రొఫైల్ ఫోటో','പ്രൊഫൈൽ ഫോട്ടോ','ಪ್ರೊಫೈಲ್ ಫೋಟೋ','प्रोफाइल फोटो','প্রোফাইল ছবি','પ્રોફાઇલ ફોટો','ਪ੍ਰੋਫਾਈਲ ਫੋਟੋ'],
+'My space':['என் இடம்','My space','मेरी जगह','నా స్థలం','എന്റെ ഇടം','ನನ್ನ ಜಾಗ','माझी जागा','আমার জায়গা','મારી જગ્યા','ਮੇਰੀ ਥਾਂ'],
+'🌐 Language':['🌐 மொழி','🌐 Language','🌐 भाषा','🌐 భాష','🌐 ഭാഷ','🌐 ಭಾಷೆ','🌐 भाषा','🌐 ভাষা','🌐 ભાષા','🌐 ਭਾਸ਼ਾ'],
 'Home':['முகப்பு','Home','होम','హోమ్','ഹോം','ಮುಖಪುಟ','मुख्यपृष्ठ','হোম','હોમ','ਹੋਮ'],
 'Explore':['ஆராய்','Explore','एक्सप्लोर','అన్వేషించు','പര്യവേക്ഷണം','ಅನ್ವೇಷಿಸಿ','एक्सप्लोर','এক্সপ্লোর','એક્સપ્લોર','ਐਕਸਪਲੋਰ'],
 'Create':['உருவாக்கு','Create','बनाएँ','సృష్టించు','സൃഷ്ടിക്കുക','ರಚಿಸಿ','तयार करा','তৈরি করুন','બનાવો','ਬਣਾਓ'],
@@ -45,9 +53,9 @@ const orig=new WeakMap(); let cur=localStorage.getItem('yau_lang')||'ta', busy=f
 const tr=(s,l)=>{const r=D[s.trim()];return r?r[L.indexOf(l)]:null};
 function node(n,l){
   if(n.nodeType===3){
-    if(!orig.has(n)) orig.set(n,{t:n.nodeValue});
-    const o=orig.get(n); if(o.t.trim()===''||n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;
-    const v=tr(o.t,l); if(v!==null){const next=o.t.replace(o.t.trim(),v); if(n.nodeValue!==next)n.nodeValue=next} else if(n.nodeValue!==o.t&&D[o.t.trim()]===undefined&&n._yau)n.nodeValue=o.t;
+    if(!orig.has(n)) orig.set(n,{t:n.nodeValue,s:null});
+    const o=orig.get(n); if(o.s!==null&&n.nodeValue!==o.s&&n.nodeValue!==o.t)o.t=n.nodeValue; if(o.t.trim()===''||n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;
+    const v=tr(o.t,l); if(v!==null){const next=o.t.replace(o.t.trim(),v); if(n.nodeValue!==next)n.nodeValue=next; o.s=next} else if(n.nodeValue!==o.t&&D[o.t.trim()]===undefined&&n._yau)n.nodeValue=o.t;
     n._yau=1;
   } else if(n.nodeType===1){
     for(const a of ATTR){const x=n.getAttribute&&n.getAttribute(a); if(!x)continue;
@@ -57,7 +65,7 @@ function node(n,l){
 }
 function apply(){busy=true;try{node(document.body,cur)}finally{busy=false}
   document.documentElement.lang=cur}
-function set(l){ if(!L.includes(l))return; cur=l; try{localStorage.setItem('yau_lang',l)}catch(e){} apply() }
+function set(l){ if(!L.includes(l))return; cur=l; const pl=document.getElementById('profileLang'); if(pl)pl.value=l; try{localStorage.setItem('yau_lang',l)}catch(e){} apply() }
 new MutationObserver(()=>{ if(!busy) apply() }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 // Load saved choice from the account once the user is signed in
 const poll=setInterval(async()=>{ const sb=window.__sb; if(!sb)return;

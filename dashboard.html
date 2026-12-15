@@ -123,6 +123,18 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
   #messagesPanel .box{width:100%;max-width:100%;border-radius:24px 24px 0 0;padding-left:14px;padding-right:14px}
 }
 
+
+/* ===== Preferred language + regional identity ===== */
+.lang-pref{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#f8fbfa,#e8f2ef)}
+.lang-pref h3{margin:0 0 5px;color:var(--ink)}
+.lang-pref .hint{font-size:.82rem;color:var(--muted);margin:0 0 10px}
+.lang-pref select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
+.lang-landmark{position:relative;overflow:hidden;min-height:112px;margin-top:10px;padding:14px;border-radius:16px;color:#fff;background:linear-gradient(120deg,#0b3b3c,#14787a);display:flex;align-items:center;gap:14px}
+.lang-landmark .landmark-art{width:76px;height:76px;flex:none;border-radius:18px;display:grid;place-items:center;background:#ffffff20;border:1px solid #ffffff55;font-size:2.8rem}
+.lang-landmark b{display:block;font-size:1.05rem}
+.lang-landmark small{display:block;color:#e3efed}
+.lang-landmark:after{content:"";position:absolute;width:160px;height:160px;border:1px solid #ffffff24;border-radius:50%;right:-55px;top:-65px;box-shadow:0 0 0 18px #ffffff0a,0 0 0 38px #ffffff08;pointer-events:none}
+.lang-status{min-height:1.3em;margin:7px 0 0;font-size:.85rem;color:var(--muted)}
 </style><style id="yau-media-protection">
 /* Yenga Area media protection: discourage save/drag/long-press actions */
 img, video, audio, picture, canvas,
@@ -1667,12 +1679,12 @@ const avatar=YAU.avatar={orig:null,
  async restore(){if(!avatar.orig)return;const r=await api.sb.from('profiles').update({avatar_url:avatar.orig}).eq('id',api.me.id);if(r.error)throw r.error;api.toast('✓ Original DP திரும்பிடுச்சு');setTimeout(()=>location.reload(),900)}};
 
 /* ---------------- settings ---------------- */
-const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,
+const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:false,hide_last_seen:false,beep:true,chat_show_name:true,chat_show_pic:true},gender:null,blocked:[],admin:false,language:'ta',languageError:'',
  async load(){const id=api.me.id,sb=api.sb;
-  const[a,b,g,bl]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',id).maybeSingle(),api.rpc('is_admin').catch(()=>false),sb.from('user_gender').select('gender').eq('user_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',id)]);
+  const[a,b,g,bl,lp]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',id).maybeSingle(),api.rpc('is_admin').catch(()=>false),sb.from('user_gender').select('gender').eq('user_id',id).maybeSingle(),sb.from('blocks').select('blocked_id').eq('blocker_id',id),sb.from('yau_language_preferences').select('preferred_language').eq('user_id',id).maybeSingle()]);
   Object.assign(settings.s,{is_private:!!a.data?.is_private,hide_area:!!a.data?.hide_area,msg_requests:!!a.data?.msg_requests,hide_last_seen:!!a.data?.hide_last_seen,chat_show_name:a.data?.chat_show_name!==false,chat_show_pic:a.data?.chat_show_pic!==false});
   try{settings.s.beep=localStorage.getItem('yau_beep')!=='0'}catch(_){}
-  settings.admin=b===true;settings.gender=g.data?.gender||null;if(settings.gender==='female')await avatar.origin().catch(()=>{});
+  settings.admin=b===true;settings.gender=g.data?.gender||null;settings.language=lp.data?.preferred_language||api.me.user_metadata?.preferred_language||'ta';settings.languageError=lp.error?.message||'';if(settings.gender==='female')await avatar.origin().catch(()=>{});
   const ids=(bl.data||[]).map(x=>x.blocked_id),nm={};if(ids.length){const p=await sb.from('profiles_public').select('id,username').in('id',ids);(p.data||[]).forEach(x=>nm[x.id]=x.username)}
   settings.blocked=ids.map(i=>({id:i,name:nm[i]||'Member'}))},
  async save(k,v){if(k==='beep'){try{localStorage.setItem('yau_beep',v?'1':'0')}catch(_){}return}
@@ -1681,6 +1693,9 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
  tog:(k,t,d)=>'<label class="opt"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" data-k="'+k+'"'+(settings.s[k]?' checked':'')+'></label>',
  act:(a,t,c)=>'<button class="btn '+(c||'secondary')+'" data-a="'+a+'">'+t+'</button>',
  html(){const S=settings;return ''
+  +'<div class="lang-pref"><h3>🌐 Preferred language</h3><p class="hint">மொழியைத் தேர்ந்தெடுத்தால், அந்த மொழியுடன் தொடர்புடைய மாநில அடையாளம் காட்டப்படும். App மொழி மாற்றப்படாது.</p><select id="yauPreferredLanguage" aria-label="Preferred language">'
+  +[['ta','தமிழ் (Tamil)'],['en','English'],['hi','हिन्दी (Hindi)'],['te','తెలుగు (Telugu)'],['ml','മലയാളം (Malayalam)'],['kn','ಕನ್ನಡ (Kannada)'],['mr','मराठी (Marathi)'],['bn','বাংলা (Bengali)'],['gu','ગુજરાતી (Gujarati)'],['pa','ਪੰਜਾਬੀ (Punjabi)']].map(x=>'<option value="'+x[0]+'"'+(S.language===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')
+  +'</select><div class="lang-landmark" id="yauLanguageLandmark"><div class="landmark-art" id="yauLandmarkIcon">🏛️</div><div><b id="yauLandmarkName">தமிழ்நாடு</b><small id="yauLandmarkPlace">தஞ்சைப் பெரிய கோவில்</small></div></div><p class="lang-status" id="yauLanguageStatus" aria-live="polite"></p></div>'
   +'<div class="sec"><h3>👤 Account</h3>'+S.act('profile','✏️ Edit profile')+(S.gender?S.act('gender','Gender correction request'):'')+'</div>'
   +(S.gender==='female'?avatar.html():'')
   +'<div class="sec"><h3>🔒 Privacy</h3>'+S.tog('is_private','Private account','Posts-ஐ followers மட்டும் பார்க்கலாம்')+S.tog('hide_area','Area-வை மறை','மற்றவர்களுக்கு உங்க area தெரியாது')+S.tog('hide_last_seen','Last seen மறை','நீங்க கடைசியா எப்ப வந்தீங்கன்னு தெரியாது')+S.tog('msg_requests','Message requests','தெரியாதவங்க message முதலில் Requests-ல் வரும்')+'</div>'
@@ -1691,13 +1706,15 @@ const settings=YAU.settings={s:{is_private:false,hide_area:false,msg_requests:fa
   +(S.admin?'<div class="sec"><h3>🛡️ Admin</h3><p class="note">நாளைக்கு ஒரு செய்தி எல்லாருக்கும் போகும்.</p><textarea id="adTxt" maxlength="300" placeholder="இன்றைய செய்தி…"></textarea>'+S.act('broadcast','📢 எல்லாருக்கும் அனுப்பு','btn')+'<div id="adAl"></div>'+S.act('alerts','⚠️ Abuse alerts பார்')+'</div>':'')
   +'<div class="sec danger"><h3>⚠️ Account</h3>'+S.act('logout','Log out')+S.act('delete','🗑️ Account delete','danger')+'</div>'},
  async open(){api.open('setPanel');$('setBody').innerHTML='<div class="empty">⏳</div>';try{await settings.load()}catch(e){console.warn(e)}settings.render();history.replaceState(null,'','#settings')},
- render(){$('setBody').innerHTML=settings.html()},
+ render(){$('setBody').innerHTML=settings.html();settings.paintLanguage()},
  init(){api.panel('setPanel','⚙️ Privacy &amp; settings','<div id="setBody"></div>');const P=$('setPanel');
-  P.addEventListener('change',async e=>{const c=e.target.closest('[data-k]');if(!c)return;const k=c.dataset.k,v=c.checked;c.disabled=true;try{await settings.save(k,v);settings.s[k]=v;api.toast('✓ Saved')}catch(err){c.checked=!v;api.toast(api.hint(err))}c.disabled=false});
+  P.addEventListener('change',async e=>{if(e.target.id==='yauPreferredLanguage'){await settings.setLanguage(e.target.value);return}const c=e.target.closest('[data-k]');if(!c)return;const k=c.dataset.k,v=c.checked;c.disabled=true;try{await settings.save(k,v);settings.s[k]=v;api.toast('✓ Saved')}catch(err){c.checked=!v;api.toast(api.hint(err))}c.disabled=false});
   P.addEventListener('click',async e=>{const a=e.target.closest('[data-a]'),u=e.target.closest('[data-unblock]'),v=e.target.closest('[data-av]');
    try{if(u)return await settings.unblock(u);if(v)return await avatar.choose(v.dataset.av);if(a)await settings.run(a.dataset.a,a)}catch(err){api.toast(api.hint(err))}});
   window.addEventListener('click',e=>{if(e.target.closest('#tileSettings,#pvSet')){e.stopImmediatePropagation();e.preventDefault();settings.open()}},true);
   addEventListener('hashchange',()=>{if(location.hash==='#settings')setTimeout(settings.open,60)});if(location.hash==='#settings')settings.open()},
+ async setLanguage(code){const select=$('yauPreferredLanguage'),status=$('yauLanguageStatus');if(!/^(ta|en|hi|te|ml|kn|mr|bn|gu|pa)$/.test(code))return;select.disabled=true;status.textContent='சேமிக்கப்படுகிறது…';try{const r=await api.sb.from('yau_language_preferences').upsert({user_id:api.me.id,preferred_language:code,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(r.error)throw r.error;settings.language=code;settings.paintLanguage();status.textContent='✓ உங்கள் Default Language சேமிக்கப்பட்டது'}catch(e){status.textContent='சேமிக்க முடியவில்லை: '+e.message;select.value=settings.language}finally{select.disabled=false}},
+ paintLanguage(){const data={ta:['🇮🇳','தமிழ்நாடு','தஞ்சைப் பெரிய கோவில்'],en:['🇮🇳','India','India Gate'],hi:['🇮🇳','உத்தரப் பிரதேசம்','தாஜ்மஹால்'],te:['🇮🇳','ஆந்திரப் பிரதேசம்','திருப்பதி கோவில்'],ml:['🚤','കേരളം','ആലപ്പുഴ കായൽ & ഹൗസ്‌ബോട്ട്'],kn:['🏰','ಕರ್ನಾಟಕ','ಮೈಸೂರು ಅರಮನೆ'],mr:['🏛️','മഹാരാഷ്ട്ര','ഗേറ്റ്‌வே ஆஃப் இந்தியா'],bn:['🌉','পশ্চিমবঙ্গ','হাওড়া ব্রিজ'],gu:['🗽','ગુજરાત','સ્ટેચ્યુ ઑફ યુનિટી'],pa:['🛕','ਪੰਜਾਬ','ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ']},d=data[settings.language]||data.ta;if($('yauLandmarkIcon'))$('yauLandmarkIcon').textContent=d[0];if($('yauLandmarkName'))$('yauLandmarkName').textContent=d[1];if($('yauLandmarkPlace'))$('yauLandmarkPlace').textContent=d[2]},
  async unblock(b){const r=await api.sb.from('blocks').delete().eq('blocker_id',api.me.id).eq('blocked_id',b.dataset.unblock);if(r.error)throw r.error;settings.blocked=settings.blocked.filter(x=>x.id!==b.dataset.unblock);settings.render();api.toast('Unblock ஆச்சு — refresh பண்ணுங்க')},
  async run(a,btn){const m={
   profile:()=>{$('setPanel').classList.remove('show');$('openProfile').click()},

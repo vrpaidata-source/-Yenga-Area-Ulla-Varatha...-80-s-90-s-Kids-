@@ -1,26 +1,27 @@
+YENGA AREA VIDEO - GITHUB UPLOAD CHECKLIST
 
-YENGA AREA VIDEO BACKEND
+Repo root-ku upload:
+[ ] yau-media.js
+[ ] yau_video_browser_compress_migration.sql   (Supabase-la run pannanum; GitHub-la vachikalaam)
 
-SOURCE FILE CHECKLIST
-
+video-backend/ folder (replace):
 [ ] README.md
 [ ] package.json
-[ ] wrangler.jsonc
 [ ] tsconfig.json
+[ ] wrangler.jsonc
 [ ] .gitignore
 [ ] .dev.vars.example
-
 [ ] src/index.ts
 
-[ ] processor/Dockerfile
-[ ] processor/server.js
-[ ] processor/package.json
+DELETE pannunga (inimel thevai illa):
+[ ] video-backend/processor/   (Dockerfile, server.js, package.json)
 
-IMPORTANT SECURITY RULES
+dashboard.html (3 chinna maatram - DASHBOARD_CHANGES.txt paarunga):
+[ ] <script src="yau-media.js?v=1"></script> add
+[ ] Story video limit 50 MB -> 150 MB
+[ ] sw.js / version.json bump (cache problem varaama irukka)
 
-[ ] Never upload real API secrets.
-[ ] Keep R2 bucket private.
-[ ] Keep Supabase service role key secret.
-[ ] Do not modify dashboard.html yet.
-[ ] Do not deploy before testing.
-[ ] Do not enable paid billing without approval.
+SECURITY:
+[ ] Real secret GitHub-la upload pannaadheenga
+[ ] R2 bucket private
+[ ] Service role key Worker secret-la mattum

@@ -1,0 +1,26 @@
+
+YENGA AREA VIDEO BACKEND
+
+SOURCE FILE CHECKLIST
+
+[ ] README.md
+[ ] package.json
+[ ] wrangler.jsonc
+[ ] tsconfig.json
+[ ] .gitignore
+[ ] .dev.vars.example
+
+[ ] src/index.ts
+
+[ ] processor/Dockerfile
+[ ] processor/server.js
+[ ] processor/package.json
+
+IMPORTANT SECURITY RULES
+
+[ ] Never upload real API secrets.
+[ ] Keep R2 bucket private.
+[ ] Keep Supabase service role key secret.
+[ ] Do not modify dashboard.html yet.
+[ ] Do not deploy before testing.
+[ ] Do not enable paid billing without approval.

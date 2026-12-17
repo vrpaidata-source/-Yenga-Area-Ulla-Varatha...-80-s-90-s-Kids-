@@ -1838,7 +1838,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
    if(!f){setStatus('storyCreateStatus','முதலில் photo அல்லது video தேர்வு செய்யுங்கள்.');return}
    const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime'];
    if(!allowed.includes(f.type)){setStatus('storyCreateStatus','இந்த file format அனுமதிக்கப்படவில்லை.');return}
-   if(fileKind(f)!=='video'&&f.size>10*1024*1024){setStatus('storyCreateStatus','Photo 10 MB-க்கு கீழே இருக்க வேண்டும்.');return}if(fileKind(f)==='video'&&f.size>50*1024*1024){setStatus('storyCreateStatus','Video 50 MB-க்கு கீழே இருக்க வேண்டும்.');return}
+   if(fileKind(f)!=='video'&&f.size>10*1024*1024){setStatus('storyCreateStatus','Photo 10 MB-க்கு கீழே இருக்க வேண்டும்.');return}if(fileKind(f)==='video'&&f.size>150*1024*1024){setStatus('storyCreateStatus','Video 150 MB-க்கு கீழே இருக்க வேண்டும்.');return}
    btn.disabled=true;setStatus('storyCreateStatus','Uploading…');
    const ext=(f.name.split('.').pop()|| (fileKind(f)==='video'?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
    let path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
@@ -2234,6 +2234,7 @@ let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(run,120)}).observe(
 document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)return;const v=document.createElement('div');v.id='yimgView';v.innerHTML='<img alt="">';v.firstChild.src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v)});
 })();
 </script>
+<script src="yau-media.js?v=1"></script>
 <script src="yau-daily.js?v=1"></script>
 <script src="yau-songs.js?v=9"></script>
 <script id="yau-chat-room">

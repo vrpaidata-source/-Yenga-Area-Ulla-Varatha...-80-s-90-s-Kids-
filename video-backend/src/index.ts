@@ -1,18 +1,25 @@
-
-import { DurableObject } from "cloudflare:workers";
+// Yenga Area - Video API (browser-compressed uploads only)
+//
+// Flow:
+//   1. Browser compresses the video (MP4 H.264 + AAC).
+//   2. POST /api/video/init  -> checks user + quota, returns a short-lived upload URL.
+//   3. PUT  <upload_url>     -> compressed MP4 streams straight into private R2.
+//   4. POST /api/video/link  -> attaches the asset to a post / story.
+//   5. POST /api/video/play  -> short-lived signed stream URL (Range supported).
+//
+// No original file is stored anywhere. No FFmpeg container is needed.
 
 interface Env {
-  VIDEO_PROCESSOR: DurableObjectNamespace<VideoProcessor>;
   VIDEO_R2: R2Bucket;
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
+  VIDEO_SIGNING_SECRET: string;
   MAX_SOURCE_BYTES: string;
   MAX_DURATION_SECONDS: string;
   MAX_COMPRESSED_BYTES: string;
-  ORIGINAL_TTL_DAYS: string;
+  MAX_VIDEO_BITRATE_BPS: string;
   DELIVERY_TTL_DAYS: string;
-  RECOVERY_TTL_DAYS: string;
   ALLOWED_ORIGINS: string;
 }
 
@@ -24,14 +31,17 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8" }
   });
 
-function cors(request: Request, env: Env): Headers {
+function corsHeaders(request: Request, env: Env): Headers {
   const origin = request.headers.get("Origin") || "";
   const allowed = (env.ALLOWED_ORIGINS || "")
-    .split(",").map(x => x.trim());
+    .split(",")
+    .map(x => x.trim())
+    .filter(Boolean);
 
   const headers = new Headers({
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization,Content-Type",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization,Content-Type,Range",
+    "Access-Control-Expose-Headers": "Content-Range,Accept-Ranges,Content-Length",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   });
@@ -44,8 +54,7 @@ function cors(request: Request, env: Env): Headers {
 
 function wrap(response: Response, request: Request, env: Env): Response {
   const headers = new Headers(response.headers);
-  cors(request, env).forEach((v, k) => headers.set(k, v));
-
+  corsHeaders(request, env).forEach((v, k) => headers.set(k, v));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -53,40 +62,80 @@ function wrap(response: Response, request: Request, env: Env): Response {
   });
 }
 
-async function requireUser(
-  request: Request,
-  env: Env
-): Promise<User> {
-  const authorization = request.headers.get("Authorization") || "";
+// ---------- signed tokens (HMAC-SHA256) ----------
 
-  if (!authorization.startsWith("Bearer ")) {
-    throw new Error("AUTH_REQUIRED");
+const enc = new TextEncoder();
+
+function b64url(bytes: ArrayBuffer | Uint8Array): string {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = "";
+  for (const b of arr) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlToBytes(s: string): Uint8Array {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+
+async function hmacKey(env: Env): Promise<CryptoKey> {
+  if (!env.VIDEO_SIGNING_SECRET || env.VIDEO_SIGNING_SECRET.length < 32) {
+    throw new Error("SERVER_MISCONFIGURED");
   }
-
-  const response = await fetch(
-    `${env.SUPABASE_URL}/auth/v1/user`,
-    {
-      headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY,
-        Authorization: authorization
-      }
-    }
+  return crypto.subtle.importKey(
+    "raw",
+    enc.encode(env.VIDEO_SIGNING_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
   );
+}
 
+async function signToken(env: Env, payload: Record<string, unknown>): Promise<string> {
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(body));
+  return `${body}.${b64url(sig)}`;
+}
+
+async function verifyToken<T extends { exp: number }>(
+  env: Env,
+  token: string | null,
+  purpose: string
+): Promise<T> {
+  if (!token || !token.includes(".")) throw new Error("TOKEN_INVALID");
+  const [body, sig] = token.split(".");
+  const ok = await crypto.subtle.verify(
+    "HMAC",
+    await hmacKey(env),
+    b64urlToBytes(sig),
+    enc.encode(body)
+  );
+  if (!ok) throw new Error("TOKEN_INVALID");
+
+  const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(body))) as T & { p?: string };
+  if (payload.p !== purpose) throw new Error("TOKEN_INVALID");
+  if (!payload.exp || payload.exp < Date.now()) throw new Error("TOKEN_EXPIRED");
+  return payload;
+}
+
+// ---------- Supabase helpers ----------
+
+async function requireUser(request: Request, env: Env): Promise<User> {
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) throw new Error("AUTH_REQUIRED");
+
+  const response = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: authorization }
+  });
   if (!response.ok) throw new Error("AUTH_INVALID");
 
-  const user = await response.json() as User;
-
+  const user = (await response.json()) as User;
   if (!user?.id) throw new Error("AUTH_INVALID");
-
   return user;
 }
 
-async function supabase(
-  env: Env,
-  path: string,
-  init: RequestInit = {}
-): Promise<Response> {
+function supabase(env: Env, path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${env.SUPABASE_URL}${path}`, {
     ...init,
     headers: {
@@ -97,26 +146,29 @@ async function supabase(
   });
 }
 
-const expiryDate = (days: number) =>
-  new Date(Date.now() + days * 86400000).toISOString();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const expiryDate = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
 
 function errorResponse(error: unknown): Response {
-  const message =
-    error instanceof Error ? error.message : "INTERNAL_ERROR";
+  const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
 
   const codes: Record<string, number> = {
     AUTH_REQUIRED: 401,
     AUTH_INVALID: 401,
-    FILE_REQUIRED: 400,
+    TOKEN_INVALID: 403,
+    TOKEN_EXPIRED: 403,
     INVALID_MEDIA_KIND: 400,
+    INVALID_META: 400,
     SOURCE_TOO_LARGE: 413,
-    UNSUPPORTED_MEDIA: 415,
+    COMPRESSED_TOO_LARGE: 413,
+    BITRATE_TOO_HIGH: 413,
     VIDEO_TOO_LONG: 400,
     VIDEO_TOO_SHORT: 400,
-    COMPRESSED_TOO_LARGE: 413,
+    SIZE_MISMATCH: 400,
+    UNSUPPORTED_MEDIA: 415,
     QUOTA_REJECTED: 429,
     ASSET_NOT_FOUND: 404,
-    PROCESSOR_UNAVAILABLE: 503
+    SERVER_MISCONFIGURED: 500
   };
 
   return json(
@@ -125,462 +177,317 @@ function errorResponse(error: unknown): Response {
   );
 }
 
-export class VideoProcessor extends DurableObject<Env> {
-  async fetch(request: Request): Promise<Response> {
-    const container = this.ctx.container;
+// ---------- handlers ----------
 
-    if (!container) {
-      return new Response("Container unavailable", {
-        status: 503
-      });
-    }
+type InitBody = {
+  media_kind?: string;
+  duration_seconds?: number;
+  size_bytes?: number;
+  width?: number;
+  height?: number;
+};
 
-    if (!container.running) {
-      container.start({
-        image: container.images.base,
-        enableInternet: false
-      });
+async function handleInit(request: Request, env: Env, user: User): Promise<Response> {
+  const body = (await request.json()) as InitBody;
+  const kind = String(body.media_kind || "");
+  const duration = Math.ceil(Number(body.duration_seconds));
+  const size = Number(body.size_bytes);
 
-      await container.setInactivityTimeout(300000);
-    }
+  if (!["post", "story"].includes(kind)) throw new Error("INVALID_MEDIA_KIND");
+  if (!Number.isFinite(duration) || !Number.isFinite(size)) throw new Error("INVALID_META");
 
-    const port = container.getTcpPort(8080);
-
-    return port.fetch(
-      new Request(new URL(request.url).pathname, request)
-    );
+  if (size < 1 || size > Number(env.MAX_COMPRESSED_BYTES || 67108864)) {
+    throw new Error("COMPRESSED_TOO_LARGE");
   }
+  if (duration < 1 || duration > Number(env.MAX_DURATION_SECONDS || 180)) {
+    throw new Error("VIDEO_TOO_LONG");
+  }
+  if (kind === "story" && (duration < 30 || duration > 59)) {
+    throw new Error("VIDEO_TOO_SHORT");
+  }
+
+  // Sanity check: a tiny "duration" with a huge file is trying to cheat the quota.
+  const bitrate = (size * 8) / duration;
+  if (bitrate > Number(env.MAX_VIDEO_BITRATE_BPS || 8000000)) {
+    throw new Error("BITRATE_TOO_HIGH");
+  }
+
+  const reserve = await supabase(env, "/rest/v1/rpc/yau_reserve_video_upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      p_user_id: user.id,
+      p_duration_seconds: duration,
+      p_media_kind: kind
+    })
+  });
+  if (!reserve.ok) throw new Error("QUOTA_REJECTED");
+  const usage = (await reserve.json()) as { usage_day?: string } | null;
+
+  const assetId = crypto.randomUUID();
+  const token = await signToken(env, {
+    p: "upload",
+    u: user.id,
+    a: assetId,
+    k: kind,
+    d: duration,
+    s: size,
+    w: Number(body.width) || null,
+    h: Number(body.height) || null,
+    day: usage?.usage_day || new Date().toISOString().slice(0, 10),
+    exp: Date.now() + 20 * 60 * 1000
+  });
+
+  const origin = new URL(request.url).origin;
+  return json({
+    ok: true,
+    asset_id: assetId,
+    upload_url: `${origin}/api/video/put?t=${encodeURIComponent(token)}`
+  });
+}
+
+type UploadClaims = {
+  p: string; u: string; a: string; k: string;
+  d: number; s: number; w: number | null; h: number | null;
+  day: string; exp: number;
+};
+
+async function releaseQuota(env: Env, c: UploadClaims) {
+  await supabase(env, "/rest/v1/rpc/yau_release_video_upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      p_user_id: c.u,
+      p_duration_seconds: c.d,
+      p_usage_day: c.day
+    })
+  }).catch(() => undefined);
+}
+
+async function handlePut(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const claims = await verifyToken<UploadClaims>(env, url.searchParams.get("t"), "upload");
+
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim();
+  if (contentType !== "video/mp4") throw new Error("UNSUPPORTED_MEDIA");
+
+  const length = Number(request.headers.get("content-length"));
+  if (!request.body || !Number.isFinite(length) || length !== claims.s) {
+    throw new Error("SIZE_MISMATCH");
+  }
+
+  const key = `${claims.u}/${claims.a}.mp4`;
+
+  try {
+    await env.VIDEO_R2.put(key, request.body, {
+      httpMetadata: { contentType: "video/mp4" }
+    });
+
+    const head = await env.VIDEO_R2.head(key);
+    if (!head || head.size !== claims.s) throw new Error("SIZE_MISMATCH");
+
+    // MP4 files carry the "ftyp" marker at bytes 4..8.
+    const probe = await env.VIDEO_R2.get(key, { range: { offset: 4, length: 4 } });
+    const marker = probe ? new TextDecoder().decode(await probe.arrayBuffer()) : "";
+    if (marker !== "ftyp") throw new Error("UNSUPPORTED_MEDIA");
+
+    const now = new Date().toISOString();
+    const inserted = await supabase(env, "/rest/v1/yau_media_assets", {
+      method: "POST",
+      headers: { "content-type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({
+        id: claims.a,
+        owner_id: claims.u,
+        media_kind: claims.k,
+        source_mime: "video/mp4",
+        source_bytes: claims.s,
+        compressed_bytes: claims.s,
+        duration_seconds: claims.d,
+        usage_day: claims.day,
+        width: claims.w,
+        height: claims.h,
+        r2_compressed_key: key,
+        status: "ready",
+        created_at: now,
+        delivery_expires_at: expiryDate(Number(env.DELIVERY_TTL_DAYS || 30))
+      })
+    });
+    if (!inserted.ok) throw new Error("ASSET_RECORD_FAILED");
+
+    return json(
+      {
+        ok: true,
+        asset_id: claims.a,
+        post_image_url: `yau-media://${claims.a}.mp4`,
+        story_media_path: `${claims.u}/r2/${claims.a}.mp4`,
+        duration_seconds: claims.d,
+        compressed_bytes: claims.s
+      },
+      201
+    );
+  } catch (error) {
+    await env.VIDEO_R2.delete(key).catch(() => undefined);
+    await releaseQuota(env, claims);
+    throw error;
+  }
+}
+
+async function handleLink(request: Request, env: Env, user: User): Promise<Response> {
+  const body = (await request.json()) as {
+    asset_id?: string;
+    post_id?: number;
+    story_id?: string;
+  };
+
+  if (!body.asset_id || !UUID_RE.test(body.asset_id) || !!body.post_id === !!body.story_id) {
+    return json({ error: "INVALID_LINK" }, 400);
+  }
+
+  const patch = body.post_id
+    ? { linked_post_id: body.post_id }
+    : { linked_story_id: body.story_id };
+
+  const response = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&owner_id=eq.${user.id}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify(patch)
+    }
+  );
+  if (!response.ok) return json({ error: "LINK_FAILED" }, 400);
+
+  const rows = (await response.json()) as unknown[];
+  if (!rows.length) throw new Error("ASSET_NOT_FOUND");
+  return json({ ok: true });
+}
+
+// Any logged-in user can watch a ready video (posts and the reel are shared).
+async function handlePlay(request: Request, env: Env): Promise<Response> {
+  const body = (await request.json()) as { asset_id?: string };
+  if (!body.asset_id || !UUID_RE.test(body.asset_id)) {
+    return json({ error: "ASSET_ID_REQUIRED" }, 400);
+  }
+
+  const response = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&select=r2_compressed_key,status,delivery_expires_at`
+  );
+  if (!response.ok) throw new Error("ASSET_NOT_FOUND");
+
+  const rows = (await response.json()) as Array<{
+    r2_compressed_key: string;
+    status: string;
+    delivery_expires_at: string;
+  }>;
+  const asset = rows[0];
+
+  if (
+    !asset ||
+    asset.status !== "ready" ||
+    Date.parse(asset.delivery_expires_at) < Date.now()
+  ) {
+    throw new Error("ASSET_NOT_FOUND");
+  }
+
+  const exp = Date.now() + 6 * 60 * 60 * 1000;
+  const token = await signToken(env, { p: "play", k: asset.r2_compressed_key, exp });
+  const origin = new URL(request.url).origin;
+
+  return json({ ok: true, url: `${origin}/api/video/stream?t=${encodeURIComponent(token)}`, expires_at: exp });
+}
+
+async function handleStream(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const claims = await verifyToken<{ k: string; exp: number }>(env, url.searchParams.get("t"), "play");
+
+  const rangeHeader = request.headers.get("Range");
+  const object = await env.VIDEO_R2.get(claims.k, rangeHeader ? { range: request.headers } : undefined);
+  if (!object) throw new Error("ASSET_NOT_FOUND");
+
+  const headers = new Headers({
+    "content-type": "video/mp4",
+    "accept-ranges": "bytes",
+    "cache-control": "private, max-age=3600"
+  });
+
+  if (rangeHeader && object.range && "offset" in object.range) {
+    const offset = object.range.offset ?? 0;
+    const length = object.range.length ?? object.size - offset;
+    headers.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+    headers.set("content-length", String(length));
+    return new Response((object as R2ObjectBody).body, { status: 206, headers });
+  }
+
+  headers.set("content-length", String(object.size));
+  return new Response((object as R2ObjectBody).body, { status: 200, headers });
+}
+
+async function handleCancel(request: Request, env: Env, user: User): Promise<Response> {
+  const body = (await request.json()) as { asset_id?: string };
+  if (!body.asset_id || !UUID_RE.test(body.asset_id)) {
+    return json({ error: "ASSET_ID_REQUIRED" }, 400);
+  }
+
+  const response = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&owner_id=eq.${user.id}&select=id,r2_compressed_key`
+  );
+  if (!response.ok) throw new Error("ASSET_NOT_FOUND");
+
+  const rows = (await response.json()) as Array<{ id: string; r2_compressed_key: string }>;
+  const asset = rows[0];
+  if (!asset) throw new Error("ASSET_NOT_FOUND");
+
+  await env.VIDEO_R2.delete(asset.r2_compressed_key);
+  await supabase(env, `/rest/v1/yau_media_assets?id=eq.${asset.id}&owner_id=eq.${user.id}`, {
+    method: "DELETE"
+  });
+
+  return json({ ok: true });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") {
-      return wrap(
-        new Response(null, { status: 204 }),
-        request,
-        env
-      );
+      return wrap(new Response(null, { status: 204 }), request, env);
     }
 
     try {
       const url = new URL(request.url);
+      const path = url.pathname;
+      const method = request.method;
 
-      if (url.pathname === "/health" && request.method === "GET") {
-        return wrap(
-          json({
-            ok: true,
-            service: "yengaarea-video-api",
-            stage: "integration-scaffold"
-          }),
-          request,
-          env
-        );
+      if (path === "/health" && method === "GET") {
+        return wrap(json({ ok: true, service: "yengaarea-video-api", mode: "browser-compressed" }), request, env);
       }
 
+      // Token-protected routes (no Bearer header needed)
+      if (path === "/api/video/put" && method === "PUT") {
+        return wrap(await handlePut(request, env), request, env);
+      }
+      if (path === "/api/video/stream" && (method === "GET" || method === "HEAD")) {
+        return wrap(await handleStream(request, env), request, env);
+      }
+
+      // Login-protected routes
       const user = await requireUser(request, env);
 
-      // VIDEO UPLOAD
-      if (
-        url.pathname === "/api/video/upload" &&
-        request.method === "POST"
-      ) {
-        const form = await request.formData();
-        const file = form.get("file");
-        const kind = String(form.get("media_kind") || "");
-
-        if (!(file instanceof File)) {
-          throw new Error("FILE_REQUIRED");
-        }
-
-        if (!["post", "story"].includes(kind)) {
-          throw new Error("INVALID_MEDIA_KIND");
-        }
-
-        if (
-          file.size < 1 ||
-          file.size > Number(env.MAX_SOURCE_BYTES || 52428800)
-        ) {
-          throw new Error("SOURCE_TOO_LARGE");
-        }
-
-        if (
-          ![
-            "video/mp4",
-            "video/quicktime",
-            "video/webm",
-            "video/3gpp"
-          ].includes(file.type)
-        ) {
-          throw new Error("UNSUPPORTED_MEDIA");
-        }
-
-        const input = await file.arrayBuffer();
-
-        const processor = env.VIDEO_PROCESSOR.get(
-          env.VIDEO_PROCESSOR.idFromName("ffmpeg-singleton")
-        );
-
-        const probeResponse = await processor.fetch(
-          "https://processor/probe",
-          {
-            method: "POST",
-            body: input
-          }
-        );
-
-        if (!probeResponse.ok) {
-          throw new Error("PROCESSOR_UNAVAILABLE");
-        }
-
-        const probe = await probeResponse.json() as {
-          duration: number;
-          width: number;
-          height: number;
-        };
-
-        const duration = Math.ceil(probe.duration);
-
-        if (
-          !Number.isFinite(duration) ||
-          duration < 1 ||
-          duration > Number(env.MAX_DURATION_SECONDS || 180)
-        ) {
-          throw new Error("VIDEO_TOO_LONG");
-        }
-
-        if (kind === "story" && (duration < 30 || duration > 59)) {
-          throw new Error("VIDEO_TOO_SHORT");
-        }
-
-        const reserve = await supabase(
-          env,
-          "/rest/v1/rpc/yau_reserve_video_upload",
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              p_user_id: user.id,
-              p_duration_seconds: duration,
-              p_media_kind: kind
-            })
-          }
-        );
-
-        if (!reserve.ok) throw new Error("QUOTA_REJECTED");
-
-        const usage = await reserve.json();
-
-        const assetId = crypto.randomUUID();
-        const originalKey =
-          `${user.id}/original/${assetId}.mp4`;
-        const deliveryKey =
-          `${user.id}/delivery/${assetId}.mp4`;
-        const recoveryPath =
-          `${user.id}/${assetId}.mp4`;
-
-        let originalSaved = false;
-        let deliverySaved = false;
-        let recoverySaved = false;
-
-        try {
-          const compressedResponse = await processor.fetch(
-            "https://processor/compress",
-            {
-              method: "POST",
-              body: input
-            }
-          );
-
-          if (!compressedResponse.ok) {
-            throw new Error("PROCESSOR_UNAVAILABLE");
-          }
-
-          const compressed =
-            await compressedResponse.arrayBuffer();
-
-          if (
-            !compressed.byteLength ||
-            compressed.byteLength >
-              Number(env.MAX_COMPRESSED_BYTES || 67108864)
-          ) {
-            throw new Error("COMPRESSED_TOO_LARGE");
-          }
-
-          await env.VIDEO_R2.put(originalKey, input, {
-            httpMetadata: { contentType: "video/mp4" }
-          });
-          originalSaved = true;
-
-          await env.VIDEO_R2.put(deliveryKey, compressed, {
-            httpMetadata: { contentType: "video/mp4" }
-          });
-          deliverySaved = true;
-
-          const recovery = await supabase(
-            env,
-            `/storage/v1/object/yau-video-recovery/${recoveryPath}`,
-            {
-              method: "POST",
-              headers: {
-                "content-type": "video/mp4",
-                "x-upsert": "false"
-              },
-              body: input
-            }
-          );
-
-          if (!recovery.ok) {
-            throw new Error("RECOVERY_COPY_FAILED");
-          }
-          recoverySaved = true;
-
-          const now = new Date().toISOString();
-
-          const record = {
-            id: assetId,
-            owner_id: user.id,
-            media_kind: kind,
-            source_mime: file.type || "video/mp4",
-            source_bytes: file.size,
-            compressed_bytes: compressed.byteLength,
-            duration_seconds: duration,
-            usage_day: usage?.usage_day || now.slice(0, 10),
-            width: probe.width || null,
-            height: probe.height || null,
-            r2_original_key: originalKey,
-            r2_compressed_key: deliveryKey,
-            recovery_bucket: "yau-video-recovery",
-            recovery_path: recoveryPath,
-            status: "ready",
-            created_at: now,
-            original_expires_at: expiryDate(
-              Number(env.ORIGINAL_TTL_DAYS || 90)
-            ),
-            delivery_expires_at: expiryDate(
-              Number(env.DELIVERY_TTL_DAYS || 30)
-            ),
-            recovery_expires_at: expiryDate(
-              Number(env.RECOVERY_TTL_DAYS || 90)
-            )
-          };
-
-          const inserted = await supabase(
-            env,
-            "/rest/v1/yau_media_assets",
-            {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                Prefer: "return=representation"
-              },
-              body: JSON.stringify(record)
-            }
-          );
-
-          if (!inserted.ok) {
-            throw new Error("ASSET_RECORD_FAILED");
-          }
-
-          return wrap(
-            json({
-              ok: true,
-              asset_id: assetId,
-              post_image_url: `yau-media://${assetId}.mp4`,
-              story_media_path:
-                `${user.id}/r2/${assetId}.mp4`,
-              duration_seconds: duration,
-              compressed_bytes: compressed.byteLength
-            }, 201),
-            request,
-            env
-          );
-
-        } catch (error) {
-          if (originalSaved) {
-            await env.VIDEO_R2.delete(originalKey);
-          }
-
-          if (deliverySaved) {
-            await env.VIDEO_R2.delete(deliveryKey);
-          }
-
-          if (recoverySaved) {
-            await supabase(
-              env,
-              `/storage/v1/object/yau-video-recovery/${recoveryPath}`,
-              { method: "DELETE" }
-            );
-          }
-
-          await supabase(
-            env,
-            "/rest/v1/rpc/yau_release_video_upload",
-            {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                p_user_id: user.id,
-                p_duration_seconds: duration,
-                p_usage_day: usage?.usage_day
-              })
-            }
-          );
-
-          throw error;
-        }
+      if (path === "/api/video/init" && method === "POST") {
+        return wrap(await handleInit(request, env, user), request, env);
       }
-
-      // LINK ASSET TO POST OR STORY
-      if (
-        url.pathname === "/api/video/link" &&
-        request.method === "POST"
-      ) {
-        const body = await request.json() as {
-          asset_id?: string;
-          post_id?: number;
-          story_id?: string;
-        };
-
-        if (
-          !body.asset_id ||
-          (!!body.post_id === !!body.story_id)
-        ) {
-          return wrap(json({ error: "INVALID_LINK" }, 400), request, env);
-        }
-
-        const patch = body.post_id
-          ? { linked_post_id: body.post_id }
-          : { linked_story_id: body.story_id };
-
-        const response = await supabase(
-          env,
-          `/rest/v1/yau_media_assets?id=eq.${encodeURIComponent(body.asset_id)}&owner_id=eq.${user.id}`,
-          {
-            method: "PATCH",
-            headers: {
-              "content-type": "application/json",
-              Prefer: "return=representation"
-            },
-            body: JSON.stringify(patch)
-          }
-        );
-
-        if (!response.ok) {
-          return wrap(json({ error: "LINK_FAILED" }, 400), request, env);
-        }
-
-        const rows = await response.json() as unknown[];
-        if (!rows.length) throw new Error("ASSET_NOT_FOUND");
-
-        return wrap(json({ ok: true }), request, env);
+      if (path === "/api/video/link" && method === "POST") {
+        return wrap(await handleLink(request, env, user), request, env);
       }
-
-      // OWNER-ONLY VIDEO PLAYBACK
-      if (
-        url.pathname === "/api/video/play" &&
-        request.method === "POST"
-      ) {
-        const body = await request.json() as {
-          asset_id?: string;
-        };
-
-        if (!body.asset_id) {
-          return wrap(json({ error: "ASSET_ID_REQUIRED" }, 400), request, env);
-        }
-
-        const response = await supabase(
-          env,
-          `/rest/v1/yau_media_assets?id=eq.${encodeURIComponent(body.asset_id)}&owner_id=eq.${user.id}&select=r2_compressed_key,status,delivery_expires_at`
-        );
-
-        if (!response.ok) throw new Error("ASSET_NOT_FOUND");
-
-        const rows = await response.json() as Array<{
-          r2_compressed_key: string;
-          status: string;
-          delivery_expires_at: string;
-        }>;
-
-        const asset = rows[0];
-
-        if (
-          !asset ||
-          asset.status !== "ready" ||
-          Date.parse(asset.delivery_expires_at) < Date.now()
-        ) {
-          throw new Error("ASSET_NOT_FOUND");
-        }
-
-        const object = await env.VIDEO_R2.get(
-          asset.r2_compressed_key
-        );
-
-        if (!object) throw new Error("ASSET_NOT_FOUND");
-
-        return wrap(
-          new Response(object.body, {
-            headers: {
-              "content-type": "video/mp4",
-              "cache-control": "private, no-store"
-            }
-          }),
-          request,
-          env
-        );
+      if (path === "/api/video/play" && method === "POST") {
+        return wrap(await handlePlay(request, env), request, env);
       }
-
-      // CANCEL UNLINKED ASSET
-      if (
-        url.pathname === "/api/video/cancel" &&
-        request.method === "POST"
-      ) {
-        const body = await request.json() as {
-          asset_id?: string;
-        };
-
-        if (!body.asset_id) {
-          return wrap(json({ error: "ASSET_ID_REQUIRED" }, 400), request, env);
-        }
-
-        const response = await supabase(
-          env,
-          `/rest/v1/yau_media_assets?id=eq.${encodeURIComponent(body.asset_id)}&owner_id=eq.${user.id}&select=id,r2_original_key,r2_compressed_key,recovery_path`
-        );
-
-        if (!response.ok) throw new Error("ASSET_NOT_FOUND");
-
-        const rows = await response.json() as Array<{
-          id: string;
-          r2_original_key: string;
-          r2_compressed_key: string;
-          recovery_path: string;
-        }>;
-
-        const asset = rows[0];
-        if (!asset) throw new Error("ASSET_NOT_FOUND");
-
-        await env.VIDEO_R2.delete([
-          asset.r2_original_key,
-          asset.r2_compressed_key
-        ]);
-
-        await supabase(
-          env,
-          `/storage/v1/object/yau-video-recovery/${asset.recovery_path}`,
-          { method: "DELETE" }
-        );
-
-        await supabase(
-          env,
-          `/rest/v1/yau_media_assets?id=eq.${asset.id}&owner_id=eq.${user.id}`,
-          { method: "DELETE" }
-        );
-
-        return wrap(json({ ok: true }), request, env);
+      if (path === "/api/video/cancel" && method === "POST") {
+        return wrap(await handleCancel(request, env, user), request, env);
       }
 
       return wrap(json({ error: "NOT_FOUND" }, 404), request, env);
-
     } catch (error) {
       return wrap(errorResponse(error), request, env);
     }

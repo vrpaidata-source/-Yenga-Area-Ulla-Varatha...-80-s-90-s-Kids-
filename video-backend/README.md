@@ -1,33 +1,53 @@
-Yenga Area – Video Backend
+# Yenga Area - Video Backend (browser-compressed)
 
-Video upload, compression and secure storage system for Yenga Area.
+User video select pannum pothey **browser-la compress** aagum. Compress aana MP4 mattum
+**private Cloudflare R2**-ku poguthu. Original file engayum save aagaadhu. FFmpeg container thevai illa.
 
-Technology
+## Flow
 
-- Cloudflare Workers
-- Cloudflare R2 Storage
-- FFmpeg Video Compression
-- Supabase Authentication
-- Supabase Database
+1. Browser: video select (max 150 MiB, max 3 min)
+2. Browser: compress (MP4 H.264 + AAC, max 1080p, 30 FPS). Already small na skip.
+3. `POST /api/video/init`  -> login + quota check, short-lived upload URL
+4. `PUT  /api/video/put`   -> compressed MP4 -> R2
+5. `POST /api/video/link`  -> post / story-oda attach
+6. `POST /api/video/play`  -> signed stream URL (Range support)
+7. `POST /api/video/cancel` -> delete asset
 
-Features
+## Limits (wrangler.jsonc vars)
 
-- Secure video upload
-- Automatic video compression
-- Private R2 storage
-- Post and Story video support
-- User upload quota validation
-- Secure video playback
+| Var | Value |
+|---|---|
+| MAX_SOURCE_BYTES | 150 MiB (browser check) |
+| MAX_DURATION_SECONDS | 180 |
+| MAX_COMPRESSED_BYTES | 64 MiB (R2-ku pogura max) |
+| MAX_VIDEO_BITRATE_BPS | 8 Mbps (fake duration block) |
+| DELIVERY_TTL_DAYS | 30 |
 
-Project Structure
+## Secrets (never commit)
 
-- "src/" – Backend API
-- "processor/" – FFmpeg processing service
-- "wrangler.jsonc" – Cloudflare configuration
+```
+npx wrangler secret put SUPABASE_URL           # (or keep as var)
+npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put VIDEO_SIGNING_SECRET   # 32+ random characters
+```
 
-Important
+## Deploy (test pannitu mattum)
 
-This backend is under development.
-Do not deploy before configuration and security testing.
+```
+cd video-backend
+npm install
+npx wrangler r2 bucket create yengaarea-videos
+npm run check
+npx wrangler deploy
+```
 
-Existing Yenga Area Dashboard features must remain unchanged.
+Apram Cloudflare dashboard-la Worker-ku custom domain `video-api.yengaarea.in` connect pannunga.
+`yau-media.js`-la `API_BASE` adhe domain-a irukkanum.
+
+## Important
+
+- R2 bucket **private** (public access OFF).
+- Worker request body limit: Free/Pro plan 100 MB. Namma max 64 MiB - fit aagum.
+- R2 dashboard -> bucket -> Settings -> Lifecycle: "abort incomplete multipart uploads" 1 day.
+- Supabase-la `yau_video_browser_compress_migration.sql` run pannanum.

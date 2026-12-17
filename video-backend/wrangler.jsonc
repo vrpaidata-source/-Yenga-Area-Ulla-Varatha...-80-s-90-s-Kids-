@@ -1,39 +1,10 @@
-
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "yengaarea-video-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
   "observability": {
     "enabled": true
-  },
-  "containers": [
-    {
-      "class_name": "VideoProcessor",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./processor/Dockerfile"
-        }
-      }
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "VIDEO_PROCESSOR",
-        "class_name": "VideoProcessor"
-      }
-    ]
-  },
-  "exports": {
-    "VideoProcessor": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
   },
   "r2_buckets": [
     {
@@ -42,12 +13,11 @@
     }
   ],
   "vars": {
-    "MAX_SOURCE_BYTES": "52428800",
+    "MAX_SOURCE_BYTES": "157286400",
     "MAX_DURATION_SECONDS": "180",
     "MAX_COMPRESSED_BYTES": "67108864",
-    "ORIGINAL_TTL_DAYS": "90",
+    "MAX_VIDEO_BITRATE_BPS": "8000000",
     "DELIVERY_TTL_DAYS": "30",
-    "RECOVERY_TTL_DAYS": "90",
     "ALLOWED_ORIGINS": "https://yengaarea.in,https://www.yengaarea.in"
   }
 }

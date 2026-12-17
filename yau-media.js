@@ -25,11 +25,30 @@
   var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
   var SKIP_IF_ALREADY_SMALL = true;           // already kammi bitrate MP4 na compress pannaadhe
 
-  // Resolution-ku etha bitrate (bits/sec)
+  // Quality floor: do not chase a file-size target below these bitrates.
+  // These are conservative starting points, not a guarantee of perceptual quality.
+  function minimumQualityBps(shortSide) {
+    if (shortSide >= 1000) return 1400000; // 1080-class
+    if (shortSide >= 700) return 900000;   // 720-class
+    return 500000;
+  }
+
   function targetVideoBps(shortSide) {
     if (shortSide >= 1000) return 2800000;
     if (shortSide >= 700) return 1800000;
     return 1100000;
+  }
+
+  // Calculate video bitrate from the requested total output size.
+  // Audio and a small muxing allowance are deducted before encoding.
+  function bitrateForTarget(targetBytes, duration, hasAudio, shortSide) {
+    var totalBps = Math.floor((targetBytes * 8) / duration);
+    var audioBps = hasAudio ? AUDIO_BPS : 0;
+    var muxAllowance = 24000;
+    var videoBps = totalBps - audioBps - muxAllowance;
+    var minimum = minimumQualityBps(shortSide);
+    if (!isFinite(videoBps) || videoBps < minimum) return null;
+    return Math.min(targetVideoBps(shortSide), videoBps);
   }
 
   // ====== tiny UI (progress) ======
@@ -154,15 +173,16 @@
   }
 
   // ====== compression ======
-  async function compress(file, info, bpsScale, onPct) {
+  async function compress(file, info, targetBytes, onPct) {
     if (!window.Mp4Muxer) await loadScript(MUXER_SRC);
     if (!window.Mp4Muxer) throw fail('MUXER_LOAD', 'Compress library load aagala.');
 
     var size = outputSize(info.width, info.height);
-    var bps = Math.round(targetVideoBps(size.short) * bpsScale);
+    var audioBuf = await decodeAudio(file);
+    var bps = bitrateForTarget(targetBytes, info.duration, !!audioBuf, size.short);
+    if (!bps) return null; // requested size would force bitrate below the quality floor
     var vcfg = await pickVideoCodec(size.w, size.h, bps, MAX_FPS);
 
-    var audioBuf = await decodeAudio(file);
     var channels = audioBuf ? Math.min(2, audioBuf.numberOfChannels) : 0;
     var sampleRate = audioBuf ? audioBuf.sampleRate : 44100;
     var acfg = null;
@@ -339,7 +359,7 @@
       var info = await probeVideo(file);
       if (!isFinite(info.duration) || info.duration < 1) throw fail('UNREADABLE', 'Video-vai padikka mudiyala.');
       if (info.duration > MAX_DURATION_S + 0.5) throw fail('VIDEO_TOO_LONG', 'Video 3 nimisathukku keezha irukkanum.');
-      if (kind === 'story' && (info.duration < 30 || info.duration > 59.5)) {
+      if (kind === 'story' && (info.duration < 30 || info.duration > 59)) {
         throw fail('VIDEO_TOO_SHORT', 'Story video 30 to 59 second irukkanum.');
       }
 
@@ -353,30 +373,52 @@
 
       var blob;
       if (alreadySmall) {
-        // Already kammi size - marubadi compress panna quality kedum, so appadiye upload
+        // Already compliant MP4: avoid needless re-encoding and preserve its quality.
         blob = file;
-        showProgress('Video already small. Upload panren...', 10);
+        showProgress('Video quality/bitrate already acceptable. Upload panren...', 10);
       } else {
         if (!canCompress()) {
-          if (isMp4 && file.size <= MAX_OUTPUT_BYTES) {
-            blob = file; // fallback: compress support illa, aana size OK
-          } else {
-            throw fail('NO_WEBCODECS', 'Indha browser-la compress panna mudiyala. Chrome update pannunga.');
-          }
-        } else {
-          var scale = 1, tries = 0;
-          while (true) {
-            blob = await compress(file, info, scale, function (p) {
-              showProgress('Video compress aagudhu... ' + Math.round(p) + '%', 5 + p * 0.6);
-            });
-            if (blob.size <= MAX_OUTPUT_BYTES) break;
-            tries++;
-            if (tries >= 3) throw fail('COMPRESSED_TOO_LARGE', 'Compress pannaalum video perusa irukku.');
-            scale *= 0.7; // bitrate 30% kuraichu retry
-          }
-          // Compress panninadhu perusa aachu na, original (MP4, size OK) use pannu
-          if (blob.size >= file.size && isMp4 && file.size <= MAX_OUTPUT_BYTES) blob = file;
+          // Never silently upload an uncompressed source as a fallback.
+          throw fail('NO_WEBCODECS', 'Indha browser-la safe video compression support illai. Chrome update pannunga.');
         }
+
+        // First target: 85% reduction. Second target: 75% reduction.
+        // Each attempt respects a resolution-based minimum video bitrate.
+        var targets = [
+          Math.floor(file.size * 0.15),
+          Math.floor(file.size * 0.25)
+        ];
+        blob = null;
+
+        for (var attempt = 0; attempt < targets.length; attempt++) {
+          var candidate = await compress(file, info, targets[attempt], function (p) {
+            showProgress(
+              'Video compress aagudhu... ' + Math.round(p) + '%',
+              5 + p * 0.6
+            );
+          });
+
+          if (
+            candidate &&
+            candidate.size > 0 &&
+            candidate.size <= targets[attempt] &&
+            candidate.size < file.size
+          ) {
+            blob = candidate;
+            break;
+          }
+        }
+
+        if (!blob) {
+          throw fail(
+            'QUALITY_SIZE_TARGET_NOT_MET',
+            '75% size reduction-um video quality bitrate-um rendu peraiyum meet panna mudiyavillai. Original upload seyyappadavillai.'
+          );
+        }
+      }
+
+      if (blob.size > MAX_OUTPUT_BYTES) {
+        throw fail('COMPRESSED_TOO_LARGE', 'Compressed video 64 MiB-ai meerugiradhu. Upload niruthappattadhu.');
       }
 
       showProgress('Upload panren...', 66);

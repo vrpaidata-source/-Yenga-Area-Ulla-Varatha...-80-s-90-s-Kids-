@@ -1,0 +1,14 @@
+
+# Example configuration only.
+# Never put real secret values in this file.
+
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+
+SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+
+# Add the real service role key only
+# in Cloudflare Worker Secrets.
+# Never commit it to GitHub.
+
+# R2 is accessed using the Cloudflare
+# R2 binding configured in wrangler.jsonc.

@@ -3,6 +3,9 @@
   "name": "yengaarea-video-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   "observability": {
     "enabled": true
   },
@@ -17,7 +20,9 @@
     "MAX_DURATION_SECONDS": "180",
     "MAX_COMPRESSED_BYTES": "67108864",
     "MAX_VIDEO_BITRATE_BPS": "8000000",
-    "DELIVERY_TTL_DAYS": "30",
-    "ALLOWED_ORIGINS": "https://yengaarea.in,https://www.yengaarea.in"
+    "DELIVERY_TTL_DAYS": "7",
+    "ALLOWED_ORIGINS": "https://yengaarea.in,https://www.yengaarea.in,https://vrpaidata-source.github.io",
+    "SUPABASE_URL": "https://geinocdanrtpjbscfxhn.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8"
   }
 }

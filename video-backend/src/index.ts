@@ -203,10 +203,10 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
   if (size < 1 || size > Number(env.MAX_COMPRESSED_BYTES || 67108864)) {
     throw new Error("COMPRESSED_TOO_LARGE");
   }
-  if (rawDuration < 1 || rawDuration > maxDuration || duration > maxDuration) {
+  if (rawDuration < 0.5 || rawDuration > maxDuration || duration > maxDuration) {
     throw new Error("VIDEO_TOO_LONG");
   }
-  if (kind === "story" && (rawDuration < 30 || rawDuration > 59 || duration > 59)) {
+  if (kind === "story" && (rawDuration < 0.5 || rawDuration > 59 || duration > 59)) {
     throw new Error("VIDEO_TOO_SHORT");
   }
 

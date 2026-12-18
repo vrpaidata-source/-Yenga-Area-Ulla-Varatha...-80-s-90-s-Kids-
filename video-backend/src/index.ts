@@ -212,20 +212,12 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
     throw new Error("BITRATE_TOO_HIGH");
   }
 
-  const reserve = await supabase(env, "/rest/v1/rpc/yau_reserve_video_upload", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      p_user_id: user.id,
-      p_duration_seconds: duration,
-      p_media_kind: kind
-    })
-  });
-  if (!reserve.ok) {
-    console.error("QUOTA_RPC_FAILED", reserve.status, (await reserve.text()).slice(0, 300));
-    throw new Error("QUOTA_REJECTED");
-  }
-  const usage = (await reserve.json()) as { usage_day?: string } | null;
+  // TEMPORARY TEST MODE: daily upload quota reservation is bypassed.
+  // Keep all other validation and upload security checks enabled.
+  const usage = {
+    usage_day: new Date().toISOString().slice(0, 10)
+  };
+  console.warn("DAILY_VIDEO_QUOTA_TEMP_DISABLED", user.id, kind);
 
   const assetId = crypto.randomUUID();
   const token = await signToken(env, {

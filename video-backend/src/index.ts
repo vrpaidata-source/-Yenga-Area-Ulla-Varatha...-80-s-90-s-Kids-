@@ -221,7 +221,10 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
       p_media_kind: kind
     })
   });
-  if (!reserve.ok) throw new Error("QUOTA_REJECTED");
+  if (!reserve.ok) {
+    console.error("QUOTA_RPC_FAILED", reserve.status, (await reserve.text()).slice(0, 300));
+    throw new Error("QUOTA_REJECTED");
+  }
   const usage = (await reserve.json()) as { usage_day?: string } | null;
 
   const assetId = crypto.randomUUID();
@@ -309,10 +312,13 @@ async function handlePut(request: Request, env: Env): Promise<Response> {
         r2_compressed_key: key,
         status: "ready",
         created_at: now,
-        delivery_expires_at: expiryDate(Number(env.DELIVERY_TTL_DAYS || 30))
+        delivery_expires_at: expiryDate(claims.k === "story" ? 1 : Number(env.DELIVERY_TTL_DAYS || 7))
       })
     });
-    if (!inserted.ok) throw new Error("ASSET_RECORD_FAILED");
+    if (!inserted.ok) {
+      console.error("ASSET_INSERT_FAILED", inserted.status, (await inserted.text()).slice(0, 400));
+      throw new Error("ASSET_RECORD_FAILED");
+    }
 
     return json(
       {
@@ -363,7 +369,8 @@ async function handleLink(request: Request, env: Env, user: User): Promise<Respo
   return json({ ok: true });
 }
 
-// Any logged-in user can watch a ready video (posts and the reel are shared).
+// A playback token is bound to the asset row, not just an R2 key.
+// The stream handler re-checks the database on EVERY request (including Range).
 async function handlePlay(request: Request, env: Env): Promise<Response> {
   const body = (await request.json()) as { asset_id?: string };
   if (!body.asset_id || !UUID_RE.test(body.asset_id)) {
@@ -372,11 +379,12 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
 
   const response = await supabase(
     env,
-    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&select=r2_compressed_key,status,delivery_expires_at`
+    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&select=id,r2_compressed_key,status,delivery_expires_at`
   );
   if (!response.ok) throw new Error("ASSET_NOT_FOUND");
 
   const rows = (await response.json()) as Array<{
+    id: string;
     r2_compressed_key: string;
     status: string;
     delivery_expires_at: string;
@@ -386,13 +394,19 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
   if (
     !asset ||
     asset.status !== "ready" ||
-    Date.parse(asset.delivery_expires_at) < Date.now()
+    !asset.delivery_expires_at ||
+    Date.parse(asset.delivery_expires_at) <= Date.now()
   ) {
     throw new Error("ASSET_NOT_FOUND");
   }
 
   const exp = Date.now() + 6 * 60 * 60 * 1000;
-  const token = await signToken(env, { p: "play", k: asset.r2_compressed_key, exp });
+  const token = await signToken(env, {
+    p: "play",
+    a: asset.id,
+    k: asset.r2_compressed_key,
+    exp
+  });
   const origin = new URL(request.url).origin;
 
   return json({ ok: true, url: `${origin}/api/video/stream?t=${encodeURIComponent(token)}`, expires_at: exp });
@@ -400,16 +414,41 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
 
 async function handleStream(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const claims = await verifyToken<{ k: string; exp: number }>(env, url.searchParams.get("t"), "play");
+  const claims = await verifyToken<{ a: string; k: string; exp: number }>(
+    env, url.searchParams.get("t"), "play"
+  );
+
+  // Do not let a previously issued 6-hour URL bypass the 7-day R2 expiry.
+  const check = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?id=eq.${claims.a}&select=id,r2_compressed_key,status,delivery_expires_at`
+  );
+  if (!check.ok) throw new Error("ASSET_NOT_FOUND");
+  const rows = (await check.json()) as Array<{
+    id: string; r2_compressed_key: string; status: string; delivery_expires_at: string;
+  }>;
+  const asset = rows[0];
+  if (
+    !asset ||
+    asset.status !== "ready" ||
+    asset.r2_compressed_key !== claims.k ||
+    !asset.delivery_expires_at ||
+    Date.parse(asset.delivery_expires_at) <= Date.now()
+  ) {
+    throw new Error("ASSET_NOT_FOUND");
+  }
 
   const rangeHeader = request.headers.get("Range");
-  const object = await env.VIDEO_R2.get(claims.k, rangeHeader ? { range: request.headers } : undefined);
+  const object = await env.VIDEO_R2.get(
+    claims.k,
+    rangeHeader ? { range: request.headers } : undefined
+  );
   if (!object) throw new Error("ASSET_NOT_FOUND");
 
   const headers = new Headers({
     "content-type": "video/mp4",
     "accept-ranges": "bytes",
-    "cache-control": "private, max-age=3600"
+    "cache-control": "private, no-store"
   });
 
   if (rangeHeader && object.range && "offset" in object.range) {
@@ -448,7 +487,50 @@ async function handleCancel(request: Request, env: Env, user: User): Promise<Res
   return json({ ok: true });
 }
 
+async function cleanupExpiredR2Assets(env: Env): Promise<void> {
+  const now = new Date().toISOString();
+  const response = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?status=eq.ready&delivery_expires_at=lte.${encodeURIComponent(now)}&select=id,r2_compressed_key`
+  );
+  if (!response.ok) throw new Error("EXPIRY_SCAN_FAILED");
+
+  const assets = (await response.json()) as Array<{ id: string; r2_compressed_key: string }>;
+  for (const asset of assets) {
+    // Delete only the R2 video object. Never delete a post, story, comment,
+    // like, share, save, notification, or any engagement row.
+    await env.VIDEO_R2.delete(asset.r2_compressed_key);
+    const updated = await supabase(
+      env,
+      `/rest/v1/yau_media_assets?id=eq.${asset.id}&status=eq.ready`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({
+          status: "expired",
+          delivery_deleted_at: new Date().toISOString()
+        })
+      }
+    );
+    if (!updated.ok) throw new Error("EXPIRY_METADATA_UPDATE_FAILED");
+  }
+
+  // Day 15 metadata-only cleanup. FK from yau_media_assets to posts/stories
+  // is SET NULL in the audited schema; this does not delete parent content.
+  const metadataCutoff = new Date(Date.now() - 15 * 86400000).toISOString();
+  const purge = await supabase(
+    env,
+    `/rest/v1/yau_media_assets?status=eq.expired&created_at=lte.${encodeURIComponent(metadataCutoff)}`
+      + `&delivery_deleted_at=not.is.null`
+  , { method: "DELETE" });
+  if (!purge.ok) throw new Error("EXPIRED_METADATA_CLEANUP_FAILED");
+}
+
 export default {
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(cleanupExpiredR2Assets(env));
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") {
       return wrap(new Response(null, { status: 204 }), request, env);
@@ -489,6 +571,8 @@ export default {
 
       return wrap(json({ error: "NOT_FOUND" }, 404), request, env);
     } catch (error) {
+      // Cloudflare Logs-la mattum theriyum; user-ku code anuppa maattom.
+      console.error("VIDEO_API_ERROR", request.method, new URL(request.url).pathname, error instanceof Error ? error.message : String(error));
       return wrap(errorResponse(error), request, env);
     }
   }

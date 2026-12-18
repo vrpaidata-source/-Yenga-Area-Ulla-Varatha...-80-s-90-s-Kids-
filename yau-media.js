@@ -86,7 +86,7 @@
     UNREADABLE: 'இந்த வீடியோவைத் திறக்க முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
     TOO_BIG: 'வீடியோ 150 MB-க்கு கீழே இருக்க வேண்டும்.',
     TOO_LONG: 'வீடியோ அதிகபட்சம் 179 வினாடிகள் (2 நிமிடம் 59 வினாடிகள்) மட்டுமே இருக்க வேண்டும்.',
-    STORY_LEN: 'ஸ்டோரி வீடியோ 30 முதல் 59 வினாடிகள் இருக்க வேண்டும்.',
+    STORY_LEN: 'ஸ்டோரி வீடியோ 0.5 முதல் 59 வினாடிகள் இருக்க வேண்டும்.',
     TOO_LARGE_OUT: 'இந்த வீடியோ மிகப் பெரியது. சிறிய வீடியோவை முயற்சிக்கவும்.',
     UNSUPPORTED: 'இந்த போனில் இந்த வீடியோவை பாதுகாப்பாக மாற்ற முடியவில்லை. MP4 வீடியோவை முயற்சிக்கவும்.',
     NETWORK: 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
@@ -389,26 +389,26 @@
       aenc.configure(acfg);
     }
 
-    // ---- audio encode (interleaved with video so the MP4 is properly muxed) ----
-    var audioTotal = audioBuf ? audioBuf.length : 0, audioOff = 0;
-    function pumpAudio(untilSec) {
-      if (!audioBuf || !aenc) return;
-      var limit = Math.min(audioTotal, Math.floor(untilSec * sampleRate));
-      var step = Math.floor(sampleRate / 2); // 0.5 sec chunks
-      while (audioOff < limit) {
-        var n = Math.min(step, audioTotal - audioOff);
+    // ---- audio encode ----
+    if (audioBuf && aenc) {
+      var total = audioBuf.length, step = sampleRate; // 1 sec chunks
+      for (var off = 0; off < total; off += step) {
+        var n = Math.min(step, total - off);
         var planar = new Float32Array(n * channels);
         for (var c = 0; c < channels; c++) {
-          planar.set(audioBuf.getChannelData(c).subarray(audioOff, audioOff + n), c * n);
+          planar.set(audioBuf.getChannelData(c).subarray(off, off + n), c * n);
         }
         var ad = new AudioData({
           format: 'f32-planar', sampleRate: sampleRate, numberOfFrames: n,
-          numberOfChannels: channels, timestamp: Math.round(audioOff / sampleRate * 1e6), data: planar
+          numberOfChannels: channels, timestamp: Math.round(off / sampleRate * 1e6), data: planar
         });
         aenc.encode(ad);
         ad.close();
-        audioOff += n;
+        if (encError) throw encError;
+        if (aenc.encodeQueueSize > 20) await new Promise(function (r) { aenc.addEventListener('dequeue', r, { once: true }); });
       }
+      await aenc.flush();
+      aenc.close();
     }
 
     // ---- video encode (frames from a <video> element) ----
@@ -418,28 +418,11 @@
     video.playsInline = true;
     video.preload = 'auto';
     video.playbackRate = PLAYBACK_RATE;
-    // IMPORTANT: attach to DOM. A detached video often draws BLACK frames on mobile.
-    video.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
-    video.setAttribute('playsinline', '');
-    document.body.appendChild(video);
     video.src = url;
 
     var canvas = document.createElement('canvas');
     canvas.width = size.w; canvas.height = size.h;
-    var g = canvas.getContext('2d', { alpha: false, willReadFrequently: false });
-    var probe = document.createElement('canvas');
-    probe.width = 16; probe.height = 16;
-    var pg = probe.getContext('2d', { willReadFrequently: true });
-    var sameSize = size.w === info.width && size.h === info.height;
-    var litSamples = 0, darkSamples = 0;
-    function sampleLuma() {
-      try {
-        pg.drawImage(canvas, 0, 0, 16, 16);
-        var d = pg.getImageData(0, 0, 16, 16).data, t = 0;
-        for (var i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2];
-        if (t > 200) litSamples++; else darkSamples++;
-      } catch (e) {}
-    }
+    var g = canvas.getContext('2d', { alpha: false });
 
     try {
       await new Promise(function (res, rej) {
@@ -475,16 +458,8 @@
             var rel = t - firstMedia;
 
             if (t > lastMedia && rel >= nextKeep - 0.004) {
-              pumpAudio(rel + 1);
-              var frame = null;
-              if (sameSize) {
-                try { frame = new VideoFrame(video, { timestamp: Math.round(rel * 1e6) }); } catch (e) { frame = null; }
-              }
-              if (!frame) {
-                g.drawImage(video, 0, 0, size.w, size.h);
-                if (frameCount % 15 === 0) sampleLuma();
-                frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
-              }
+              g.drawImage(video, 0, 0, size.w, size.h);
+              var frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
               venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
               frameCount++;
@@ -512,19 +487,14 @@
         });
       });
 
-      pumpAudio(Infinity);
-      if (aenc) { await aenc.flush(); aenc.close(); }
       await venc.flush();
       venc.close();
       if (encError) throw encError;
-      // Every sampled frame was pure black -> the browser gave us blank frames. Never upload that.
-      if (litSamples === 0 && darkSamples >= 3) throw fail('BLACK_FRAMES');
       muxer.finalize();
     } finally {
       URL.revokeObjectURL(url);
       video.removeAttribute('src');
       video.load();
-      if (video.parentNode) video.parentNode.removeChild(video);
     }
 
     return new Blob([target.buffer], { type: 'video/mp4' });
@@ -557,9 +527,9 @@
     try {
       showProgress('வீடியோ தயாராகிறது…', 2);
       var info = await probeVideo(file);
-      if (!isFinite(info.duration) || info.duration < 1) throw fail('UNREADABLE');
+      if (!isFinite(info.duration) || info.duration < 0.5) throw fail('UNREADABLE');
       if (info.duration > MAX_DURATION_S) throw fail('VIDEO_TOO_LONG');
-      if (kind === 'story' && (info.duration < 30 || info.duration > 59)) {
+      if (kind === 'story' && (info.duration < 0.5 || info.duration > 59)) {
         throw fail('VIDEO_TOO_SHORT');
       }
 
@@ -575,7 +545,7 @@
       if (alreadySmall) {
         // Already compliant MP4: avoid needless re-encoding and preserve its quality.
         blob = file;
-        showProgress('பதிவேற்றம் ஆகிறது…', 10);
+        showProgress('பதிவேற்றம் ஆகிறது…', 60);
       } else {
         if (!canCompress()) {
           // On browsers without WebCodecs, preserve a compliant MP4 unchanged.
@@ -585,7 +555,7 @@
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
           if (!canKeepOriginal) throw fail('NO_WEBCODECS');
           blob = file;
-          showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 62);
+          showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 60);
         } else {
 
         // First target: 85% reduction. Second target: 75% reduction.
@@ -601,8 +571,8 @@
           try {
             candidate = await compress(file, info, targets[attempt], function (p) {
               showProgress(
-                'வீடியோ தயாராகிறது… ' + Math.round(p) + '%',
-                5 + p * 0.6
+                'வீடியோ தயாராகிறது…',
+                Math.min(60, Math.max(2, p * 0.60))
               );
             });
           } catch (encodeError) {
@@ -628,7 +598,7 @@
           var q = null;
           try {
             q = await compress(file, info, Math.min(MAX_OUTPUT_BYTES, qBytes), function (p) {
-              showProgress('வீடியோ தயாராகிறது… ' + Math.round(p) + '%', 5 + p * 0.6);
+              showProgress('வீடியோ தயாராகிறது…', Math.min(60, Math.max(2, p * 0.60)));
             });
           } catch (qualityError) {
             console.warn('[YAU_MEDIA] quality encode failed; trying safe fallback', qualityError);
@@ -646,7 +616,7 @@
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
           if (originalMp4Safe) {
             blob = file;
-            showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 62);
+            showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 60);
           } else {
             throw fail('COMPRESSED_TOO_LARGE');
           }
@@ -658,7 +628,7 @@
         throw fail('COMPRESSED_TOO_LARGE');
       }
 
-      showProgress('பதிவேற்றம் ஆகிறது…', 66);
+      showProgress('பதிவேற்றம் ஆகிறது…', 60);
       var finalSize = blob === file
         ? { w: info.width, h: info.height }
         : outSize;
@@ -671,7 +641,7 @@
       });
 
       var result = await putWithProgress(init.upload_url, blob, function (p) {
-        showProgress('பதிவேற்றம் ஆகிறது… ' + Math.round(p) + '%', 66 + p * 0.34);
+        showProgress('பதிவேற்றம் ஆகிறது…', 60 + p * 0.39);
       });
 
       // Cache only post media on the uploader's current browser/device.

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "yengaarea-video-api",
+  "name": "yenga-area-ulla-varatha--80-s-90-s-kids",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
   "triggers": {

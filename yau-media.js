@@ -17,7 +17,7 @@
   var MUXER_SRC = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
 
   var MAX_SOURCE_BYTES = 150 * 1024 * 1024;   // 150 MiB
-  var MAX_DURATION_S = 180;                   // 3 minutes
+  var MAX_DURATION_S = 179;                   // strict 2m59s maximum
   var MAX_OUTPUT_BYTES = 64 * 1024 * 1024;    // Worker MAX_COMPRESSED_BYTES-oda match aganum
   var MAX_FPS = 30;
   var MAX_SHORT_SIDE = 1080;                  // 1080p cap
@@ -85,10 +85,10 @@
     NOT_VIDEO: 'வீடியோ கோப்பை மட்டும் தேர்வு செய்யவும்.',
     UNREADABLE: 'இந்த வீடியோவைத் திறக்க முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
     TOO_BIG: 'வீடியோ 150 MB-க்கு கீழே இருக்க வேண்டும்.',
-    TOO_LONG: 'வீடியோ 3 நிமிடத்திற்குள் இருக்க வேண்டும்.',
+    TOO_LONG: 'வீடியோ அதிகபட்சம் 179 வினாடிகள் (2 நிமிடம் 59 வினாடிகள்) மட்டுமே இருக்க வேண்டும்.',
     STORY_LEN: 'ஸ்டோரி வீடியோ 30 முதல் 59 வினாடிகள் இருக்க வேண்டும்.',
     TOO_LARGE_OUT: 'இந்த வீடியோ மிகப் பெரியது. சிறிய வீடியோவை முயற்சிக்கவும்.',
-    UNSUPPORTED: 'இந்த போனில் இந்த வீடியோவை பதிவேற்ற முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
+    UNSUPPORTED: 'இந்த போனில் இந்த வீடியோவை பாதுகாப்பாக மாற்ற முடியவில்லை. MP4 வீடியோவை முயற்சிக்கவும்.',
     NETWORK: 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
     QUOTA: 'இன்றைய வீடியோ வரம்பு முடிந்துவிட்டது. நாளை மீண்டும் முயற்சிக்கவும்.',
     EXPIRED: 'இந்த வீடியோவின் காலம் முடிந்துவிட்டது.'
@@ -98,7 +98,7 @@
     UNSUPPORTED_MEDIA: 'NOT_VIDEO', UNREADABLE: 'UNREADABLE',
     SOURCE_TOO_LARGE: 'TOO_BIG', VIDEO_TOO_LONG: 'TOO_LONG', VIDEO_TOO_SHORT: 'STORY_LEN',
     COMPRESSED_TOO_LARGE: 'TOO_LARGE_OUT', BITRATE_TOO_HIGH: 'TOO_LARGE_OUT',
-    NO_H264: 'UNSUPPORTED', NO_WEBCODECS: 'UNSUPPORTED',
+    NO_H264: 'UNSUPPORTED', NO_WEBCODECS: 'UNSUPPORTED', NO_AAC: 'UNSUPPORTED',
     NETWORK: 'NETWORK', QUOTA_REJECTED: 'QUOTA',
     VIDEO_EXPIRED: 'EXPIRED', ASSET_NOT_FOUND: 'EXPIRED'
   };
@@ -274,17 +274,30 @@
     return new Promise(function (resolve, reject) {
       var v = document.createElement('video');
       var url = URL.createObjectURL(file);
+      var settled = false;
+      var timer = setTimeout(function () { finish(fail('UNREADABLE')); }, 15000);
+      function finish(error, info) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        v.onloadedmetadata = null;
+        v.onerror = null;
+        v.removeAttribute('src');
+        v.load();
+        URL.revokeObjectURL(url);
+        if (error) reject(error); else resolve(info);
+      }
       v.preload = 'metadata';
       v.muted = true;
       v.onloadedmetadata = function () {
-        var info = { duration: v.duration, width: v.videoWidth, height: v.videoHeight };
-        URL.revokeObjectURL(url);
-        resolve(info);
+        var info = { duration: Number(v.duration), width: Number(v.videoWidth), height: Number(v.videoHeight) };
+        if (!isFinite(info.duration) || info.duration < 1 || !info.width || !info.height) {
+          finish(fail('UNREADABLE'));
+          return;
+        }
+        finish(null, info);
       };
-      v.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(fail('UNREADABLE'));
-      };
+      v.onerror = function () { finish(fail('UNREADABLE')); };
       v.src = url;
     });
   }
@@ -333,7 +346,10 @@
 
     var size = outputSize(info.width, info.height);
     var audioBuf = await decodeAudio(file);
-    var bps = bitrateForTarget(targetBytes, info.duration, !!audioBuf, size.short);
+    // decodeAudioData failure is ambiguous (no audio track OR unsupported source audio).
+    // Caller may fall back to the original MP4; never silently publish a muted re-encode.
+    if (!audioBuf) return null;
+    var bps = bitrateForTarget(targetBytes, info.duration, true, size.short);
     if (!bps) return null; // requested size would force bitrate below the quality floor
     var vcfg = await pickVideoCodec(size.w, size.h, bps, MAX_FPS);
 
@@ -344,7 +360,7 @@
     if (audioBuf) {
       acfg = { codec: 'mp4a.40.2', sampleRate: sampleRate, numberOfChannels: channels, bitrate: AUDIO_BPS };
       var asup = await AudioEncoder.isConfigSupported(acfg).catch(function () { return null; });
-      if (!asup || !asup.supported) { audioBuf = null; acfg = null; } // audio illaama continue
+      if (!asup || !asup.supported) return null; // AAC support illai; original MP4 fallback use pannuvom
     }
 
     var target = new Mp4Muxer.ArrayBufferTarget();
@@ -512,7 +528,7 @@
       showProgress('வீடியோ தயாராகிறது…', 2);
       var info = await probeVideo(file);
       if (!isFinite(info.duration) || info.duration < 1) throw fail('UNREADABLE');
-      if (info.duration > MAX_DURATION_S + 0.5) throw fail('VIDEO_TOO_LONG');
+      if (info.duration > MAX_DURATION_S) throw fail('VIDEO_TOO_LONG');
       if (kind === 'story' && (info.duration < 30 || info.duration > 59)) {
         throw fail('VIDEO_TOO_SHORT');
       }
@@ -532,9 +548,15 @@
         showProgress('பதிவேற்றம் ஆகிறது…', 10);
       } else {
         if (!canCompress()) {
-          // Never silently upload an uncompressed source as a fallback.
-          throw fail('NO_WEBCODECS');
-        }
+          // On browsers without WebCodecs, preserve a compliant MP4 unchanged.
+          var canKeepOriginal = isMp4 &&
+            file.size > 0 && file.size <= MAX_OUTPUT_BYTES &&
+            Math.max(info.width, info.height) <= 1920 &&
+            Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
+          if (!canKeepOriginal) throw fail('NO_WEBCODECS');
+          blob = file;
+          showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 62);
+        } else {
 
         // First target: 85% reduction. Second target: 75% reduction.
         // Each attempt respects a resolution-based minimum video bitrate.
@@ -545,12 +567,18 @@
         blob = null;
 
         for (var attempt = 0; attempt < targets.length; attempt++) {
-          var candidate = await compress(file, info, targets[attempt], function (p) {
-            showProgress(
-              'வீடியோ தயாராகிறது… ' + Math.round(p) + '%',
-              5 + p * 0.6
-            );
-          });
+          var candidate = null;
+          try {
+            candidate = await compress(file, info, targets[attempt], function (p) {
+              showProgress(
+                'வீடியோ தயாராகிறது… ' + Math.round(p) + '%',
+                5 + p * 0.6
+              );
+            });
+          } catch (encodeError) {
+            // Compression failure must not create a silent/corrupt video.
+            console.warn('[YAU_MEDIA] compression attempt failed; trying safe fallback', encodeError);
+          }
 
           if (
             candidate &&
@@ -567,14 +595,32 @@
         // quality-first bitrate-la oru murai compress pannu (64 MiB-ku kammiya irundha podhum).
         if (!blob) {
           var qBytes = Math.floor(((targetVideoBps(outSize.short) + AUDIO_BPS + 24000) * info.duration) / 8);
-          var q = await compress(file, info, Math.min(MAX_OUTPUT_BYTES, qBytes), function (p) {
-            showProgress('வீடியோ தயாராகிறது… ' + Math.round(p) + '%', 5 + p * 0.6);
-          });
+          var q = null;
+          try {
+            q = await compress(file, info, Math.min(MAX_OUTPUT_BYTES, qBytes), function (p) {
+              showProgress('வீடியோ தயாராகிறது… ' + Math.round(p) + '%', 5 + p * 0.6);
+            });
+          } catch (qualityError) {
+            console.warn('[YAU_MEDIA] quality encode failed; trying safe fallback', qualityError);
+          }
           if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES) blob = q;
         }
 
         if (!blob) {
-          throw fail('COMPRESSED_TOO_LARGE');
+          // Preserve the original audio/video bit-for-bit when browser-side re-encoding
+          // cannot be completed. Only allow this safe fallback for an MP4 already
+          // inside the Worker limit and within the supported display dimensions.
+          var originalMp4Safe = isMp4 &&
+            file.size > 0 && file.size <= MAX_OUTPUT_BYTES &&
+            Math.max(info.width, info.height) <= 1920 &&
+            Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
+          if (originalMp4Safe) {
+            blob = file;
+            showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 62);
+          } else {
+            throw fail('COMPRESSED_TOO_LARGE');
+          }
+        }
         }
       }
 
@@ -583,12 +629,15 @@
       }
 
       showProgress('பதிவேற்றம் ஆகிறது…', 66);
+      var finalSize = blob === file
+        ? { w: info.width, h: info.height }
+        : outSize;
       var init = await api('/api/video/init', {
         media_kind: kind,
         duration_seconds: info.duration,
         size_bytes: blob.size,
-        width: outSize.w,
-        height: outSize.h
+        width: finalSize.w,
+        height: finalSize.h
       });
 
       var result = await putWithProgress(init.upload_url, blob, function (p) {

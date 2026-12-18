@@ -39,7 +39,7 @@ function corsHeaders(request: Request, env: Env): Headers {
     .filter(Boolean);
 
   const headers = new Headers({
-    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,HEAD,POST,PUT,OPTIONS",
     "Access-Control-Allow-Headers": "Authorization,Content-Type,Range",
     "Access-Control-Expose-Headers": "Content-Range,Accept-Ranges,Content-Length",
     "Access-Control-Max-Age": "86400",
@@ -190,19 +190,23 @@ type InitBody = {
 async function handleInit(request: Request, env: Env, user: User): Promise<Response> {
   const body = (await request.json()) as InitBody;
   const kind = String(body.media_kind || "");
-  const duration = Math.ceil(Number(body.duration_seconds));
+  const rawDuration = Number(body.duration_seconds);
+  const duration = Math.ceil(rawDuration);
   const size = Number(body.size_bytes);
+  // Enforce 179 seconds even if an old Cloudflare variable still says 180.
+  const configuredMax = Number(env.MAX_DURATION_SECONDS || 179);
+  const maxDuration = Number.isFinite(configuredMax) ? Math.min(179, configuredMax) : 179;
 
   if (!["post", "story"].includes(kind)) throw new Error("INVALID_MEDIA_KIND");
-  if (!Number.isFinite(duration) || !Number.isFinite(size)) throw new Error("INVALID_META");
+  if (!Number.isFinite(rawDuration) || !Number.isFinite(size)) throw new Error("INVALID_META");
 
   if (size < 1 || size > Number(env.MAX_COMPRESSED_BYTES || 67108864)) {
     throw new Error("COMPRESSED_TOO_LARGE");
   }
-  if (duration < 1 || duration > Number(env.MAX_DURATION_SECONDS || 180)) {
+  if (rawDuration < 1 || rawDuration > maxDuration || duration > maxDuration) {
     throw new Error("VIDEO_TOO_LONG");
   }
-  if (kind === "story" && (duration < 30 || duration > 59)) {
+  if (kind === "story" && (rawDuration < 30 || rawDuration > 59 || duration > 59)) {
     throw new Error("VIDEO_TOO_SHORT");
   }
 
@@ -478,28 +482,53 @@ async function handleStream(request: Request, env: Env): Promise<Response> {
   }
 
   const rangeHeader = request.headers.get("Range");
-  const object = await env.VIDEO_R2.get(
-    claims.k,
-    rangeHeader ? { range: request.headers } : undefined
-  );
-  if (!object) throw new Error("ASSET_NOT_FOUND");
-
-  const headers = new Headers({
+  const baseHeaders = new Headers({
     "content-type": "video/mp4",
     "accept-ranges": "bytes",
     "cache-control": "private, no-store"
   });
 
-  if (rangeHeader && object.range && "offset" in object.range) {
-    const offset = object.range.offset ?? 0;
-    const length = object.range.length ?? object.size - offset;
-    headers.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
-    headers.set("content-length", String(length));
-    return new Response((object as R2ObjectBody).body, { status: 206, headers });
+  // Browsers may issue HEAD while probing media metadata. Answer it without
+  // streaming the object body; keep the same private/expiry checks above.
+  if (request.method === "HEAD") {
+    const meta = await env.VIDEO_R2.head(claims.k);
+    if (!meta) throw new Error("ASSET_NOT_FOUND");
+    baseHeaders.set("content-length", String(meta.size));
+    return new Response(null, { status: 200, headers: baseHeaders });
   }
 
-  headers.set("content-length", String(object.size));
-  return new Response((object as R2ObjectBody).body, { status: 200, headers });
+  const object = await env.VIDEO_R2.get(
+    claims.k,
+    rangeHeader ? { range: request.headers } : undefined
+  );
+  if (!object) {
+    if (rangeHeader) {
+      const meta = await env.VIDEO_R2.head(claims.k);
+      if (meta) {
+        baseHeaders.set("content-range", `bytes */${meta.size}`);
+        baseHeaders.set("content-length", "0");
+        return new Response(null, { status: 416, headers: baseHeaders });
+      }
+    }
+    throw new Error("ASSET_NOT_FOUND");
+  }
+
+  if (rangeHeader) {
+    const range = object.range;
+    if (!range || !("offset" in range)) {
+      // R2 did not return a valid partial range; do not label a full body 206.
+      baseHeaders.set("content-length", String(object.size));
+      return new Response((object as R2ObjectBody).body, { status: 200, headers: baseHeaders });
+    }
+    const offset = range.offset ?? 0;
+    const length = range.length ?? object.size - offset;
+    baseHeaders.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+    baseHeaders.set("content-length", String(length));
+    return new Response((object as R2ObjectBody).body, { status: 206, headers: baseHeaders });
+  }
+
+  baseHeaders.set("content-length", String(object.size));
+  return new Response((object as R2ObjectBody).body, { status: 200, headers: baseHeaders });
 }
 
 async function handleCancel(request: Request, env: Env, user: User): Promise<Response> {

@@ -13,7 +13,7 @@
   'use strict';
 
   // ====== CONFIG (inga mattum maathunga) ======
-  var API_BASE = window.YAU_VIDEO_API_BASE || 'https://video-api.yengaarea.in';
+  var API_BASE = window.YAU_VIDEO_API_BASE || 'https://yengaarea-video-api.vrpaidata.workers.dev';
   var MUXER_SRC = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
 
   var MAX_SOURCE_BYTES = 150 * 1024 * 1024;   // 150 MiB

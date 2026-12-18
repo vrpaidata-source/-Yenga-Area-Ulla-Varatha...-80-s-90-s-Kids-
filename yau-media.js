@@ -1,28 +1,35 @@
-/* Yenga Area - video upload client (yau-media.js) * * Browser-la compress pannitu, compressed MP4 mattum Cloudflare R2-ku anuppum. * Dashboard already use panra window.YAU_MEDIA API-yai thirumba kodukkum: * uploadVideo(file, 'post' | 'story') -> { asset_id, post_image_url, story_media_path, ... } * linkAsset(assetId, { post_id } | { story_id }) * cancelAsset(assetId) * playUrl(assetId) -> URL for <video src> * * Needs: window.__sb (Supabase client) - dashboard already sets it. */
+/* Yenga Area - video upload client (yau-media.js)
+ *
+ * Browser-la compress pannitu, compressed MP4 mattum Cloudflare R2-ku anuppum.
+ * Dashboard already use panra window.YAU_MEDIA API-yai thirumba kodukkum:
+ *   uploadVideo(file, 'post' | 'story')  -> { asset_id, post_image_url, story_media_path, ... }
+ *   linkAsset(assetId, { post_id } | { story_id })
+ *   cancelAsset(assetId)
+ *   playUrl(assetId)                     -> URL for <video src>
+ *
+ * Needs: window.__sb (Supabase client) - dashboard already sets it.
+ */
 (function () {
-  "use strict";
+  'use strict';
 
   // ====== CONFIG (inga mattum maathunga) ======
-  var API_BASE =
-    window.YAU_VIDEO_API_BASE ||
-    "https://yenga-area-ulla-varatha--80-s-90-s-kids.vrpaidata.workers.dev";
-  var MUXER_SRC =
-    "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
+  var API_BASE = window.YAU_VIDEO_API_BASE || 'https://yenga-area-ulla-varatha--80-s-90-s-kids.vrpaidata.workers.dev';
+  var MUXER_SRC = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
 
-  var MAX_SOURCE_BYTES = 150 * 1024 * 1024; // 150 MiB
-  var MAX_DURATION_S = 180; // 3 minutes
-  var MAX_OUTPUT_BYTES = 64 * 1024 * 1024; // Worker MAX_COMPRESSED_BYTES-oda match aganum
+  var MAX_SOURCE_BYTES = 150 * 1024 * 1024;   // 150 MiB
+  var MAX_DURATION_S = 180;                   // 3 minutes
+  var MAX_OUTPUT_BYTES = 64 * 1024 * 1024;    // Worker MAX_COMPRESSED_BYTES-oda match aganum
   var MAX_FPS = 30;
-  var MAX_SHORT_SIDE = 1080; // 1080p cap
+  var MAX_SHORT_SIDE = 1080;                  // 1080p cap
   var AUDIO_BPS = 96000;
-  var PLAYBACK_RATE = 1; // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
-  var SKIP_IF_ALREADY_SMALL = true; // already kammi bitrate MP4 na compress pannaadhe
+  var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
+  var SKIP_IF_ALREADY_SMALL = true;           // already kammi bitrate MP4 na compress pannaadhe
 
   // Quality floor: do not chase a file-size target below these bitrates.
   // These are conservative starting points, not a guarantee of perceptual quality.
   function minimumQualityBps(shortSide) {
     if (shortSide >= 1000) return 1400000; // 1080-class
-    if (shortSide >= 700) return 900000; // 720-class
+    if (shortSide >= 700) return 900000;   // 720-class
     return 500000;
   }
 
@@ -48,30 +55,23 @@
   var ui = null;
   function showProgress(text, pct) {
     if (window.YAU_MEDIA && window.YAU_MEDIA.onProgress) {
-      try {
-        window.YAU_MEDIA.onProgress(text, pct);
-      } catch (e) {}
+      try { window.YAU_MEDIA.onProgress(text, pct); } catch (e) {}
       return;
     }
     if (!ui) {
-      ui = document.createElement("div");
-      ui.style.cssText =
-        "position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#10282a;color:#fff;" +
-        "border-radius:14px;padding:12px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)";
-      ui.innerHTML =
-        '<div class="t"></div><div style="height:6px;border-radius:4px;background:#ffffff33;margin-top:8px;overflow:hidden">' +
+      ui = document.createElement('div');
+      ui.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#10282a;color:#fff;' +
+        'border-radius:14px;padding:12px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+      ui.innerHTML = '<div class="t"></div><div style="height:6px;border-radius:4px;background:#ffffff33;margin-top:8px;overflow:hidden">' +
         '<div class="b" style="height:100%;width:0;background:#f5c518;transition:width .2s"></div></div>';
       document.body.appendChild(ui);
     }
-    ui.querySelector(".t").textContent = text;
-    ui.querySelector(".b").style.width =
-      Math.max(0, Math.min(100, pct || 0)) + "%";
+    ui.querySelector('.t').textContent = text;
+    ui.querySelector('.b').style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
   }
   function hideProgress() {
     if (window.YAU_MEDIA && window.YAU_MEDIA.onProgress) {
-      try {
-        window.YAU_MEDIA.onProgress("", -1);
-      } catch (e) {}
+      try { window.YAU_MEDIA.onProgress('', -1); } catch (e) {}
       return;
     }
     if (ui && ui.parentNode) ui.parentNode.removeChild(ui);
@@ -80,41 +80,27 @@
 
   // User-ku theriyura message mattum inga. Technical details engayum kaatta koodathu.
   var MSG = {
-    GENERIC:
-      "வீடியோவை பதிவேற்ற முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
-    LOGIN: "முதலில் உள்நுழையுங்கள்.",
-    NOT_VIDEO: "வீடியோ கோப்பை மட்டும் தேர்வு செய்யவும்.",
-    UNREADABLE:
-      "இந்த வீடியோவைத் திறக்க முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.",
-    TOO_BIG: "வீடியோ 150 MB-க்கு கீழே இருக்க வேண்டும்.",
-    TOO_LONG: "வீடியோ 3 நிமிடத்திற்குள் இருக்க வேண்டும்.",
-    STORY_LEN: "ஸ்டோரி வீடியோ 30 முதல் 59 வினாடிகள் இருக்க வேண்டும்.",
-    TOO_LARGE_OUT: "இந்த வீடியோ மிகப் பெரியது. சிறிய வீடியோவை முயற்சிக்கவும்.",
-    UNSUPPORTED:
-      "இந்த போனில் இந்த வீடியோவை பதிவேற்ற முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.",
-    NETWORK: "இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
-    QUOTA:
-      "இன்றைய வீடியோ வரம்பு முடிந்துவிட்டது. நாளை மீண்டும் முயற்சிக்கவும்.",
-    EXPIRED: "இந்த வீடியோவின் காலம் முடிந்துவிட்டது.",
+    GENERIC: 'வீடியோவை பதிவேற்ற முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+    LOGIN: 'முதலில் உள்நுழையுங்கள்.',
+    NOT_VIDEO: 'வீடியோ கோப்பை மட்டும் தேர்வு செய்யவும்.',
+    UNREADABLE: 'இந்த வீடியோவைத் திறக்க முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
+    TOO_BIG: 'வீடியோ 150 MB-க்கு கீழே இருக்க வேண்டும்.',
+    TOO_LONG: 'வீடியோ 3 நிமிடத்திற்குள் இருக்க வேண்டும்.',
+    STORY_LEN: 'ஸ்டோரி வீடியோ 30 முதல் 59 வினாடிகள் இருக்க வேண்டும்.',
+    TOO_LARGE_OUT: 'இந்த வீடியோ மிகப் பெரியது. சிறிய வீடியோவை முயற்சிக்கவும்.',
+    UNSUPPORTED: 'இந்த போனில் இந்த வீடியோவை பதிவேற்ற முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
+    NETWORK: 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+    QUOTA: 'இன்றைய வீடியோ வரம்பு முடிந்துவிட்டது. நாளை மீண்டும் முயற்சிக்கவும்.',
+    EXPIRED: 'இந்த வீடியோவின் காலம் முடிந்துவிட்டது.'
   };
   var CODE_TO_MSG = {
-    NO_SB: "LOGIN",
-    NO_SESSION: "LOGIN",
-    AUTH_REQUIRED: "LOGIN",
-    AUTH_INVALID: "LOGIN",
-    UNSUPPORTED_MEDIA: "NOT_VIDEO",
-    UNREADABLE: "UNREADABLE",
-    SOURCE_TOO_LARGE: "TOO_BIG",
-    VIDEO_TOO_LONG: "TOO_LONG",
-    VIDEO_TOO_SHORT: "STORY_LEN",
-    COMPRESSED_TOO_LARGE: "TOO_LARGE_OUT",
-    BITRATE_TOO_HIGH: "TOO_LARGE_OUT",
-    NO_H264: "UNSUPPORTED",
-    NO_WEBCODECS: "UNSUPPORTED",
-    NETWORK: "NETWORK",
-    QUOTA_REJECTED: "QUOTA",
-    VIDEO_EXPIRED: "EXPIRED",
-    ASSET_NOT_FOUND: "EXPIRED",
+    NO_SB: 'LOGIN', NO_SESSION: 'LOGIN', AUTH_REQUIRED: 'LOGIN', AUTH_INVALID: 'LOGIN',
+    UNSUPPORTED_MEDIA: 'NOT_VIDEO', UNREADABLE: 'UNREADABLE',
+    SOURCE_TOO_LARGE: 'TOO_BIG', VIDEO_TOO_LONG: 'TOO_LONG', VIDEO_TOO_SHORT: 'STORY_LEN',
+    COMPRESSED_TOO_LARGE: 'TOO_LARGE_OUT', BITRATE_TOO_HIGH: 'TOO_LARGE_OUT',
+    NO_H264: 'UNSUPPORTED', NO_WEBCODECS: 'UNSUPPORTED',
+    NETWORK: 'NETWORK', QUOTA_REJECTED: 'QUOTA',
+    VIDEO_EXPIRED: 'EXPIRED', ASSET_NOT_FOUND: 'EXPIRED'
   };
 
   function fail(code) {
@@ -126,57 +112,49 @@
   // Edha error vandhaalum user-ku friendly message mattum
   function friendly(err) {
     if (err && err.code && CODE_TO_MSG[err.code]) return err;
-    try {
-      console.debug("[yau-media]", err);
-    } catch (x) {}
-    return fail("GENERIC");
+    try { console.debug('[yau-media]', err); } catch (x) {}
+    return fail('GENERIC');
   }
 
   // ====== helpers ======
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
+      var s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
-      s.onerror = function () {
-        reject(fail("MUXER_LOAD"));
-      };
+      s.onerror = function () { reject(fail('MUXER_LOAD')); };
       document.head.appendChild(s);
     });
   }
 
   async function authHeader() {
     var sb = window.__sb;
-    if (!sb) throw fail("NO_SB");
+    if (!sb) throw fail('NO_SB');
     var r = await sb.auth.getSession();
     var token = r && r.data && r.data.session && r.data.session.access_token;
-    if (!token) throw fail("NO_SESSION");
-    return "Bearer " + token;
+    if (!token) throw fail('NO_SESSION');
+    return 'Bearer ' + token;
   }
+
 
   // Same-browser recovery cache: only post videos are retained locally.
   // IndexedDB is best-effort; browsers may evict it or users may clear app data.
-  var LOCAL_DB = "yau-video-recovery-v1";
-  var LOCAL_STORE = "post-videos";
+  var LOCAL_DB = 'yau-video-recovery-v1';
+  var LOCAL_STORE = 'post-videos';
   var localObjectUrls = {};
 
   function openLocalDb() {
     return new Promise(function (resolve, reject) {
-      if (!("indexedDB" in window))
-        return reject(new Error("INDEXEDDB_UNAVAILABLE"));
+      if (!('indexedDB' in window)) return reject(new Error('INDEXEDDB_UNAVAILABLE'));
       var req = indexedDB.open(LOCAL_DB, 1);
       req.onupgradeneeded = function () {
         var db = req.result;
         if (!db.objectStoreNames.contains(LOCAL_STORE)) {
-          db.createObjectStore(LOCAL_STORE, { keyPath: "asset_id" });
+          db.createObjectStore(LOCAL_STORE, { keyPath: 'asset_id' });
         }
       };
-      req.onsuccess = function () {
-        resolve(req.result);
-      };
-      req.onerror = function () {
-        reject(req.error || new Error("INDEXEDDB_OPEN_FAILED"));
-      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('INDEXEDDB_OPEN_FAILED')); };
     });
   }
 
@@ -193,27 +171,23 @@
       if (!ownerId || !assetId || !blob) return false;
       var db = await openLocalDb();
       await new Promise(function (resolve, reject) {
-        var tx = db.transaction(LOCAL_STORE, "readwrite");
+        var tx = db.transaction(LOCAL_STORE, 'readwrite');
         tx.objectStore(LOCAL_STORE).put({
           asset_id: assetId,
           owner_id: ownerId,
           created_at: Date.now(),
           expires_at: Date.now() + 15 * 24 * 60 * 60 * 1000,
-          blob: blob,
+          blob: blob
         });
         tx.oncomplete = resolve;
-        tx.onerror = function () {
-          reject(tx.error || new Error("INDEXEDDB_WRITE_FAILED"));
-        };
-        tx.onabort = function () {
-          reject(tx.error || new Error("INDEXEDDB_WRITE_ABORTED"));
-        };
+        tx.onerror = function () { reject(tx.error || new Error('INDEXEDDB_WRITE_FAILED')); };
+        tx.onabort = function () { reject(tx.error || new Error('INDEXEDDB_WRITE_ABORTED')); };
       });
       db.close();
       return true;
     } catch (e) {
       // Local recovery is optional; a successful R2 upload must remain successful.
-      console.warn("[YAU_MEDIA] Local recovery cache unavailable:", e);
+      console.warn('[YAU_MEDIA] Local recovery cache unavailable:', e);
       return false;
     }
   }
@@ -224,14 +198,10 @@
       if (!ownerId) return null;
       var db = await openLocalDb();
       var row = await new Promise(function (resolve, reject) {
-        var tx = db.transaction(LOCAL_STORE, "readonly");
+        var tx = db.transaction(LOCAL_STORE, 'readonly');
         var req = tx.objectStore(LOCAL_STORE).get(assetId);
-        req.onsuccess = function () {
-          resolve(req.result || null);
-        };
-        req.onerror = function () {
-          reject(req.error);
-        };
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error); };
       });
       db.close();
       if (!row) return null;
@@ -241,11 +211,7 @@
         return null;
       }
       // Use local recovery only after the 7-day R2 delivery window ends.
-      if (
-        !row.created_at ||
-        Date.now() < row.created_at + 7 * 24 * 60 * 60 * 1000
-      )
-        return null;
+      if (!row.created_at || Date.now() < row.created_at + 7 * 24 * 60 * 60 * 1000) return null;
       if (localObjectUrls[assetId]) return localObjectUrls[assetId];
       localObjectUrls[assetId] = URL.createObjectURL(row.blob);
       return localObjectUrls[assetId];
@@ -258,7 +224,7 @@
     try {
       var db = await openLocalDb();
       await new Promise(function (resolve) {
-        var tx = db.transaction(LOCAL_STORE, "readwrite");
+        var tx = db.transaction(LOCAL_STORE, 'readwrite');
         tx.objectStore(LOCAL_STORE).delete(assetId);
         tx.oncomplete = resolve;
         tx.onerror = resolve;
@@ -277,14 +243,10 @@
       if (!ownerId) return; // Do not erase a user's cache just because they are logged out.
       var db = await openLocalDb();
       var rows = await new Promise(function (resolve, reject) {
-        var tx = db.transaction(LOCAL_STORE, "readonly");
+        var tx = db.transaction(LOCAL_STORE, 'readonly');
         var req = tx.objectStore(LOCAL_STORE).getAll();
-        req.onsuccess = function () {
-          resolve(req.result || []);
-        };
-        req.onerror = function () {
-          reject(req.error);
-        };
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { reject(req.error); };
       });
       var expired = rows.filter(function (row) {
         return !row.expires_at || row.expires_at <= Date.now();
@@ -298,90 +260,58 @@
 
   async function api(path, body) {
     var res = await fetch(API_BASE + path, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        Authorization: await authHeader(),
-      },
-      body: JSON.stringify(body || {}),
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'Authorization': await authHeader() },
+      body: JSON.stringify(body || {})
     });
     var data = null;
-    try {
-      data = await res.json();
-    } catch (e) {}
-    if (!res.ok) throw fail((data && data.error) || "REQUEST_FAILED");
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw fail((data && data.error) || 'REQUEST_FAILED');
     return data;
   }
 
   function probeVideo(file) {
     return new Promise(function (resolve, reject) {
-      var v = document.createElement("video");
+      var v = document.createElement('video');
       var url = URL.createObjectURL(file);
-      v.preload = "metadata";
+      v.preload = 'metadata';
       v.muted = true;
       v.onloadedmetadata = function () {
-        var info = {
-          duration: v.duration,
-          width: v.videoWidth,
-          height: v.videoHeight,
-        };
+        var info = { duration: v.duration, width: v.videoWidth, height: v.videoHeight };
         URL.revokeObjectURL(url);
         resolve(info);
       };
       v.onerror = function () {
         URL.revokeObjectURL(url);
-        reject(fail("UNREADABLE"));
+        reject(fail('UNREADABLE'));
       };
       v.src = url;
     });
   }
 
   function canCompress() {
-    return (
-      typeof VideoEncoder !== "undefined" &&
-      typeof VideoFrame !== "undefined" &&
-      typeof AudioEncoder !== "undefined" &&
-      typeof AudioData !== "undefined"
-    );
+    return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' &&
+      typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined';
   }
 
-  function even(n) {
-    return Math.max(2, Math.round(n / 2) * 2);
-  }
+  function even(n) { return Math.max(2, Math.round(n / 2) * 2); }
 
   function outputSize(w, h) {
-    var short = Math.min(w, h),
-      long = Math.max(w, h);
+    var short = Math.min(w, h), long = Math.max(w, h);
     var scale = Math.min(1, MAX_SHORT_SIDE / short, 1920 / long);
-    return {
-      w: even(w * scale),
-      h: even(h * scale),
-      short: Math.min(even(w * scale), even(h * scale)),
-    };
+    return { w: even(w * scale), h: even(h * scale), short: Math.min(even(w * scale), even(h * scale)) };
   }
 
   async function pickVideoCodec(w, h, bps, fps) {
-    var candidates = [
-      "avc1.640028",
-      "avc1.4d0028",
-      "avc1.42001f",
-      "avc1.42E01E",
-    ];
+    var candidates = ['avc1.640028', 'avc1.4d0028', 'avc1.42001f', 'avc1.42E01E'];
     for (var i = 0; i < candidates.length; i++) {
-      var cfg = {
-        codec: candidates[i],
-        width: w,
-        height: h,
-        bitrate: bps,
-        framerate: fps,
-        avc: { format: "avc" },
-      };
+      var cfg = { codec: candidates[i], width: w, height: h, bitrate: bps, framerate: fps, avc: { format: 'avc' } };
       try {
         var s = await VideoEncoder.isConfigSupported(cfg);
         if (s && s.supported) return cfg;
       } catch (e) {}
     }
-    throw fail("NO_H264");
+    throw fail('NO_H264');
   }
 
   // Audio: decode whole audio track -> AAC. Failure aana null (video-only).
@@ -399,16 +329,11 @@
   // ====== compression ======
   async function compress(file, info, targetBytes, onPct) {
     if (!window.Mp4Muxer) await loadScript(MUXER_SRC);
-    if (!window.Mp4Muxer) throw fail("MUXER_LOAD");
+    if (!window.Mp4Muxer) throw fail('MUXER_LOAD');
 
     var size = outputSize(info.width, info.height);
     var audioBuf = await decodeAudio(file);
-    var bps = bitrateForTarget(
-      targetBytes,
-      info.duration,
-      !!audioBuf,
-      size.short
-    );
+    var bps = bitrateForTarget(targetBytes, info.duration, !!audioBuf, size.short);
     if (!bps) return null; // requested size would force bitrate below the quality floor
     var vcfg = await pickVideoCodec(size.w, size.h, bps, MAX_FPS);
 
@@ -417,64 +342,40 @@
     var acfg = null;
 
     if (audioBuf) {
-      acfg = {
-        codec: "mp4a.40.2",
-        sampleRate: sampleRate,
-        numberOfChannels: channels,
-        bitrate: AUDIO_BPS,
-      };
-      var asup = await AudioEncoder.isConfigSupported(acfg).catch(function () {
-        return null;
-      });
-      if (!asup || !asup.supported) {
-        audioBuf = null;
-        acfg = null;
-      } // audio illaama continue
+      acfg = { codec: 'mp4a.40.2', sampleRate: sampleRate, numberOfChannels: channels, bitrate: AUDIO_BPS };
+      var asup = await AudioEncoder.isConfigSupported(acfg).catch(function () { return null; });
+      if (!asup || !asup.supported) { audioBuf = null; acfg = null; } // audio illaama continue
     }
 
     var target = new Mp4Muxer.ArrayBufferTarget();
     var muxerOpts = {
       target: target,
-      video: { codec: "avc", width: size.w, height: size.h },
-      fastStart: "in-memory",
-      firstTimestampBehavior: "offset",
+      video: { codec: 'avc', width: size.w, height: size.h },
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset'
     };
-    if (audioBuf)
-      muxerOpts.audio = {
-        codec: "aac",
-        numberOfChannels: channels,
-        sampleRate: sampleRate,
-      };
+    if (audioBuf) muxerOpts.audio = { codec: 'aac', numberOfChannels: channels, sampleRate: sampleRate };
     var muxer = new Mp4Muxer.Muxer(muxerOpts);
 
     var encError = null;
     var venc = new VideoEncoder({
-      output: function (chunk, meta) {
-        muxer.addVideoChunk(chunk, meta);
-      },
-      error: function (e) {
-        encError = e;
-      },
+      output: function (chunk, meta) { muxer.addVideoChunk(chunk, meta); },
+      error: function (e) { encError = e; }
     });
     venc.configure(vcfg);
 
     var aenc = null;
     if (audioBuf) {
       aenc = new AudioEncoder({
-        output: function (chunk, meta) {
-          muxer.addAudioChunk(chunk, meta);
-        },
-        error: function (e) {
-          encError = e;
-        },
+        output: function (chunk, meta) { muxer.addAudioChunk(chunk, meta); },
+        error: function (e) { encError = e; }
       });
       aenc.configure(acfg);
     }
 
     // ---- audio encode ----
     if (audioBuf && aenc) {
-      var total = audioBuf.length,
-        step = sampleRate; // 1 sec chunks
+      var total = audioBuf.length, step = sampleRate; // 1 sec chunks
       for (var off = 0; off < total; off += step) {
         var n = Math.min(step, total - off);
         var planar = new Float32Array(n * channels);
@@ -482,20 +383,13 @@
           planar.set(audioBuf.getChannelData(c).subarray(off, off + n), c * n);
         }
         var ad = new AudioData({
-          format: "f32-planar",
-          sampleRate: sampleRate,
-          numberOfFrames: n,
-          numberOfChannels: channels,
-          timestamp: Math.round((off / sampleRate) * 1e6),
-          data: planar,
+          format: 'f32-planar', sampleRate: sampleRate, numberOfFrames: n,
+          numberOfChannels: channels, timestamp: Math.round(off / sampleRate * 1e6), data: planar
         });
         aenc.encode(ad);
         ad.close();
         if (encError) throw encError;
-        if (aenc.encodeQueueSize > 20)
-          await new Promise(function (r) {
-            aenc.addEventListener("dequeue", r, { once: true });
-          });
+        if (aenc.encodeQueueSize > 20) await new Promise(function (r) { aenc.addEventListener('dequeue', r, { once: true }); });
       }
       await aenc.flush();
       aenc.close();
@@ -503,30 +397,24 @@
 
     // ---- video encode (frames from a <video> element) ----
     var url = URL.createObjectURL(file);
-    var video = document.createElement("video");
+    var video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
-    video.preload = "auto";
+    video.preload = 'auto';
     video.playbackRate = PLAYBACK_RATE;
     video.src = url;
 
-    var canvas = document.createElement("canvas");
-    canvas.width = size.w;
-    canvas.height = size.h;
-    var g = canvas.getContext("2d", { alpha: false });
+    var canvas = document.createElement('canvas');
+    canvas.width = size.w; canvas.height = size.h;
+    var g = canvas.getContext('2d', { alpha: false });
 
     try {
       await new Promise(function (res, rej) {
         video.onloadeddata = res;
-        video.onerror = function () {
-          rej(fail("UNREADABLE"));
-        };
+        video.onerror = function () { rej(fail('UNREADABLE')); };
       });
 
-      var firstMedia = null,
-        lastMedia = -1,
-        nextKeep = 0,
-        frameCount = 0;
+      var firstMedia = null, lastMedia = -1, nextKeep = 0, frameCount = 0;
       var minGap = 1 / MAX_FPS;
       var lastActivity = Date.now();
       var finished = false;
@@ -535,29 +423,15 @@
         var watchdog = setInterval(function () {
           if (Date.now() - lastActivity > 20000) {
             clearInterval(watchdog);
-            reject(fail("STALLED"));
+            reject(fail('STALLED'));
           }
         }, 2000);
 
-        function done() {
-          if (!finished) {
-            finished = true;
-            clearInterval(watchdog);
-            resolve();
-          }
-        }
-        function failNow(e) {
-          if (!finished) {
-            finished = true;
-            clearInterval(watchdog);
-            reject(e);
-          }
-        }
+        function done() { if (!finished) { finished = true; clearInterval(watchdog); resolve(); } }
+        function failNow(e) { if (!finished) { finished = true; clearInterval(watchdog); reject(e); } }
 
         video.onended = done;
-        video.onerror = function () {
-          failNow(fail("UNREADABLE"));
-        };
+        video.onerror = function () { failNow(fail('UNREADABLE')); };
 
         async function onFrame(now, meta) {
           try {
@@ -569,12 +443,8 @@
 
             if (t > lastMedia && rel >= nextKeep - 0.004) {
               g.drawImage(video, 0, 0, size.w, size.h);
-              var frame = new VideoFrame(canvas, {
-                timestamp: Math.round(rel * 1e6),
-              });
-              venc.encode(frame, {
-                keyFrame: frameCount % (MAX_FPS * 2) === 0,
-              });
+              var frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
+              venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
               frameCount++;
               nextKeep = rel + minGap;
@@ -586,22 +456,18 @@
             if (venc.encodeQueueSize > 12) {
               video.pause();
               while (venc.encodeQueueSize > 4) {
-                await new Promise(function (r) {
-                  venc.addEventListener("dequeue", r, { once: true });
-                });
+                await new Promise(function (r) { venc.addEventListener('dequeue', r, { once: true }); });
               }
               if (!video.ended) await video.play();
             }
             if (!video.ended) video.requestVideoFrameCallback(onFrame);
             else done();
-          } catch (e) {
-            failNow(e);
-          }
+          } catch (e) { failNow(e); }
         }
 
         video.requestVideoFrameCallback(onFrame);
         video.play().catch(function () {
-          failNow(fail("PLAY_BLOCKED"));
+          failNow(fail('PLAY_BLOCKED'));
         });
       });
 
@@ -611,97 +477,80 @@
       muxer.finalize();
     } finally {
       URL.revokeObjectURL(url);
-      video.removeAttribute("src");
+      video.removeAttribute('src');
       video.load();
     }
 
-    return new Blob([target.buffer], { type: "video/mp4" });
+    return new Blob([target.buffer], { type: 'video/mp4' });
   }
 
   // ====== upload (progress-oda) ======
   function putWithProgress(url, blob, onPct) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
-      x.open("PUT", url);
-      x.setRequestHeader("Content-Type", "video/mp4");
-      x.upload.onprogress = function (e) {
-        if (e.lengthComputable) onPct((e.loaded / e.total) * 100);
-      };
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Type', 'video/mp4');
+      x.upload.onprogress = function (e) { if (e.lengthComputable) onPct((e.loaded / e.total) * 100); };
       x.onload = function () {
         var data = null;
-        try {
-          data = JSON.parse(x.responseText);
-        } catch (e) {}
+        try { data = JSON.parse(x.responseText); } catch (e) {}
         if (x.status >= 200 && x.status < 300) resolve(data);
-        else reject(fail((data && data.error) || "UPLOAD_FAILED"));
+        else reject(fail((data && data.error) || 'UPLOAD_FAILED'));
       };
-      x.onerror = function () {
-        reject(fail("NETWORK"));
-      };
+      x.onerror = function () { reject(fail('NETWORK')); };
       x.send(blob);
     });
   }
 
   // ====== public: uploadVideo ======
   async function uploadVideo(file, kind) {
-    if (!file || !/^video\//i.test(file.type || ""))
-      throw fail("UNSUPPORTED_MEDIA");
-    if (kind !== "post" && kind !== "story") throw fail("INVALID_MEDIA_KIND");
-    if (file.size > MAX_SOURCE_BYTES) throw fail("SOURCE_TOO_LARGE");
+    if (!file || !/^video\//i.test(file.type || '')) throw fail('UNSUPPORTED_MEDIA');
+    if (kind !== 'post' && kind !== 'story') throw fail('INVALID_MEDIA_KIND');
+    if (file.size > MAX_SOURCE_BYTES) throw fail('SOURCE_TOO_LARGE');
 
     try {
-      showProgress("வீடியோ தயாராகிறது…", 2);
+      showProgress('வீடியோ தயாராகிறது…', 2);
       var info = await probeVideo(file);
-      if (!isFinite(info.duration) || info.duration < 1)
-        throw fail("UNREADABLE");
-      if (info.duration > MAX_DURATION_S + 0.5) throw fail("VIDEO_TOO_LONG");
-      if (kind === "story" && (info.duration < 30 || info.duration > 59)) {
-        throw fail("VIDEO_TOO_SHORT");
+      if (!isFinite(info.duration) || info.duration < 1) throw fail('UNREADABLE');
+      if (info.duration > MAX_DURATION_S + 0.5) throw fail('VIDEO_TOO_LONG');
+      if (kind === 'story' && (info.duration < 30 || info.duration > 59)) {
+        throw fail('VIDEO_TOO_SHORT');
       }
 
       var sourceBps = (file.size * 8) / info.duration;
       var outSize = outputSize(info.width, info.height);
       var targetBps = targetVideoBps(outSize.short);
       var isMp4 = /^video\/mp4$/i.test(file.type);
-      var alreadySmall =
-        SKIP_IF_ALREADY_SMALL &&
-        isMp4 &&
-        sourceBps <= targetBps * 1.3 &&
-        file.size <= MAX_OUTPUT_BYTES &&
-        Math.max(info.width, info.height) <= 1920 &&
-        Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
+      var alreadySmall = SKIP_IF_ALREADY_SMALL && isMp4 &&
+        sourceBps <= targetBps * 1.3 && file.size <= MAX_OUTPUT_BYTES &&
+        Math.max(info.width, info.height) <= 1920 && Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
 
       var blob;
       if (alreadySmall) {
         // Already compliant MP4: avoid needless re-encoding and preserve its quality.
         blob = file;
-        showProgress("பதிவேற்றம் ஆகிறது…", 10);
+        showProgress('பதிவேற்றம் ஆகிறது…', 10);
       } else {
         if (!canCompress()) {
           // Never silently upload an uncompressed source as a fallback.
-          throw fail("NO_WEBCODECS");
+          throw fail('NO_WEBCODECS');
         }
 
         // First target: 85% reduction. Second target: 75% reduction.
         // Each attempt respects a resolution-based minimum video bitrate.
         var targets = [
           Math.floor(file.size * 0.15),
-          Math.floor(file.size * 0.25),
+          Math.floor(file.size * 0.25)
         ];
         blob = null;
 
         for (var attempt = 0; attempt < targets.length; attempt++) {
-          var candidate = await compress(
-            file,
-            info,
-            targets[attempt],
-            function (p) {
-              showProgress(
-                "வீடியோ தயாராகிறது… " + Math.round(p) + "%",
-                5 + p * 0.6
-              );
-            }
-          );
+          var candidate = await compress(file, info, targets[attempt], function (p) {
+            showProgress(
+              'வீடியோ தயாராகிறது… ' + Math.round(p) + '%',
+              5 + p * 0.6
+            );
+          });
 
           if (
             candidate &&
@@ -717,57 +566,42 @@
         // 85% / 75% target-um quality floor-um meet aagala na, upload-a niruthaama
         // quality-first bitrate-la oru murai compress pannu (64 MiB-ku kammiya irundha podhum).
         if (!blob) {
-          var qBytes = Math.floor(
-            ((targetVideoBps(outSize.short) + AUDIO_BPS + 24000) *
-              info.duration) /
-              8
-          );
-          var q = await compress(
-            file,
-            info,
-            Math.min(MAX_OUTPUT_BYTES, qBytes),
-            function (p) {
-              showProgress(
-                "வீடியோ தயாராகிறது… " + Math.round(p) + "%",
-                5 + p * 0.6
-              );
-            }
-          );
+          var qBytes = Math.floor(((targetVideoBps(outSize.short) + AUDIO_BPS + 24000) * info.duration) / 8);
+          var q = await compress(file, info, Math.min(MAX_OUTPUT_BYTES, qBytes), function (p) {
+            showProgress('வீடியோ தயாராகிறது… ' + Math.round(p) + '%', 5 + p * 0.6);
+          });
           if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES) blob = q;
         }
 
         if (!blob) {
-          throw fail("COMPRESSED_TOO_LARGE");
+          throw fail('COMPRESSED_TOO_LARGE');
         }
       }
 
       if (blob.size > MAX_OUTPUT_BYTES) {
-        throw fail("COMPRESSED_TOO_LARGE");
+        throw fail('COMPRESSED_TOO_LARGE');
       }
 
-      showProgress("பதிவேற்றம் ஆகிறது…", 66);
-      var init = await api("/api/video/init", {
+      showProgress('பதிவேற்றம் ஆகிறது…', 66);
+      var init = await api('/api/video/init', {
         media_kind: kind,
         duration_seconds: info.duration,
         size_bytes: blob.size,
         width: outSize.w,
-        height: outSize.h,
+        height: outSize.h
       });
 
       var result = await putWithProgress(init.upload_url, blob, function (p) {
-        showProgress(
-          "பதிவேற்றம் ஆகிறது… " + Math.round(p) + "%",
-          66 + p * 0.34
-        );
+        showProgress('பதிவேற்றம் ஆகிறது… ' + Math.round(p) + '%', 66 + p * 0.34);
       });
 
       // Cache only post media on the uploader's current browser/device.
       // Story media keeps its existing 24-hour lifecycle and is not cached here.
-      if (kind === "post" && result && result.asset_id) {
+      if (kind === 'post' && result && result.asset_id) {
         await saveLocalPostVideo(result.asset_id, blob);
       }
 
-      showProgress("முடிந்தது ✓", 100);
+      showProgress('முடிந்தது ✓', 100);
       return result;
     } catch (err) {
       throw friendly(err);
@@ -781,12 +615,12 @@
     var body = { asset_id: assetId };
     if (target && target.post_id) body.post_id = target.post_id;
     if (target && target.story_id) body.story_id = target.story_id;
-    return api("/api/video/link", body);
+    return api('/api/video/link', body);
   }
 
   async function cancelAsset(assetId) {
     await deleteLocalPostVideo(assetId);
-    return api("/api/video/cancel", { asset_id: assetId });
+    return api('/api/video/cancel', { asset_id: assetId });
   }
 
   var playCache = {};
@@ -801,7 +635,7 @@
 
     var hit = playCache[assetId];
     if (hit && hit.exp - Date.now() > 10 * 60 * 1000) return hit.url;
-    var r = await api("/api/video/play", { asset_id: assetId });
+    var r = await api('/api/video/play', { asset_id: assetId });
     playCache[assetId] = { url: r.url, exp: r.expires_at };
     return r.url;
   }
@@ -812,11 +646,7 @@
     cancelAsset: cancelAsset,
     playUrl: playUrl,
     onProgress: null,
-    limits: {
-      maxSourceBytes: MAX_SOURCE_BYTES,
-      maxDurationSeconds: MAX_DURATION_S,
-      maxOutputBytes: MAX_OUTPUT_BYTES,
-    },
+    limits: { maxSourceBytes: MAX_SOURCE_BYTES, maxDurationSeconds: MAX_DURATION_S, maxOutputBytes: MAX_OUTPUT_BYTES }
   };
 
   // Cleanup runs when this script loads; expiry is enforced again at playback.

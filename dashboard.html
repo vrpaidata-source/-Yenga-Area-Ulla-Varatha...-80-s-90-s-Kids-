@@ -976,7 +976,8 @@ async function packImg(f,max,q){
  return new File([b],(f.name.replace(/\.[^.]+$/,'')||'img')+'.'+ext,{type:b.type})}
 async function packVid(f){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return f;
- const v=document.createElement('video'),url=URL.createObjectURL(f);v.playsInline=true;v.preload='auto';v.src=url;let ac,wd;
+ const v=document.createElement('video'),url=URL.createObjectURL(f);v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;let ac,wd,ti;
+ v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';document.body.appendChild(v);
  try{
   await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('meta'))});
   if(!isFinite(v.duration)){await new Promise(r=>{v.onseeked=r;v.currentTime=1e101;setTimeout(r,2500)});await new Promise(r=>{v.onseeked=r;v.currentTime=0;setTimeout(r,1500)});v.onseeked=null}
@@ -987,18 +988,18 @@ async function packVid(f){
   const st=new MediaStream([...c.captureStream(30).getVideoTracks(),...(ds?ds.stream.getAudioTracks():[])]);
   const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt)return f;
   const rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:600000,audioBitsPerSecond:48000}),ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-  const done=new Promise(r=>rec.onstop=r);let on=true,abort=false,last=-1,stall=0;
+  const done=new Promise(r=>rec.onstop=r);let on=true,abort=false,last=-1,stall=0,nd=0,lit=0,dark=0,ld=0;
   const stop=()=>{on=false;try{rec.state!=='inactive'&&rec.stop()}catch(_){}};
-  const draw=()=>{if(!on)return;x.drawImage(v,0,0,w,h);stt('🗜️ Compress ஆகுது… '+(isFinite(v.duration)?Math.round(v.currentTime/v.duration*100):0)+'% (app-ஐ விட்டு போகாதீங்க)');v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)};
+  const draw=()=>{if(!on)return;ld=performance.now();try{x.drawImage(v,0,0,w,h)}catch(_){}if(++nd%20===0){try{const q=x.getImageData(0,0,w,h).data;let t=0;for(let i=0;i<q.length;i+=388)t+=q[i]+q[i+1]+q[i+2];t>60?lit++:dark++}catch(_){}}stt('🗜️ Compress ஆகுது… '+(isFinite(v.duration)?Math.round(v.currentTime/v.duration*100):0)+'% (app-ஐ விட்டு போகாதீங்க)');v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)};
   v.onended=()=>setTimeout(stop,250);
   wd=setInterval(()=>{if(v.currentTime===last){if(++stall>=5){abort=true;v.pause();stop()}}else{stall=0;last=v.currentTime}},1000);
   rec.start(500);setTimeout(stop,(MAXS+1)*1000);if(ac&&ac.state==='suspended')await ac.resume().catch(()=>{});
-  try{await v.play();draw()}catch(_){abort=true;stop()}
-  await done;if(abort)return f;
+  ti=setInterval(()=>{if(on&&!v.paused&&performance.now()-ld>250)draw()},100);try{await v.play();draw()}catch(_){abort=true;stop()}
+  await done;if(abort)return f;if(dark>=2&&lit===0){console.warn('pack: black frames, using original');return f}
   const b=new Blob(ch,{type:mt.split(';')[0]});if(b.size<1000||b.size>=f.size)return f;
   return new File([b],(f.name.replace(/\.[^.]+$/,'')||'video')+(mt.startsWith('video/mp4')?'.mp4':'.webm'),{type:b.type})
  }catch(e){console.warn('pack',e);return f}
- finally{clearInterval(wd);URL.revokeObjectURL(url);try{ac&&ac.close()}catch(_){}}}
+ finally{clearInterval(wd);clearInterval(ti);try{v.remove()}catch(_){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(_){}}}
 async function arm(c){const v=c&&c.querySelector&&c.querySelector('video');if(v&&!v.getAttribute('src')&&v.dataset.src){const raw=v.dataset.src;if(raw.startsWith('yau-media://')){const id=raw.slice(12).replace(/\.mp4$/i,'');try{v.src=await window.YAU_MEDIA.playUrl(id)}catch(_){}}else v.src=raw}}
 function lazyVids(){document.querySelectorAll('#feed video:not([data-pn])').forEach(v=>{v.dataset.pn=1;v.preload='none'})}
 
@@ -2377,5 +2378,59 @@ function live(){let t;const refresh=()=>{clearTimeout(t);t=setTimeout(()=>{if($(
 let n=0;const w=setInterval(()=>{const y=window.__yau;if(y&&y.me&&y.sb&&window.__openChat&&$('messagesPanel')){clearInterval(w);Y=y;sb=y.sb;me=y.me;try{build();live()}catch(e){console.warn('chat room',e)}}else if(++n>240)clearInterval(w)},500);
 })();
 
+</script>
+<script>
+/* ===== PAYILVAN LIFT v2: animated wrestler (squat -> press -> flex) driven by upload/compress % ===== */
+(()=>{const $=i=>document.getElementById(i);let box,q={},cur=0,tgt=0,raf=0,hideT,lastFace='';
+const SVG=`<svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">
+<line x1="8" y1="96" x2="112" y2="96" stroke="#d9c88a" stroke-width="3" stroke-linecap="round"/>
+<polyline class="lgL" fill="none" stroke="#7a4a2b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline class="lgR" fill="none" stroke="#7a4a2b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="tor" x="47" width="26" height="28" rx="9" fill="#e8573a"/>
+<polyline class="arL" fill="none" stroke="#f2b27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline class="arR" fill="none" stroke="#f2b27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="hd" x="60" text-anchor="middle" font-size="28">😤</text>
+<g class="bar"><line class="bl" x1="12" x2="108" stroke="#444" stroke-width="4" stroke-linecap="round"/><rect class="p1" x="6" width="9" height="26" rx="3" fill="#222"/><rect class="p2" x="105" width="9" height="26" rx="3" fill="#222"/><rect class="p3" x="1" width="5" height="16" rx="2" fill="#666"/><rect class="p4" x="114" width="5" height="16" rx="2" fill="#666"/></g>
+<text class="sw s1" font-size="11">💦</text><text class="sw s2" font-size="11">💦</text><text class="sw s3" font-size="11">💦</text>
+<g class="stars"><text x="12" y="24" font-size="14">✨</text><text x="94" y="18" font-size="14">✨</text><text x="100" y="54" font-size="12">⭐</text><text x="6" y="56" font-size="12">⭐</text></g>
+</svg>`;
+function build(){if(box)return box;const st=$('status');if(!st)return null;
+const css=document.createElement('style');css.textContent='.yl{display:none;align-items:center;gap:10px;margin:8px 0;padding:6px 12px;border:1.5px dashed #e0cf8a;border-radius:16px;background:#fffdf0}.yl.on{display:flex}.yl svg{flex:none;overflow:visible}.yl .sw{opacity:0;animation:ylSw 1.1s infinite}.yl .s2{animation-delay:.35s}.yl .s3{animation-delay:.7s}.yl:not(.work) .sw{display:none}.yl .stars{display:none}.yl.done .stars{display:block}.yl.done .stars text{animation:ylPop .5s infinite alternate;transform-box:fill-box;transform-origin:center}.yl-pc{font-weight:800;font-size:1.3rem}.yl-tx{font-size:.82rem;color:#5a5a5a;max-width:150px}@keyframes ylSw{0%{opacity:0;transform:translate(0,0)}40%{opacity:1}100%{opacity:0;transform:translate(6px,16px)}}@keyframes ylPop{from{transform:scale(.6) rotate(-15deg)}to{transform:scale(1.25) rotate(15deg)}}';
+document.head.appendChild(css);
+box=document.createElement('div');box.className='yl';
+box.innerHTML=SVG+'<div><div class="yl-pc">0%</div><div class="yl-tx"></div></div>';
+st.insertAdjacentElement('afterend',box);
+['lgL','lgR','tor','arL','arR','hd','bl','p1','p2','p3','p4','s1','s2','s3','pcx','txx'].forEach(c=>q[c]=box.querySelector('.'+c));
+q.pc=box.querySelector('.yl-pc');q.tx=box.querySelector('.yl-tx');return box}
+const S=(e,a,v)=>e.setAttribute(a,v);
+function render(t){raf=0;if(!box||!box.classList.contains('on'))return;
+cur+=(tgt-cur)*.1;if(Math.abs(tgt-cur)<.05)cur=tgt;
+const p=cur,k=1-p/100,work=box.classList.contains('work');
+const tr=work?Math.sin(t/55)*(.4+1.6*k):0,dip=work?Math.sin(t/260)*(1+2.5*k):0;
+const sq=7*k+(work?Math.max(0,Math.sin(t/260))*2.5*k:0),hip=72+sq,sy=hip-24,by=58-p*.5+dip+tr*.3,hy=hip-31;
+S(q.lgL,'points','55,'+hip+' '+(44-10*k)+','+((hip+94)/2)+' 44,94');
+S(q.lgR,'points','65,'+hip+' '+(76+10*k)+','+((hip+94)/2)+' 76,94');
+S(q.tor,'y',hip-28);
+S(q.hd,'y',hy+(p>=100&&!work?Math.sin(t/120)*2:0));
+S(q.arL,'points','50,'+sy+' '+(31-tr)+','+((sy+by)/2+3)+' 32,'+by);
+S(q.arR,'points','70,'+sy+' '+(89+tr)+','+((sy+by)/2+3)+' 88,'+by);
+S(q.bl,'y1',by);S(q.bl,'y2',by);S(q.p1,'y',by-13);S(q.p2,'y',by-13);S(q.p3,'y',by-8);S(q.p4,'y',by-8);
+S(q.s1,'x',76);S(q.s1,'y',hy-12);S(q.s2,'x',38);S(q.s2,'y',hy-10);S(q.s3,'x',80);S(q.s3,'y',hy+2);
+const f=box.classList.contains('done')?'😎':p>=70?'🥵':p>=35?'😖':'😤';if(f!==lastFace){q.hd.textContent=f;lastFace=f}
+raf=requestAnimationFrame(render)}
+function lift(pct,label,mode){const b=build();if(!b)return;clearTimeout(hideT);pct=Math.max(0,Math.min(100,pct|0));
+if(!b.classList.contains('on')){cur=0;b.classList.add('on')}
+const up=mode==='up';tgt=up?100:pct;
+b.classList.toggle('work',pct<100||up);b.classList.toggle('done',pct>=100&&!up);
+q.pc.textContent=up?'⬆️':pct+'%';
+q.tx.textContent=label||'';
+if(!raf)raf=requestAnimationFrame(render)}
+function hide(){if(box){clearTimeout(hideT);hideT=setTimeout(()=>box.classList.remove('on'),1200)}}
+window.yauLift=lift;window.yauLiftHide=hide;
+const iv=setInterval(()=>{const st=$('status');if(!st)return;clearInterval(iv);
+new MutationObserver(()=>{const t=st.textContent||'',m=t.match(/(\d{1,3})\s*%/);
+if(m&&/compress|colour|🗜|🎞/i.test(t))lift(+m[1],'Compress ஆகுது…');
+else if(/Posting|Uploading/i.test(t))lift(100,'Upload ஆகுது…','up');
+else hide()}).observe(st,{childList:true,characterData:true,subtree:true})},400)})();
 </script>
 </body></html>

@@ -349,6 +349,15 @@ async function handleLink(request: Request, env: Env, user: User): Promise<Respo
     return json({ error: "INVALID_LINK" }, 400);
   }
 
+  // A media owner may link only to a post/story they own.
+  const targetPath = body.post_id
+    ? `/rest/v1/posts?id=eq.${encodeURIComponent(String(body.post_id))}&user_id=eq.${user.id}&select=id`
+    : `/rest/v1/stories?id=eq.${encodeURIComponent(String(body.story_id))}&user_id=eq.${user.id}&select=id`;
+  const target = await supabase(env, targetPath);
+  if (!target.ok) throw new Error("LINK_FAILED");
+  const targetRows = await target.json() as unknown[];
+  if (!targetRows.length) throw new Error("ASSET_NOT_FOUND");
+
   const patch = body.post_id
     ? { linked_post_id: body.post_id }
     : { linked_story_id: body.story_id };
@@ -371,7 +380,7 @@ async function handleLink(request: Request, env: Env, user: User): Promise<Respo
 
 // A playback token is bound to the asset row, not just an R2 key.
 // The stream handler re-checks the database on EVERY request (including Range).
-async function handlePlay(request: Request, env: Env): Promise<Response> {
+async function handlePlay(request: Request, env: Env, user: User): Promise<Response> {
   const body = (await request.json()) as { asset_id?: string };
   if (!body.asset_id || !UUID_RE.test(body.asset_id)) {
     return json({ error: "ASSET_ID_REQUIRED" }, 400);
@@ -379,7 +388,7 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
 
   const response = await supabase(
     env,
-    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&select=id,r2_compressed_key,status,delivery_expires_at`
+    `/rest/v1/yau_media_assets?id=eq.${body.asset_id}&select=id,owner_id,media_kind,linked_post_id,linked_story_id,r2_compressed_key,status,delivery_expires_at`
   );
   if (!response.ok) throw new Error("ASSET_NOT_FOUND");
 
@@ -388,6 +397,10 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
     r2_compressed_key: string;
     status: string;
     delivery_expires_at: string;
+    owner_id: string;
+    media_kind: string;
+    linked_post_id: number | null;
+    linked_story_id: string | null;
   }>;
   const asset = rows[0];
 
@@ -398,6 +411,40 @@ async function handlePlay(request: Request, env: Env): Promise<Response> {
     Date.parse(asset.delivery_expires_at) <= Date.now()
   ) {
     throw new Error("ASSET_NOT_FOUND");
+  }
+
+  // Authorization is checked against the viewer's own Supabase JWT.
+  // Service-role access above is used only to read the asset metadata.
+  if (asset.owner_id !== user.id) {
+    if (asset.media_kind === "post" && asset.linked_post_id) {
+      const allowed = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/can_view_post`, {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: request.headers.get("Authorization") || "",
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({ p_post_id: asset.linked_post_id })
+      });
+      if (!allowed.ok || (await allowed.json()) !== true) throw new Error("ASSET_NOT_FOUND");
+    } else if (asset.media_kind === "story" && asset.linked_story_id) {
+      // Stories are authorized by the existing stories table RLS policies.
+      const visible = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/stories?id=eq.${encodeURIComponent(asset.linked_story_id)}&select=id`,
+        {
+          headers: {
+            apikey: env.SUPABASE_PUBLISHABLE_KEY,
+            Authorization: request.headers.get("Authorization") || ""
+          }
+        }
+      );
+      if (!visible.ok) throw new Error("ASSET_NOT_FOUND");
+      const visibleRows = await visible.json() as unknown[];
+      if (!visibleRows.length) throw new Error("ASSET_NOT_FOUND");
+    } else {
+      // Unlinked media is private to its uploader.
+      throw new Error("ASSET_NOT_FOUND");
+    }
   }
 
   const exp = Date.now() + 6 * 60 * 60 * 1000;
@@ -563,7 +610,7 @@ export default {
         return wrap(await handleLink(request, env, user), request, env);
       }
       if (path === "/api/video/play" && method === "POST") {
-        return wrap(await handlePlay(request, env), request, env);
+        return wrap(await handlePlay(request, env, user), request, env);
       }
       if (path === "/api/video/cancel" && method === "POST") {
         return wrap(await handleCancel(request, env, user), request, env);

@@ -292,7 +292,7 @@ async function loadFeed(){
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
  if(!visible.length){$('feed').innerHTML='<div class="empty">இந்த மாநிலத்தில் இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
- visible=await Promise.all(visible.map(async p=>{let mediaHtml='';if(String(p.image_url||'').startsWith('yau-media://')){try{const aid=String(p.image_url).slice(12).replace(/\.mp4$/i,'');const play=await window.YAU_MEDIA.playUrl(aid);mediaHtml='<video controls playsinline preload="metadata" style="width:100%;max-height:520px;border-radius:14px;background:#000" src="'+esc(play)+'"></video>'}catch(e){mediaHtml='<div class="small">'+(e&&e.code==='VIDEO_EXPIRED'||e&&e.code==='ASSET_NOT_FOUND'?'⏳ இந்த வீடியோவின் காலம் முடிந்துவிட்டது':'Video இப்போது திறக்க முடியவில்லை')+'</div>'}}else if(p.image_url&&String(p.image_url).startsWith(URL+'/'))mediaHtml='<img src="'+esc(p.image_url)+'" loading="lazy" decoding="async">';return {...p,_mediaHtml:mediaHtml}}));$('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id;return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+(p._mediaHtml||'')+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ visible=await Promise.all(visible.map(async p=>{let mediaHtml='';if(String(p.image_url||'').startsWith('yau-media://')){try{const aid=String(p.image_url).slice(12).replace(/\.mp4$/i,'');const play=await window.YAU_MEDIA.playUrl(aid);mediaHtml='<div class="yvt" data-yv="'+esc(p.id)+'" role="button" tabindex="0" aria-label="Play"><video data-pn="1" muted playsinline preload="metadata" src="'+esc(play)+'#t=0.1"></video><i class="yvp">▶</i></div>'}catch(e){mediaHtml='<div class="small">'+(e&&e.code==='VIDEO_EXPIRED'||e&&e.code==='ASSET_NOT_FOUND'?'⏳ இந்த வீடியோவின் காலம் முடிந்துவிட்டது':'Video இப்போது திறக்க முடியவில்லை')+'</div>'}}else if(p.image_url&&String(p.image_url).startsWith(URL+'/'))mediaHtml='<img src="'+esc(p.image_url)+'" loading="lazy" decoding="async">';return {...p,_mediaHtml:mediaHtml}}));$('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id;return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+(p._mediaHtml||'')+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
  $('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext').textContent,n=prompt('Edit post',text);if(n===null)return;let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});
  $('feed').querySelectorAll('.followpost').forEach(b=>b.onclick=()=>follow(b.dataset.user,b));
@@ -517,7 +517,7 @@ async function refresh(){try{const sb=window.__sb;if(!sb)return;ensureLine();
   const r=await sb.rpc('get_my_usage');if(r.error||!r.data)return;
   const u=Array.isArray(r.data)?r.data[0]:r.data;if(!u)return;
   const pl=u.posts_limit-u.posts_used,ll=u.likes_limit-u.likes_used;
-  line.textContent='இன்று மீதம்: 📮 '+Math.max(pl,0)+'/'+u.posts_limit+' posts · ❤️ '+Math.max(ll,0)+'/'+u.likes_limit+' likes';
+  line.textContent='இன்று மீதம்: ❤️ '+Math.max(ll,0)+'/'+u.likes_limit+' likes';
  }catch(_){}}
 
 /* refresh after posting / liking */
@@ -945,8 +945,29 @@ async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" 
  S.innerHTML=posts.map(x=>{const L=my.has(String(x.id));return '<div class="frc" data-id="'+esc(x.id)+'"><video playsinline preload="none" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+alias()+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra"><button data-a="like" class="'+(L?'on':'')+'" aria-label="Like"'+(L?' disabled':'')+'><b>'+(L?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
  posts.forEach(x=>{delete x.user_id});
  io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,v=c.querySelector('video');if(e.isIntersecting){arm(c).then(()=>{arm(c.nextElementSibling);v.dataset.act=1;v.muted=!snd;v.play().catch(()=>{});clearTimeout(c._t);c._t=setTimeout(()=>markSeen(c.dataset.id),2500)}).catch(err=>console.warn('R2 reel playback',err))}else{delete v.dataset.act;v.pause();clearTimeout(c._t)}}),{root:S,threshold:.65});
- S.querySelectorAll('.frc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})});v.addEventListener('ended',()=>{v._n=(v._n||0)+1;if(v._n<2){v.currentTime=0;v.play().catch(()=>{})}})});
+ S.querySelectorAll('.frc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})});v.addEventListener('ended',()=>{if(c.dataset.own==='1'){v.currentTime=0;v.play().catch(()=>{})}});window.yauUltra&&window.yauUltra(c)});
  if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
+/* ---------- open ONE post's video in the reel (from the post feed) ---------- */
+async function openPost(id){
+ const P=$('frP'),S=$('frS');
+ P.classList.add('open');document.body.style.overflow='hidden';setActive(true);history.replaceState(null,'','#reel');
+ clearInterval(keep);keep=setInterval(()=>document.dispatchEvent(new Event('pointerdown')),60000);
+ S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
+ try{
+  const r=await sb.from('posts').select('id,user_id,body,image_url,created_at').eq('id',id).maybeSingle(),x=r.data;
+  if(!x||!x.image_url||!String(x.image_url).startsWith('yau-media://')){closeReel();return}
+  const own=x.user_id===me.id;let liked=false;
+  if(!own){const lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).eq('post_id',x.id);liked=!!(lk.data&&lk.data.length)}
+  S.innerHTML='<div class="frc" data-id="'+esc(x.id)+'" data-own="'+(own?1:0)+'"><video playsinline preload="auto" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+(own?'':alias())+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra">'+(own?'':'<button data-a="like" class="'+(liked?'on':'')+'" aria-label="Like"'+(liked?' disabled':'')+'><b>'+(liked?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button>')+'<button data-a="shr" aria-label="Share">↗️</button></div></div>';
+  const c=S.firstChild,v=c.querySelector('video');
+  io&&io.disconnect();
+  await arm(c);window.yauUltra&&window.yauUltra(c);
+  v.dataset.act=1;v.muted=!snd;v.loop=own;
+  v.play().catch(()=>{});
+  if(!own){clearTimeout(c._t);c._t=setTimeout(()=>markSeen(x.id),2500)}
+ }catch(e){console.warn('openPost',e);closeReel()}
+}
+window.__yauReelOpen=openPost;window.__yauSetSnd=x=>{snd=!!x};window.__yauGetSnd=()=>snd;
 function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 function wire(){
  document.addEventListener('click',e=>{if(e.target.closest('.nav[data-section="alerts"]')){e.stopImmediatePropagation();e.preventDefault();openReel()}},true);
@@ -954,7 +975,7 @@ function wire(){
  $('frBell').onclick=()=>{closeReel();$('tileAlerts').click()};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('frP').classList.contains('open'))closeReel()});
  $('frS').addEventListener('click',async e=>{const b=e.target.closest('.fra button'),c=e.target.closest('.frc');if(!c)return;const id=c.dataset.id;
-  if(!b){if(e.target.tagName==='VIDEO'){const vv=e.target;if(vv.ended){vv._n=0;vv.currentTime=0;vv.play().catch(()=>{});return}snd=!snd;vv.muted=!snd;say(snd?'🔊':'🔇')}return}
+  if(!b){return}
   const k=b.dataset.a;
   if(k==='like'){if(b.classList.contains('on'))return;b.disabled=true;const r=await sb.from('reel_likes').insert({post_id:id,user_id:me.id});if(r.error){b.disabled=false;return err(r.error)}b.classList.add('on');b.querySelector('b').textContent='❤️';say('❤️ video போட்டவருக்கு மட்டும் போச்சு')}
   else if(k==='cmt'){curId=id;$('frCi').value='';$('frCm').classList.add('open');$('frCi').focus()}else if(k==='shr')shareReel(id)});
@@ -1668,7 +1689,7 @@ const create=YAU.create={file:null,vis:'public',AUD:[['public','🌐','Public','
  init(){try{create.vis=localStorage.getItem('yau_vis')||'public'}catch(_){}
   document.body.insertAdjacentHTML('beforeend','<section id="crPage" aria-label="Create post"><div class="crh"><button class="close" id="crX" aria-label="Close">×</button><div class="avatar" id="crAv"></div><div class="crn"><b id="crNm"></b><button class="aud" id="crAud"></button></div><button class="btn" id="crGo">Post</button></div>'
    +'<div class="crb"><textarea id="crTxt" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><div id="crSt"></div><div id="crPrev"></div></div>'
-   +'<div class="crf"><button data-m="img"><b>🖼️</b>IMAGE</button><button data-m="music"><b>🎵</b>YAU MUSIC</button><button data-m="chr"><b>✨</b>SPECIAL</button></div></section>');
+   +'<div class="crf"><button data-m="img"><b>🖼️</b>GALLERY</button><button data-m="music"><b>🎵</b>YAU MUSIC</button><button data-m="chr"><b>✨</b>SPECIAL</button></div></section>');
   create.rm('rmImg','📼 PHOTO_VIDEO.EXE','<p>Photo / Video (3 min வரை) / Audio தேர்ந்தெடுங்க. தானா compress ஆகும்.</p><button class="rb" id="rmImgPick">📂 Browse…</button><div class="rpv" id="rmImgPv"></div><button class="rb ok" data-x>OK</button>');
   create.rm('rmGif','🎞️ GIF_STUDIO.EXE','<p>உங்க phone-ல் இருந்து GIF (4 MB வரை) எடுங்க.</p><button class="rb" id="rmGifPick">📂 Browse GIF…</button><div class="rpv" id="rmGifPv"></div><button class="rb ok" data-x>OK</button>');
   create.rm('rmChr','✨ SPECIAL_CHARS.EXE','<p>80s / 90s animated characters — தொட்டா post-ல் சேரும்.</p><div class="rg" id="rmChrG">'+tokens.LIST.map(x=>'<button data-c="'+x[0]+'" title="'+x[2]+'"><span class="chr c-'+x[0]+'">'+x[1]+'</span></button>').join('')+'</div>');
@@ -1839,7 +1860,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
    if(!f){setStatus('storyCreateStatus','முதலில் photo அல்லது video தேர்வு செய்யுங்கள்.');return}
    const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime'];
    if(!allowed.includes(f.type)){setStatus('storyCreateStatus','இந்த file format அனுமதிக்கப்படவில்லை.');return}
-   if(fileKind(f)!=='video'&&f.size>10*1024*1024){setStatus('storyCreateStatus','Photo 10 MB-க்கு கீழே இருக்க வேண்டும்.');return}if(fileKind(f)==='video'&&f.size>150*1024*1024){setStatus('storyCreateStatus','Video 150 MB-க்கு கீழே இருக்க வேண்டும்.');return}
+   if(fileKind(f)!=='video'&&f.size>10*1024*1024){setStatus('storyCreateStatus','Photo 10 MB-க்கு கீழே இருக்க வேண்டும்.');return}if(fileKind(f)==='video'&&f.size>50*1024*1024){setStatus('storyCreateStatus','Video 50 MB-க்கு கீழே இருக்க வேண்டும்.');return}
    btn.disabled=true;setStatus('storyCreateStatus','Uploading…');
    const ext=(f.name.split('.').pop()|| (fileKind(f)==='video'?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
    let path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
@@ -2432,5 +2453,56 @@ new MutationObserver(()=>{const t=st.textContent||'',m=t.match(/(\d{1,3})\s*%/);
 if(m&&/compress|colour|🗜|🎞/i.test(t))lift(+m[1],'Compress ஆகுது…');
 else if(/Posting|Uploading/i.test(t))lift(100,'Upload ஆகுது…','up');
 else hide()}).observe(st,{childList:true,characterData:true,subtree:true})},400)})();
+</script>
+
+<style id="yauUltraCss">
+.yvt{position:relative;cursor:pointer;border-radius:14px;overflow:hidden;background:#000;line-height:0}
+.yvt video{width:100%;max-height:520px;display:block;object-fit:contain;pointer-events:none;background:#000}
+.yvp{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:2.6rem;color:#fff;text-shadow:0 2px 12px #000a;background:linear-gradient(transparent 55%,rgba(0,0,0,.25))}
+.frc .fri{bottom:34px}.frc .fra{bottom:40px}
+.yu{position:absolute;inset:4px 0;pointer-events:none;z-index:3;border-radius:12px;overflow:hidden}
+.yu-line{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--lcd,#ffc400);border-radius:0 2px 2px 0;transition:width .15s linear}
+.yu-mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:26px;opacity:0;transition:opacity .2s}
+.yu-bot{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;color:#fff;font:600 .72rem system-ui,sans-serif;opacity:0;transition:opacity .2s;background:rgba(0,0,0,.45);border-radius:14px;padding:6px 10px}
+.frc.yu-on .yu-mid,.frc.yu-on .yu-bot{opacity:1}
+.frc.yu-on .yu-b,.frc.yu-on .yu-r{pointer-events:auto}
+.yu-b{border:0;background:rgba(23,18,10,.72);color:#fff;border-radius:50%;width:46px;height:46px;font-size:1.1rem;display:grid;place-items:center;align-content:center;line-height:1;padding:0}
+.yu-b small{font-size:.58rem;margin-top:-2px}
+.yu-pp{width:58px;height:58px;font-size:1.5rem;background:var(--lcd,#ffc400);color:#17120a}
+.yu-s{width:30px;height:30px;font-size:.9rem;background:none}
+.yu-r{flex:1;min-width:0;height:26px;accent-color:var(--lcd,#ffc400);touch-action:none;margin:0}
+.yu-t,.yu-d{min-width:34px;text-align:center}
+</style>
+<script>
+(function(){
+ function fmt(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+ window.yauUltra=function(c){
+  if(!c||c._yu)return;const v=c.querySelector('video');if(!v)return;c._yu=1;
+  const bar=document.createElement('div');bar.className='yu';
+  bar.innerHTML='<i class="yu-line"></i><div class="yu-mid"><button class="yu-b" data-k="b" aria-label="10 sec back">⏪<small>10</small></button><button class="yu-b yu-pp" data-k="p" aria-label="Play or pause">⏸</button><button class="yu-b" data-k="f" aria-label="10 sec forward">⏩<small>10</small></button></div><div class="yu-bot"><span class="yu-t">0:00</span><input class="yu-r" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek"><span class="yu-d">0:00</span><button class="yu-b yu-s" data-k="s" aria-label="Sound">🔇</button></div>';
+  c.appendChild(bar);
+  const q=s=>bar.querySelector(s),line=q('.yu-line'),pp=q('.yu-pp'),rg=q('.yu-r'),tt=q('.yu-t'),dd=q('.yu-d'),sd=q('.yu-s');
+  let drag=false,hideT=0,lastTap=0,tapT=0;
+  const show=()=>{c.classList.add('yu-on');clearTimeout(hideT);if(!v.paused)hideT=setTimeout(()=>{if(!drag)c.classList.remove('yu-on')},3000)};
+  const seek=d=>{const D=v.duration;if(!isFinite(D))return;v.currentTime=Math.max(0,Math.min(D-.05,v.currentTime+d));show()};
+  const upd=()=>{const D=v.duration||0,t=v.currentTime||0;line.style.width=D?(t/D*100)+'%':'0';if(!drag){rg.value=D?Math.round(t/D*1000):0;tt.textContent=fmt(t)}dd.textContent=fmt(D)};
+  const icons=()=>{pp.textContent=(v.paused||v.ended)?'▶':'⏸';sd.textContent=v.muted?'🔇':'🔊'};
+  v.addEventListener('timeupdate',upd);v.addEventListener('loadedmetadata',upd);v.addEventListener('durationchange',upd);
+  ['play','pause','ended','volumechange'].forEach(ev=>v.addEventListener(ev,()=>{icons();if(ev==='ended'||ev==='pause')c.classList.add('yu-on');if(ev==='play')show()}));
+  rg.addEventListener('pointerdown',()=>{drag=true;clearTimeout(hideT)});
+  rg.addEventListener('input',()=>{const D=v.duration;if(isFinite(D)){v.currentTime=rg.value/1000*D;tt.textContent=fmt(v.currentTime);line.style.width=(rg.value/10)+'%'}});
+  const endDrag=()=>{if(drag){drag=false;show()}};rg.addEventListener('pointerup',endDrag);rg.addEventListener('pointercancel',endDrag);rg.addEventListener('change',endDrag);
+  bar.addEventListener('click',e=>{const b=e.target.closest('.yu-b');if(!b)return;e.stopPropagation();const k=b.dataset.k;
+   if(k==='b')seek(-10);else if(k==='f')seek(10);
+   else if(k==='p'){if(v.paused||v.ended){if(v.ended)v.currentTime=0;v.play().catch(()=>{})}else v.pause();show()}
+   else if(k==='s'){v.muted=!v.muted;window.__yauSetSnd&&window.__yauSetSnd(!v.muted);show()}});
+  v.addEventListener('click',e=>{const now=Date.now(),r=v.getBoundingClientRect(),right=(e.clientX-r.left)>r.width/2;
+   if(now-lastTap<300){clearTimeout(tapT);lastTap=0;seek(right?10:-10);return}
+   lastTap=now;clearTimeout(tapT);tapT=setTimeout(()=>{if(c.classList.contains('yu-on')&&!v.paused&&!v.ended)c.classList.remove('yu-on');else show()},300)});
+  icons();upd();
+ };
+ document.addEventListener('click',function(e){const t=e.target.closest&&e.target.closest('.yvt');if(!t)return;e.preventDefault();e.stopPropagation();window.__yauReelOpen&&window.__yauReelOpen(t.dataset.yv)},true);
+ document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('.yvt');if(t&&window.__yauReelOpen)window.__yauReelOpen(t.dataset.yv)});
+})();
 </script>
 </body></html>

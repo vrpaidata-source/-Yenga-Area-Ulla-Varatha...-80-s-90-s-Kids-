@@ -203,7 +203,7 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
   if (size < 1 || size > Number(env.MAX_COMPRESSED_BYTES || 67108864)) {
     throw new Error("COMPRESSED_TOO_LARGE");
   }
-  if (rawDuration < 0.5 || rawDuration > maxDuration || duration > maxDuration) {
+  if (rawDuration < (kind === "story" ? 0.5 : 1) || rawDuration > maxDuration || duration > maxDuration) {
     throw new Error("VIDEO_TOO_LONG");
   }
   if (kind === "story" && (rawDuration < 0.5 || rawDuration > 59 || duration > 59)) {
@@ -275,11 +275,24 @@ async function handlePut(request: Request, env: Env): Promise<Response> {
     throw new Error("SIZE_MISMATCH");
   }
 
-  const key = `${claims.u}/${claims.a}.mp4`;
+  // Organised bucket layout:  <posts|stories>/<YYYY>/<MM>/<user_id>/<asset_id>.mp4
+  // (old objects keep their old key; playback/cleanup always read the key stored in the DB row)
+  const nowD = new Date();
+  const folder = claims.k === "story" ? "stories" : "posts";
+  const key = `${folder}/${nowD.getUTCFullYear()}/${String(nowD.getUTCMonth() + 1).padStart(2, "0")}/${claims.u}/${claims.a}.mp4`;
 
   try {
     await env.VIDEO_R2.put(key, request.body, {
-      httpMetadata: { contentType: "video/mp4" }
+      httpMetadata: { contentType: "video/mp4", cacheControl: "private, no-store" },
+      customMetadata: {
+        owner: claims.u,
+        kind: claims.k,
+        asset: claims.a,
+        duration: String(claims.d),
+        width: String(claims.w ?? ""),
+        height: String(claims.h ?? ""),
+        uploaded_at: nowD.toISOString()
+      }
     });
 
     const head = await env.VIDEO_R2.head(key);

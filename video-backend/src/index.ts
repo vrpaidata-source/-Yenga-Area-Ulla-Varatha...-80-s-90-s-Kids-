@@ -280,6 +280,9 @@ type UploadClaims = {
 };
 
 async function releaseQuota(env: Env, c: UploadClaims) {
+  // Daily quota is removed: nothing was reserved in /init, so nothing to release.
+  return;
+  // eslint-disable-next-line no-unreachable
   await supabase(env, "/rest/v1/rpc/yau_release_video_upload", {
     method: "POST",
     headers: { "content-type": "application/json" },

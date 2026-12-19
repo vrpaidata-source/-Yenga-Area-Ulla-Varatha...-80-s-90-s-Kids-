@@ -309,7 +309,8 @@ const MON=['ஜன','பிப்','மார்','ஏப்','மே','ஜூ�
 const MEM=['கோலி சோடா உடைச்சு குடிச்ச அந்த கோடை நினைவிருக்கா?','ரேடியோவில் விவித பாரதி கேட்ட மாலை நேரம்…','கேசட்டை பென்சிலால ரிவைண்ட் பண்ணது யாருக்கு நினைவிருக்கு?','STD booth-ல ஒரு ரூபாய் coin போட்டு பேசின முதல் call?','தூர்தர்ஷன் ஞாயிறு படம் பார்க்க தெரு முழுக்க கூடின நாள்','கடைசி மணி அடிச்சதும் பள்ளிக்கூடத்துல ஓடின ஓட்டம்…','தபால்காரர் வந்தாரா? கடிதம் வந்துச்சா?','கல்லி கிரிக்கெட்டில் run-out சண்டை','தீபாவளிக்கு முந்தின இரவு - புது டிரஸ், பட்டாசு','சைக்கிள் கத்துகிட்டு கீழ விழுந்த முதல் நாள்','டியூஷன் முடிஞ்சு வீடு திரும்பின மாலை','பொங்கல் கரும்பு, கோலம், காணும் பொங்கல்'];
 const CH=['#80sKids','#90sKids','📻 ரேடியோ','📼 கேசட்','☎️ STD','🥤 கோலிசோடா','🏏 கல்லி','📮 தபால்'];
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;return s<60?'இப்போது':s<3600?Math.floor(s/60)+' நிமிடம் முன்':s<86400?Math.floor(s/3600)+' மணி முன்':Math.floor(s/86400)+' நாள் முன்'};
-const media=(u,id)=>!u?'':String(u).startsWith('yau-media://')?(id==null?'':'<div class="yvt yvt0" data-yv="'+esc(id)+'" role="button" tabindex="0" aria-label="Play">▶</div>'):/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)?'<video controls playsinline preload="metadata" src="'+esc(u)+'"></video>':/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(u)?'<audio controls src="'+esc(u)+'"></audio>':'<img src="'+esc(u)+'" loading="lazy" alt="">';
+const vthumb=(u,uid)=>{try{if(!uid)return'';const a=String(u).slice(12).replace(/\.mp4$/i,'');return '<img class="yvth" alt="" loading="lazy" src="'+esc((window.__sb||sb).storage.from('post-photos').getPublicUrl(uid+'/vt-'+a+'.jpg').data.publicUrl)+'" onerror="this.remove()">'}catch(_){return''}};
+const media=(u,id,uid)=>!u?'':String(u).startsWith('yau-media://')?(id==null?'':'<div class="yvt yvt0" data-yv="'+esc(id)+'" role="button" tabindex="0" aria-label="Play">'+vthumb(u,uid)+'<i class="yvp">▶</i></div>'):/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)?'<video controls playsinline preload="metadata" src="'+esc(u)+'"></video>':/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(u)?'<audio controls src="'+esc(u)+'"></audio>':'<img src="'+esc(u)+'" loading="lazy" alt="">';
 const av=(u,n)=>u?'<img src="'+esc(u)+'" alt="">':esc((n||'Y').slice(0,1).toUpperCase());
 const beepOn=()=>{try{return localStorage.getItem('yau_beep')!=='0'}catch(_){return true}};
 function beep(){if(!beepOn())return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();[[880,0],[1175,.16]].forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.06;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.11)})}catch(_){}}
@@ -320,7 +321,7 @@ const mark=h=>history.replaceState(null,'','#'+h);
 const closeAll=()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));mark('home')};
 async function names(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.length)return m;const r=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids);(r.data||[]).forEach(x=>m[x.id]=x);return m}
 async function hidden(ids){ids=[...new Set(ids)];if(!ids.length)return new Set();const r=await sb.rpc('get_profile_privacy',{p_ids:ids});return new Set((r.data||[]).filter(x=>x.hide_area).map(x=>x.user_id))}
-const mini=(p,a,x='')=>'<article class="post mini" data-id="'+p.id+'"><div class="posthead"><div class="avatar sm">'+av(a?.avatar_url,a?.username)+'</div><div class="meta"><b>'+esc(a?.username||'Member')+'</b><div class="small">'+ago(p.created_at)+'</div></div>'+x+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+media(p.image_url,p.id)+'</article>';
+const mini=(p,a,x='')=>'<article class="post mini" data-id="'+p.id+'"><div class="posthead"><div class="avatar sm">'+av(a?.avatar_url,a?.username)+'</div><div class="meta"><b>'+esc(a?.username||'Member')+'</b><div class="small">'+ago(p.created_at)+'</div></div>'+x+'</div><div class="bodytext">'+esc(p.body||'')+'</div>'+media(p.image_url,p.id,p.user_id)+'</article>';
 const prow=(x,hs)=>'<div class="feeditem prow" data-uid="'+x.id+'"><div class="avatar sm">'+av(x.avatar_url,x.username)+'</div><div><b>'+esc(x.username||'Member')+'</b><div class="small">'+(hs&&hs.has(x.id)?'':esc(x.area||''))+'</div></div></div>';
 const setB=(id,n)=>{const e=$(id);e.textContent=n>99?'99+':n;e.classList.toggle('hidden',!n)};
 async function counts(){const r=await sb.from('notifications').select('kind').eq('user_id',me.id).eq('read',false);const rows=r.data||[],m=rows.filter(x=>x.kind==='message').length;setB('cntA',rows.length-m);setB('cntM',m);document.title=(rows.length?'('+rows.length+') ':'')+'Yenga Area Dashboard'}
@@ -2473,6 +2474,7 @@ else hide()}).observe(st,{childList:true,characterData:true,subtree:true})},400)
 .yu-s{width:30px;height:30px;font-size:.9rem;background:none}
 .yu-r{flex:1;min-width:0;height:26px;accent-color:var(--lcd,#ffc400);touch-action:none;margin:0}
 .yu-t,.yu-d{min-width:34px;text-align:center}
+.yvt0 .yvth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .yvt0{min-height:84px;aspect-ratio:16/9;display:grid;place-items:center;font-size:2.4rem;color:#fff;background:linear-gradient(135deg,#0b3b3c,#14787A);line-height:1}
 </style>
 <script>

@@ -1246,7 +1246,7 @@ function mkGift(){if(document.querySelector('.yau-gift')||!document.body)return;
  pos();addEventListener('resize',pos);new MutationObserver(pos).observe(document.body,{childList:true});
  let k=0;const w=setInterval(async()=>{const api=API();if(++k>60)clearInterval(w);if(!api||!api.sb||!api.me)return;clearInterval(w);
   try{const r=await api.sb.rpc('yau_recent_joiners'),x=r.data&&r.data[0];if(!x)return;let s='';try{s=localStorage.getItem(SEEN)||''}catch(_){}if(s!==x.joined_at)g.querySelector('b').style.display='block'}catch(_){}},500)}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mkGift);else mkGift();
+
 })();
 </script>
 <style>
@@ -1537,12 +1537,12 @@ document.body.insertAdjacentHTML('beforeend','<button id="snTab" class="hidden" 
 function snClose(){$('snP').classList.remove('open');$('snBd').classList.remove('on');const g=$('gmGo');if(g&&g.textContent.includes('⏸'))g.click()}
 function wmClose(){$('wmP').classList.remove('open');$('wmBd').classList.remove('on');try{$('wmF').contentWindow.Walkman.close()}catch(_){}}
 function snOpen(){wmClose();$('snP').classList.add('open');$('snBd').classList.add('on')}
-function wmOpen(){snClose();if(window.__yauFun){window.__yauFun();return}const P=$('wmP');if(!loaded){P.innerHTML='<iframe id="wmF" title="Walkman" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;background:transparent"></iframe>';$('wmF').srcdoc=WALK;loaded=true}else{try{$('wmF').contentWindow.Walkman.open()}catch(_){}}P.classList.add('open');$('wmBd').classList.add('on')}
-$('snTab').onclick=snOpen;$('wmTab').onclick=wmOpen;$('snX').onclick=$('snBd').onclick=snClose;$('wmBd').onclick=wmClose;
+function wmOpen(){snClose();const P=$('wmP');if(!loaded){P.innerHTML='<iframe id="wmF" title="Walkman" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;background:transparent"></iframe>';$('wmF').srcdoc=WALK;loaded=true}else{try{$('wmF').contentWindow.Walkman.open()}catch(_){}}P.classList.add('open');$('wmBd').classList.add('on')}
+$('snTab').onclick=snOpen;$('wmTab').onclick=wmOpen;window.__yauSn=snOpen;window.__yauWm=wmOpen;$('snX').onclick=$('snBd').onclick=snClose;$('wmBd').onclick=wmClose;
 addEventListener('message',e=>{if(e.data==='wm-close'&&$('wmF')&&e.source===$('wmF').contentWindow)wmClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){snClose();wmClose()}});
 let sx=0,sy=0,side=0;addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;side=sx<22?1:sx>innerWidth-22?2:0},{passive:true});
-addEventListener('touchend',e=>{if(!side)return;const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(t.clientY-sy)<60){if(side===1&&dx>60)snOpen();else if(side===2&&dx<-60)wmOpen()}side=0},{passive:true});
+addEventListener('touchend',e=>{if(true)return;if(!side)return;const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(t.clientY-sy)<60){if(side===1&&dx>60)snOpen();else if(side===2&&dx<-60)wmOpen()}side=0},{passive:true});
 /* touch/tap -> game & walkman buttons appear; scroll -> hide */
 const tabsEl=[$('snTab'),$('wmTab')];
 const mvGame=()=>{const g=document.querySelector('#ntP .gm');if(g){$('snP').appendChild(g);return true}return !!document.querySelector('#snP .gm')};
@@ -1708,7 +1708,7 @@ const tokens=YAU.tokens={
 
 /* ---------------- share: normal share + count ---------------- */
 const share=YAU.share={counts:{},seen:new Set(),
- async go(p){const url=location.origin+location.pathname+(p.kind==='reel'?'#reel/':'#post/')+p.id,text=(p.text||'').trim().slice(0,100);let ok=false;
+ async go(p){if(window.__yauShareOpen){window.__yauShareOpen(p,async()=>{try{await api.rpc('add_share',{p_post:p.id});share.counts[p.id]=Math.max(1,(share.counts[p.id]||0)+(share.mine.has(String(p.id))?0:1));share.mine.add(String(p.id));share.paint()}catch(_){}});return}const url=location.origin+location.pathname+(p.kind==='reel'?'#reel/':'#post/')+p.id,text=(p.text||'').trim().slice(0,100);let ok=false;
   if(navigator.share){try{await navigator.share({title:'Yenga Area',text,url});ok=true}catch(_){}}
   else{try{await navigator.clipboard.writeText(url);api.toast('🔗 Link copy ஆச்சு!');ok=true}catch(_){prompt('Link:',url);ok=true}}
   if(ok){try{await api.rpc('add_share',{p_post:p.id});share.counts[p.id]=Math.max(1,(share.counts[p.id]||0)+(share.mine.has(String(p.id))?0:1));share.mine.add(String(p.id));share.paint()}catch(_){}}},
@@ -2767,6 +2767,16 @@ decorate();apply();side();
 #yaFun .fb{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#17120a;color:#FFC400;font-weight:700}
 #yaFun .fb b{flex:1}#yaFun .fb button,#yaFun .fb a{border:0;background:none;color:#FFC400;font-size:1.3rem;text-decoration:none}
 #yaFun iframe{flex:1;border:0;width:100%;background:#fff}
+
+#snTab,#wmTab,#mlTab,#chTab,.yau-gift,.yd-retro-btn{display:none!important}
+#yaShare,#storyCreatePanel{z-index:210}
+.ya-sg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 0 10px}
+.ya-sg button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:12px 4px;font-size:1.5rem}.ya-sg button span{font-size:.74rem;font-weight:700;color:var(--ink)}
+.ya-sp{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;text-align:left}.ya-sp small{color:var(--muted)}
+#yaFunHub{display:grid;grid-template-columns:1fr;gap:12px;padding:18px;background:#17120a;flex:1;align-content:start}
+#yaFunHub button{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:2px 12px;text-align:left;border:1px solid #ffd21f55;border-radius:18px;background:linear-gradient(#2e2e36,#1b1b22);color:#fff;padding:14px;font-size:1.8rem}
+#yaFunHub b{font-size:1rem;color:#FFC400}#yaFunHub small{grid-column:2;font-size:.75rem;color:#cfd2da;margin-top:-6px}
+#snP,#wmP,#snBd,#wmBd{z-index:120!important}
 </style>
 
 <script id="yau-home-v2-js">
@@ -2832,13 +2842,62 @@ if(vp){let x0=0,y0=0;
   if(Math.abs(dx)>55&&Math.abs(dy)<90){if(dx<0){const n=$('storyNext');n?n.click():nextGroup(1)}else{const p=$('storyPrev');p?p.click():nextGroup(-1)}}},{passive:true});
  vp.addEventListener('ended',e=>{if(e.target.tagName==='VIDEO'){const n=$('storyNext');n?n.click():nextGroup(1)}},true)}
 
-/* 5. Walkman button -> Fun corner (retro.html) */
-document.body.insertAdjacentHTML('beforeend','<div id="yaFun" role="dialog" aria-label="Fun corner"><div class="fb"><b>🎉 Fun corner</b><a href="retro.html" target="_blank" rel="noopener" aria-label="Open in new tab">↗</a><button type="button" id="yaFunX" aria-label="Close">×</button></div><iframe id="yaFunF" title="Fun corner" allow="autoplay; encrypted-media"></iframe></div>');
-const fun=$('yaFun'),ff=$('yaFunF');
-window.__yauFun=()=>{if(!ff.getAttribute('src'))ff.src='retro.html';fun.classList.add('on')};
-$('yaFunX').onclick=()=>fun.classList.remove('on');
+/* 5. Fun corner hub: Retro / Walkman / Snake (only from Me menu) */
+document.body.insertAdjacentHTML('beforeend','<div id="yaFun" role="dialog" aria-label="Fun corner"><div class="fb"><button type="button" id="yaFunBack" class="hidden" aria-label="Back">←</button><b>🎉 Fun corner</b><button type="button" id="yaFunX" aria-label="Close">×</button></div><div id="yaFunHub"><button type="button" data-f="retro">📼<b>80\'s · 90\'s Retro</b><small>retro.html</small></button><button type="button" data-f="wm">📻<b>Walkman</b><small>பாட்டு கேளுங்க</small></button><button type="button" data-f="sn">🎮<b>Snake game</b><small>பாம்பு விளையாட்டு</small></button></div><iframe id="yaFunF" class="hidden" title="Retro" allow="autoplay; encrypted-media"></iframe></div>');
+const fun=$('yaFun'),ff=$('yaFunF'),hub=$('yaFunHub'),back=$('yaFunBack');
+const hubShow=()=>{ff.classList.add('hidden');hub.classList.remove('hidden');back.classList.add('hidden')};
+window.__yauFun=()=>{hubShow();fun.classList.add('on')};
+$('yaFunX').onclick=()=>fun.classList.remove('on');back.onclick=hubShow;
+hub.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;
+ if(f==='retro'){if(!ff.getAttribute('src'))ff.src='retro.html';hub.classList.add('hidden');ff.classList.remove('hidden');back.classList.remove('hidden')}
+ else if(f==='wm'&&window.__yauWm)window.__yauWm();else if(f==='sn'&&window.__yauSn)window.__yauSn()};
 addEventListener('keydown',e=>{if(e.key==='Escape')fun.classList.remove('on')});
-const wm=$('wmTab');if(wm){wm.setAttribute('aria-label','Fun corner');wm.title='Fun corner'}
+/* old floating retro button + gift icon: hide */
+const kill=()=>QA('body>button,body>a,body>div').forEach(x=>{if(x.id&&/^(ya|yau)/i.test(x.id))return;if(x.classList.contains('yd-retro-btn')||x.classList.contains('yau-gift')||(x.textContent.length<30&&/retro/i.test(x.textContent)&&getComputedStyle(x).position==='fixed'))x.style.setProperty('display','none','important')});
+kill();new MutationObserver(kill).observe(document.body,{childList:true});
+
+/* 5b. Story: pause on close / back / scroll / app hidden */
+if(vp){const sbody=$('storyViewerBody');
+ const stop=()=>QA('video',vp).forEach(v=>{try{v.pause()}catch(_){}});
+ new MutationObserver(()=>{if(!vp.classList.contains('show')){stop();sbody.innerHTML=''}}).observe(vp,{attributes:true,attributeFilter:['class']});
+ sbody.addEventListener('scroll',stop,{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});addEventListener('pagehide',stop);addEventListener('popstate',stop);
+ const vio=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio<.5)try{e.target.pause()}catch(_){}}),{threshold:[0,.5]});
+ new MutationObserver(()=>QA('video:not([data-yaio])',sbody).forEach(v=>{v.dataset.yaio=1;vio.observe(v)})).observe(sbody,{childList:true})}
+
+/* 5c. Share sheet: chat / story / copy / WhatsApp / Facebook / download */
+document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaShare"><div class="box"><div class="head"><h2>↗ Share</h2><button class="close" id="yaShareX" aria-label="Close">×</button></div><div class="ya-sg" id="yaSg"><button type="button" data-s="chat">💬<span>Chat</span></button><button type="button" data-s="story" data-m="1">➕<span>Story</span></button><button type="button" data-s="copy">🔗<span>Copy link</span></button><button type="button" data-s="wa">🟢<span>WhatsApp</span></button><button type="button" data-s="fb">🔵<span>Facebook</span></button><button type="button" data-s="dl" data-m="1">⬇️<span>Download</span></button></div><div id="yaSchat" class="hidden"><input class="search" id="yaSq" placeholder="Username தேடு…" autocomplete="off"><div id="yaSlist"></div></div><p class="status" id="yaSmsg" aria-live="polite"></p></div></div>');
+const sh=$('yaShare');let cur=null,bump=null,mediaUrl=null,mediaType='';
+const shut=()=>sh.classList.remove('show');$('yaShareX').onclick=shut;sh.onclick=e=>{if(e.target===sh)shut()};
+const msg=t=>$('yaSmsg').textContent=t||'';
+const linkOf=p=>location.origin+location.pathname+(p.kind==='reel'?'#reel/':'#post/')+p.id;
+async function resolveMedia(p){
+ const id=String(p.id),esc=window.CSS&&CSS.escape?CSS.escape(id):id;
+ const el=Q('#rlS .rlc[data-id="'+esc+'"]')||Q('#frS .frc[data-id="'+esc+'"]')||Q('#feed article.post[data-id="'+esc+'"]')||Q('#pdBody');
+ if(!el)return null;const v=Q('video',el);let src=v&&(v.currentSrc||v.getAttribute('src')||v.dataset.src);let type='video';
+ if(!v){const im=Q('img.post-photo,.mw img,article>img,img[src^="http"]:not(.avatar img)',el);if(!im)return null;src=im.currentSrc||im.src;type='image'}
+ if(!src)return null;
+ if(src.startsWith('yau-media://')&&window.YAU_MEDIA)src=await window.YAU_MEDIA.playUrl(src.slice(12).replace(/\.mp4$/i,''));
+ return {src,type}}
+async function toFile(){const m=mediaUrl;if(!m)throw Error('no media');const r=await fetch(m.src);if(!r.ok)throw Error('fetch');const b=await r.blob();const ext=m.type==='video'?'mp4':(b.type.split('/')[1]||'jpg').replace('jpeg','jpg');return new File([b],'yenga-area-'+Date.now()+'.'+ext,{type:b.type||(m.type==='video'?'video/mp4':'image/jpeg')})}
+window.__yauShareOpen=async(p,onDone)=>{cur=p;bump=onDone;mediaUrl=null;msg('');$('yaSchat').classList.add('hidden');$('yaSlist').innerHTML='';
+ QA('#yaSg [data-m]').forEach(b=>b.classList.add('hidden'));sh.classList.add('show');
+ try{mediaUrl=await resolveMedia(p)}catch(_){}
+ if(mediaUrl)QA('#yaSg [data-m]').forEach(b=>b.classList.remove('hidden'))};
+async function people(q){const sb=window.__sb;if(!sb)return;const me=(await sb.auth.getSession()).data.session?.user?.id;
+ let r=sb.from('profiles_public').select('id,username,area').limit(8);if(me)r=r.neq('id',me);if(q)r=r.ilike('username','%'+q.replace(/[%_]/g,'')+'%');
+ const d=(await r).data||[];$('yaSlist').innerHTML=d.map(x=>'<button type="button" class="ya-sp" data-id="'+x.id+'"><b></b><small></small></button>').join('')||'<div class="small" style="padding:8px">யாரும் கிடைக்கல</div>';
+ QA('#yaSlist .ya-sp').forEach((b,i)=>{Q('b',b).textContent=d[i].username||'Member';Q('small',b).textContent=d[i].area||''})}
+let pt;$('yaSq').oninput=()=>{clearTimeout(pt);pt=setTimeout(()=>people($('yaSq').value.trim()),250)};
+$('yaSlist').onclick=async e=>{const b=e.target.closest('.ya-sp');if(!b)return;const sb=window.__sb;
+ try{const me=(await sb.auth.getSession()).data.session.user.id,r=await sb.from('messages').insert({sender_id:me,receiver_id:b.dataset.id,body:'🔗 Yenga Area: '+linkOf(cur)});if(r.error)throw r.error;msg('✓ '+Q('b',b).textContent+'-க்கு அனுப்பினேன்');bump&&bump();setTimeout(shut,900)}catch(err){msg('அனுப்ப முடியல: '+(err.message||err))}};
+$('yaSg').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b||!cur)return;const k=b.dataset.s,url=linkOf(cur),txt='Yenga Area – நம்ம ஏரியா';
+ if(k==='chat'){$('yaSchat').classList.remove('hidden');people('');return}
+ if(k==='copy'){try{await navigator.clipboard.writeText(url)}catch(_){prompt('Link:',url)}toast('🔗 Link copy ஆச்சு!');bump&&bump();shut();return}
+ if(k==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');bump&&bump();shut();return}
+ if(k==='fb'){window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');bump&&bump();shut();return}
+ if(k==='dl'){msg('Download ஆகுது…');try{const f=await toFile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg('');shut()}catch(_){window.open(mediaUrl.src,'_blank','noopener');msg('')}return}
+ if(k==='story'){msg('Story-க்கு தயார் பண்றேன்…');try{const f=await toFile(),add=$('storyAdd');if(!add)throw Error('story');shut();add.click();const dt=new DataTransfer();dt.items.add(f);const inp=$('storyFile');inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));const c=$('storyCaption');if(c)c.value='';bump&&bump();toast('Upload Story அழுத்துங்க')}catch(_){msg('இந்த media-வை Story-ல் சேர்க்க முடியல. Download பண்ணி சேருங்க.')}return}};
 
 /* 6. Language inside the Me menu (+ Fun corner shortcut) */
 document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaLang"><div class="box"><div class="head"><h2>🌐 Language</h2><button class="close" id="yaLangX" aria-label="Close">×</button></div><div class="lang-pref-grid" id="yaLangGrid"></div></div></div>');

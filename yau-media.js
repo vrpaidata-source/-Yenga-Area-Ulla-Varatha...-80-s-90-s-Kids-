@@ -632,6 +632,45 @@
     });
   }
 
+  // ====== thumbnail (poster frame) ======
+  // Grabs a frame ~1s in, makes a small JPEG, stores it in the public post-photos bucket
+  // at <userId>/vt-<assetId>.jpg. Best-effort: a failure never blocks the video post.
+  function makeThumb(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), v = document.createElement('video'), done = false;
+      function end(b) { if (done) return; done = true; try { URL.revokeObjectURL(url); } catch (e) {} resolve(b || null); }
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      var t = setTimeout(function () { end(null); }, 10000);
+      v.onerror = function () { clearTimeout(t); end(null); };
+      v.onloadedmetadata = function () {
+        try { v.currentTime = Math.min(1, (v.duration || 2) / 2); } catch (e) { clearTimeout(t); end(null); }
+      };
+      v.onseeked = function () {
+        try {
+          var k = Math.min(1, 640 / Math.max(v.videoWidth, 1));
+          var c = document.createElement('canvas');
+          c.width = Math.max(2, Math.round(v.videoWidth * k));
+          c.height = Math.max(2, Math.round(v.videoHeight * k));
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { clearTimeout(t); end(b); }, 'image/jpeg', 0.72);
+        } catch (e) { clearTimeout(t); end(null); }
+      };
+    });
+  }
+
+  async function uploadThumb(file, assetId) {
+    try {
+      var sb = window.__sb, uid = await currentUserId();
+      if (!sb || !uid || !assetId) return;
+      var b = await makeThumb(file);
+      if (!b) return;
+      var r = await sb.storage.from('post-photos').upload(uid + '/vt-' + assetId + '.jpg', b, {
+        upsert: true, contentType: 'image/jpeg', cacheControl: '31536000'
+      });
+      if (r && r.error) console.warn('[YAU_MEDIA] thumbnail upload skipped', r.error);
+    } catch (e) { console.warn('[YAU_MEDIA] thumbnail skipped', e); }
+  }
+
   // ====== public: uploadVideo ======
   async function uploadVideo(file, kind) {
     if (!file || !/^video\//i.test(file.type || '')) throw fail('UNSUPPORTED_MEDIA');
@@ -771,6 +810,10 @@
       // Story media keeps its existing 24-hour lifecycle and is not cached here.
       if (kind === 'post' && result && result.asset_id) {
         await saveLocalPostVideo(result.asset_id, blob);
+      }
+
+      if (kind === 'post' && result && result.asset_id) {
+        await uploadThumb(file, result.asset_id);
       }
 
       showProgress('முடிந்தது ✓ 100%', 100);

@@ -24,6 +24,8 @@
   var MAX_FPS = 30;
   var MAX_SHORT_SIDE = 1080;                  // 1080p cap
   var AUDIO_BPS = 96000;
+  var LOW_SHORT_SIDE = 480;   // low rendition (slow networks)
+  var LOW_VIDEO_BPS = 600000;
   var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
   var SKIP_IF_ALREADY_SMALL = true;           // already kammi bitrate MP4 na compress pannaadhe
 
@@ -327,6 +329,24 @@
     return { w: even(w * scale), h: even(h * scale), short: Math.min(even(w * scale), even(h * scale)) };
   }
 
+  function lowSize(w, h) {
+    var short = Math.min(w, h), long = Math.max(w, h);
+    var scale = Math.min(1, LOW_SHORT_SIDE / short, 854 / long);
+    return { w: even(w * scale), h: even(h * scale) };
+  }
+
+  async function pickLowCodec(w, h) {
+    var candidates = ['avc1.42001f', 'avc1.4d001f', 'avc1.42E01E'];
+    for (var i = 0; i < candidates.length; i++) {
+      var cfg = { codec: candidates[i], width: w, height: h, bitrate: LOW_VIDEO_BPS, framerate: MAX_FPS, avc: { format: 'avc' } };
+      try {
+        var sup = await VideoEncoder.isConfigSupported(cfg);
+        if (sup && sup.supported) return cfg;
+      } catch (e) {}
+    }
+    return null;
+  }
+
   async function pickVideoCodec(w, h, bps, fps) {
     var candidates = ['avc1.640028', 'avc1.4d0028', 'avc1.42001f', 'avc1.42E01E'];
     for (var i = 0; i < candidates.length; i++) {
@@ -385,6 +405,34 @@
     if (audioBuf) muxerOpts.audio = { codec: 'aac', numberOfChannels: channels, sampleRate: sampleRate };
     var muxer = new Mp4Muxer.Muxer(muxerOpts);
 
+    // ---- low (480p) rendition, encoded in the same pass; failure never breaks the main video ----
+    var lowFailed = false, lowOut = null, lowMuxer = null, lowTarget = null, lvenc = null, lowCanvas = null, lg = null;
+    var lsz = lowSize(info.width, info.height);
+    try {
+      var lcfg = (lsz.w * lsz.h < size.w * size.h) ? await pickLowCodec(lsz.w, lsz.h) : null;
+      if (lcfg) {
+        lowTarget = new Mp4Muxer.ArrayBufferTarget();
+        var lopts = {
+          target: lowTarget,
+          video: { codec: 'avc', width: lsz.w, height: lsz.h },
+          fastStart: 'in-memory',
+          firstTimestampBehavior: 'offset'
+        };
+        if (audioBuf) lopts.audio = { codec: 'aac', numberOfChannels: channels, sampleRate: sampleRate };
+        lowMuxer = new Mp4Muxer.Muxer(lopts);
+        lvenc = new VideoEncoder({
+          output: function (chunk, meta) { try { lowMuxer.addVideoChunk(chunk, meta); } catch (e) { lowFailed = true; } },
+          error: function () { lowFailed = true; }
+        });
+        lvenc.configure(lcfg);
+        lowCanvas = document.createElement('canvas');
+        lowCanvas.width = lsz.w; lowCanvas.height = lsz.h;
+        lg = lowCanvas.getContext('2d', { alpha: false });
+      }
+    } catch (lowSetupError) {
+      lowFailed = true; lvenc = null; lowMuxer = null;
+    }
+
     var encError = null;
     var venc = new VideoEncoder({
       output: function (chunk, meta) { muxer.addVideoChunk(chunk, meta); },
@@ -395,7 +443,10 @@
     var aenc = null;
     if (audioBuf) {
       aenc = new AudioEncoder({
-        output: function (chunk, meta) { muxer.addAudioChunk(chunk, meta); },
+        output: function (chunk, meta) {
+          muxer.addAudioChunk(chunk, meta);
+          if (lowMuxer && !lowFailed) { try { lowMuxer.addAudioChunk(chunk, meta); } catch (e) { lowFailed = true; } }
+        },
         error: function (e) { encError = e; }
       });
       aenc.configure(acfg);
@@ -499,6 +550,14 @@
               }
               venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
+              if (lvenc && !lowFailed) {
+                try {
+                  lg.drawImage(video, 0, 0, lsz.w, lsz.h);
+                  var lf = new VideoFrame(lowCanvas, { timestamp: Math.round(rel * 1e6) });
+                  lvenc.encode(lf, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
+                  lf.close();
+                } catch (le) { lowFailed = true; }
+              }
               frameCount++;
               nextKeep = rel + minGap;
               lastMedia = t;
@@ -532,14 +591,27 @@
       // Every sampled frame was pure black -> the browser gave us blank frames. Never upload that.
       if (litSamples === 0 && darkSamples >= 3) throw fail('BLACK_FRAMES');
       muxer.finalize();
+      if (lvenc && lowMuxer && !lowFailed) {
+        try {
+          await lvenc.flush();
+          lvenc.close();
+          lowMuxer.finalize();
+          if (!lowFailed && lowTarget.buffer && lowTarget.buffer.byteLength > 0) {
+            lowOut = new Blob([lowTarget.buffer], { type: 'video/mp4' });
+          }
+        } catch (le2) { lowOut = null; }
+      }
     } finally {
+      try { if (lvenc && lvenc.state !== 'closed') lvenc.close(); } catch (e) {}
       URL.revokeObjectURL(url);
       video.removeAttribute('src');
       video.load();
       if (video.parentNode) video.parentNode.removeChild(video);
     }
 
-    return new Blob([target.buffer], { type: 'video/mp4' });
+    var outBlob = new Blob([target.buffer], { type: 'video/mp4' });
+    if (lowOut && lowOut.size > 0 && lowOut.size < outBlob.size) outBlob.lowBlob = lowOut;
+    return outBlob;
   }
 
   // ====== upload (progress-oda) ======
@@ -672,17 +744,28 @@
       var finalSize = blob === file
         ? { w: info.width, h: info.height }
         : outSize;
+      var lowBlob = (blob !== file && blob.lowBlob && blob.lowBlob.size > 0) ? blob.lowBlob : null;
       var init = await api('/api/video/init', {
         media_kind: kind,
         duration_seconds: info.duration,
         size_bytes: blob.size,
+        low_size_bytes: lowBlob ? lowBlob.size : 0,
         width: finalSize.w,
         height: finalSize.h
       });
 
       var result = await putWithProgress(init.upload_url, blob, function (p) {
-        setP(70 + p * 0.29);
+        setP(70 + p * (lowBlob ? 0.22 : 0.29));
       });
+
+      // Low (480p) copy for slow networks. Best-effort: the video is already live without it.
+      if (lowBlob && init.upload_low_url) {
+        try {
+          await putWithProgress(init.upload_low_url, lowBlob, function (p) { setP(92 + p * 0.07); });
+        } catch (lowErr) {
+          console.warn('[YAU_MEDIA] low rendition upload skipped', lowErr);
+        }
+      }
 
       // Cache only post media on the uploader's current browser/device.
       // Story media keeps its existing 24-hour lifecycle and is not cached here.
@@ -713,20 +796,47 @@
   }
 
   var playCache = {};
+  var playInflight = {};
   var lastCleanup = 0;
-  async function playUrl(assetId) {
+
+  // Slow / data-saver network -> low (480p) copy first.
+  function preferLow() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return false;
+      if (c.saveData) return true;
+      var t = c.effectiveType;
+      if (t === 'slow-2g' || t === '2g' || t === '3g') return true;
+      if (typeof c.downlink === 'number' && c.downlink > 0 && c.downlink < 1.5) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  // -> { url (full quality), low (480p or null), pick (best for current network) }
+  async function playSources(assetId) {
     if (Date.now() - lastCleanup > 10 * 60 * 1000) {
       lastCleanup = Date.now();
-      await cleanupLocalPostVideos();
+      cleanupLocalPostVideos();
     }
     var localUrl = await getLocalPostVideo(assetId);
-    if (localUrl) return localUrl;
+    if (localUrl) return { url: localUrl, low: null, pick: localUrl };
 
     var hit = playCache[assetId];
-    if (hit && hit.exp - Date.now() > 10 * 60 * 1000) return hit.url;
-    var r = await api('/api/video/play', { asset_id: assetId });
-    playCache[assetId] = { url: r.url, exp: r.expires_at };
-    return r.url;
+    if (!(hit && hit.exp - Date.now() > 10 * 60 * 1000)) {
+      if (!playInflight[assetId]) {
+        playInflight[assetId] = api('/api/video/play', { asset_id: assetId }).then(function (r) {
+          playCache[assetId] = { url: r.url, low: r.low_url || null, exp: r.expires_at };
+          return playCache[assetId];
+        }).then(function (v) { delete playInflight[assetId]; return v; },
+                function (e) { delete playInflight[assetId]; throw e; });
+      }
+      hit = await playInflight[assetId];
+    }
+    return { url: hit.url, low: hit.low, pick: (hit.low && preferLow()) ? hit.low : hit.url };
+  }
+
+  async function playUrl(assetId) {
+    return (await playSources(assetId)).pick;
   }
 
   window.YAU_MEDIA = {
@@ -734,6 +844,7 @@
     linkAsset: linkAsset,
     cancelAsset: cancelAsset,
     playUrl: playUrl,
+    playSources: playSources,
     onProgress: null,
     limits: { maxSourceBytes: MAX_SOURCE_BYTES, maxDurationSeconds: MAX_DURATION_S, maxOutputBytes: MAX_OUTPUT_BYTES }
   };

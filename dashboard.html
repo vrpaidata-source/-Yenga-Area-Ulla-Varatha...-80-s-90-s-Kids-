@@ -2527,4 +2527,61 @@ else hide()}).observe(st,{childList:true,characterData:true,subtree:true})},400)
  document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('.yvt');if(t&&window.__yauReelOpen)window.__yauReelOpen(t.dataset.yv)});
 })();
 </script>
+<style id="yau-create-options">
+#yauOpt{margin:10px 0;padding:6px 12px;border:1px solid #D9E4E2;border-radius:18px;background:#fff}#yauOpt.hidden{display:none}
+.yo-seg{display:flex;gap:6px;margin:8px 0}.yo-seg button{flex:1;padding:9px 4px;border:1.5px solid #D9E4E2;border-radius:12px;background:#fff;font:700 .85rem inherit;color:#0B3B3C}.yo-seg button.on{background:#0B3B3C;color:#fff;border-color:#0B3B3C}.yo-seg button:disabled{opacity:.35}
+.yo-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #eef3f2}.yo-row small{display:block;color:#6b7f7d;font-size:.75rem}
+.yo-row input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:99px;background:#cfd8d6;position:relative;transition:.2s}.yo-row input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.yo-row input:checked{background:#14787A}.yo-row input:checked::after{left:21px}
+.yo-hint{margin:6px 0 4px;text-align:center;font-size:.75rem;color:#6b7f7d}#crPrev{touch-action:pan-x}#crPrev video,#crPrev img{max-width:100%;border-radius:14px}
+#ygScrim{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s}#ygScrim.on{opacity:1;pointer-events:auto}
+#ygSheet{position:fixed;left:0;right:0;bottom:0;z-index:100001;background:#fff;border-radius:22px 22px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .28s ease;box-shadow:0 -8px 30px rgba(0,0,0,.2)}#ygSheet.on{transform:none}
+#ygH{padding:12px 0;touch-action:none;display:flex;justify-content:center}#ygH i{width:44px;height:5px;border-radius:9px;background:#cfd8d6}
+.yg-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}.yg-chips button{flex:none;padding:8px 14px;border:1.5px solid #D9E4E2;border-radius:99px;background:#fff;font-weight:700;color:#0B3B3C}.yg-chips button.on{background:#14787A;color:#fff;border-color:#14787A}
+#ygSheet label{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.85rem;margin:8px 0}#ygSheet label span{width:84px}#ygSheet input[type=range]{flex:1}.yg-btns{display:flex;gap:8px;margin-top:10px}.yg-btns button{flex:1;padding:11px;border-radius:12px;border:1.5px solid #D9E4E2;background:#fff;font-weight:700}.yg-btns #ygDone{background:#0B3B3C;color:#fff;border-color:#0B3B3C}
+.yau-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#fff1c9;font-size:.7rem;font-weight:700}
+.yau-sens .bodytext,.yau-sens .post-video-wrap,.yau-sens .post-photo{filter:blur(26px)!important;pointer-events:none;user-select:none}
+.yau-cover{position:absolute;left:16px;right:16px;top:52%;transform:translateY(-50%);z-index:3;text-align:center;padding:16px;border-radius:18px;background:rgba(11,59,60,.88);color:#fff}.yau-cover small{display:block;margin:4px 0 10px;opacity:.85}.yau-cover button{padding:9px 18px;border:0;border-radius:12px;background:#fff;color:#0B3B3C;font-weight:700}
+</style>
+<script id="yau-create-options-js">
+(()=>{const $=id=>document.getElementById(id),
+PRE={normal:['Normal',''],retro:['90s Retro','sepia(.35) contrast(1.1) saturate(1.25) hue-rotate(-8deg)'],vhs:['VHS','contrast(1.2) saturate(1.5) hue-rotate(8deg) brightness(.95)'],sepia:['Sepia','sepia(.9)'],bw:['B&W','grayscale(1) contrast(1.1)'],warm:['Warm','sepia(.25) saturate(1.3) hue-rotate(-12deg)'],cool:['Cool','saturate(1.1) hue-rotate(15deg) brightness(1.03)']};
+let S,opts=null,box,prev;const fresh=()=>S={t:'feed',p:'normal',b:100,c:100,s:100};fresh();
+const filt=()=>(PRE[S.p][1]+' brightness('+S.b/100+') contrast('+S.c/100+') saturate('+S.s/100+')').trim(),dirty=()=>S.p!=='normal'||S.b!==100||S.c!==100||S.s!==100;
+const paint=()=>{prev.querySelectorAll('video,img').forEach(e=>e.style.filter=filt())};
+const chips=()=>{$('ygChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.p))};
+const sheet=on=>{$('ygSheet').classList.toggle('on',on);$('ygScrim').classList.toggle('on',on)};
+const setType=t=>{S.t=t;$('yoType').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
+const reset=()=>{fresh();['yoSens','yoAi'].forEach(i=>$(i).checked=false);['yoCom','yoShr'].forEach(i=>$(i).checked=true);['ygB','ygC','ygS'].forEach(i=>$(i).value=100);setType('feed');chips();sheet(false);box.classList.add('hidden')};
+const sync=()=>{if(!prev.children.length){reset();return}box.classList.remove('hidden');const v=prev.querySelector('video');$('yoType').querySelector('[data-t=reel]').disabled=!v;if(!v&&S.t==='reel')setType('feed');
+ if(v){v.removeAttribute('controls');v.loop=true;v.muted=true;v.play().catch(()=>{})}paint()};
+const toStory=async el=>{try{const b=await (await fetch(el.src)).blob(),f=new File([b],'story.'+(b.type.split('/')[1]||'mp4').replace('quicktime','mov'),{type:b.type}),d=new DataTransfer();d.items.add(f);const si=$('storyFile');si.files=d.files;si.dispatchEvent(new Event('change',{bubbles:true}));const c=$('storyCaption');if(c)c.value=$('crTxt').value;$('crX').click();$('storyUploadBtn').click();prev.innerHTML=''}catch(err){$('crSt').textContent='Story upload failed: '+err.message}};
+const init=()=>{prev=$('crPrev');const go=$('crGo'),st=$('status');if(!prev||!go||!st||$('yauOpt'))return !!$('yauOpt');
+ const row=(id,t,d,on)=>'<label class="yo-row"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'></label>';
+ prev.insertAdjacentHTML('afterend','<div id="yauOpt" class="hidden"><div class="yo-seg" id="yoType"><button type="button" data-t="feed" class="on">📝 Feed</button><button type="button" data-t="reel">🎞️ Reel</button><button type="button" data-t="story">📖 Story</button></div>'+row('yoSens','Sensitive content','Strong language, disturbing or mature scenes')+row('yoAi','AI-generated or edited','Made or altered using AI')+row('yoCom','Allow comments','',1)+row('yoShr','Allow sharing','',1)+'<p class="yo-hint">⬆️ Swipe up from the bottom of the video for Color grade</p></div>');
+ document.body.insertAdjacentHTML('beforeend','<div id="ygScrim"></div><div id="ygSheet"><div id="ygH"><i></i></div><div class="yg-chips" id="ygChips">'+Object.keys(PRE).map(k=>'<button type="button" data-p="'+k+'"'+(k==='normal'?' class="on"':'')+'>'+PRE[k][0]+'</button>').join('')+'</div><label><span>Brightness</span><input type="range" id="ygB" min="60" max="140" value="100"></label><label><span>Contrast</span><input type="range" id="ygC" min="60" max="140" value="100"></label><label><span>Saturation</span><input type="range" id="ygS" min="0" max="200" value="100"></label><div class="yg-btns"><button type="button" id="ygReset">Reset</button><button type="button" id="ygDone">Done</button></div></div>');
+ box=$('yauOpt');$('yoType').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)setType(b.dataset.t)};
+ $('ygChips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){S.p=b.dataset.p;chips();paint()}};
+ [['ygB','b'],['ygC','c'],['ygS','s']].forEach(([i,k])=>$(i).oninput=e=>{S[k]=+e.target.value;paint()});
+ $('ygReset').onclick=()=>{S.p='normal';S.b=S.c=S.s=100;['ygB','ygC','ygS'].forEach(i=>$(i).value=100);chips();paint()};
+ $('ygDone').onclick=$('ygScrim').onclick=()=>sheet(false);
+ let g=null;$('ygH').addEventListener('pointerdown',e=>g={y:e.clientY,h:1});
+ prev.addEventListener('pointerdown',e=>{const r=prev.getBoundingClientRect();g={y:e.clientY,x:e.clientX,bot:e.clientY>r.top+r.height*.6}});
+ addEventListener('pointermove',e=>{if(!g)return;const dy=e.clientY-g.y;if(g.h&&dy>36){sheet(false);g=null}else if(g.bot&&dy<-36&&prev.querySelector('video,img')){sheet(true);g=null}});
+ addEventListener('pointerup',e=>{if(g&&!g.h&&Math.abs(e.clientY-g.y)<8&&Math.abs(e.clientX-g.x)<8){const v=prev.querySelector('video');if(v)v.paused?v.play():v.pause()}g=null});
+ new MutationObserver(sync).observe(prev,{childList:true});sync();
+ go.addEventListener('click',e=>{const m=prev.querySelector('video,img');if(S.t==='story'&&m){e.stopImmediatePropagation();e.preventDefault();toStory(m);return}
+  opts=null;const o={};if(S.t!=='feed')o.post_type=S.t;if($('yoSens').checked)o.is_sensitive=true;if($('yoAi').checked)o.is_ai=true;if(!$('yoCom').checked)o.allow_comments=false;if(!$('yoShr').checked)o.allow_share=false;if(dirty())o.edit_json={f:filt(),p:S.p,b:S.b,c:S.c,s:S.s};if(Object.keys(o).length)opts=o},true);
+ new MutationObserver(async()=>{if(st.textContent!=='Posted!'||!opts)return;const o=opts;opts=null;try{const sb=window.__sb,u=(await sb.auth.getSession()).data.session.user,q=await sb.from('posts').select('id').eq('user_id',u.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;const r=await sb.from('posts').update(o).eq('id',id).eq('user_id',u.id);if(r.error)console.warn('create options not saved (run setup_create_options.sql):',r.error.message)}catch(err){console.warn('create options',err)}}).observe(st,{childList:true,characterData:true,subtree:true});
+ return true};
+const iv=setInterval(()=>{try{if(init())clearInterval(iv)}catch(e){console.warn('create-options',e);clearInterval(iv)}},400);
+/* feed: apply colour grade, AI badge and sensitive blur */
+let me=null,tt;const enh=async()=>{const sb=window.__sb,arts=[...document.querySelectorAll('#feed article.post[data-id]:not([data-ye])')];if(!sb||!arts.length)return;arts.forEach(a=>a.dataset.ye=1);
+ try{if(!me){const s=(await sb.auth.getSession()).data.session;me=s&&s.user&&s.user.id}
+  const r=await sb.from('posts').select('id,is_sensitive,is_ai,edit_json').in('id',arts.map(a=>a.dataset.id));if(r.error||!r.data)return;const m={};r.data.forEach(x=>m[x.id]=x);
+  arts.forEach(a=>{const x=m[a.dataset.id];if(!x||!a.isConnected)return;const f=x.edit_json&&x.edit_json.f;if(f)a.querySelectorAll('video.post-video,img.post-photo').forEach(e=>e.style.filter=f);
+   const meta=a.querySelector('.meta');if(x.is_ai&&meta)meta.insertAdjacentHTML('beforeend','<span class="yau-tag">🤖 AI</span>');
+   if(x.is_sensitive){if(a.querySelector('.del')){if(meta)meta.insertAdjacentHTML('beforeend','<span class="yau-tag">Sensitive</span>')}else{a.classList.add('yau-sens');a.insertAdjacentHTML('beforeend','<div class="yau-cover"><b>🚫 Sensitive content</b><small>This post may contain material some viewers find disturbing.</small><button type="button">View anyway</button></div>');a.querySelector('.yau-cover button').onclick=()=>{a.classList.remove('yau-sens');a.querySelector('.yau-cover').remove()}}}})}catch(e){console.warn('feed options',e)}};
+const fd=$('feed');if(fd){new MutationObserver(()=>{clearTimeout(tt);tt=setTimeout(enh,120)}).observe(fd,{childList:true});enh()}
+})();
+</script>
 </body></html>

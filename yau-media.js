@@ -17,6 +17,8 @@
   var MUXER_SRC = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
 
   var MAX_SOURCE_BYTES = 150 * 1024 * 1024;   // 150 MiB
+  var MAX_STORY_SOURCE_BYTES = 50 * 1024 * 1024; // story source video max 50 MB (then compressed)
+  var STORY_MIN_S = 0.5, STORY_MAX_S = 59;
   var MAX_DURATION_S = 179;                   // strict 2m59s maximum
   var MAX_OUTPUT_BYTES = 64 * 1024 * 1024;    // Worker MAX_COMPRESSED_BYTES-oda match aganum
   var MAX_FPS = 30;
@@ -78,6 +80,15 @@
     ui = null;
   }
 
+  // ONE continuous counter 0 -> 100 for the whole job (prepare + compress + upload).
+  // Never goes backwards, and 100% is shown only after the video is safely in R2.
+  var lastPct = 0;
+  function setP(pct) {
+    pct = Math.max(lastPct, Math.min(99, Math.round(pct)));
+    lastPct = pct;
+    showProgress('வீடியோ பதிவேற்றம்… ' + pct + '%', pct);
+  }
+
   // User-ku theriyura message mattum inga. Technical details engayum kaatta koodathu.
   var MSG = {
     GENERIC: 'வீடியோவை பதிவேற்ற முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
@@ -86,7 +97,8 @@
     UNREADABLE: 'இந்த வீடியோவைத் திறக்க முடியவில்லை. வேறு வீடியோவை முயற்சிக்கவும்.',
     TOO_BIG: 'வீடியோ 150 MB-க்கு கீழே இருக்க வேண்டும்.',
     TOO_LONG: 'வீடியோ அதிகபட்சம் 179 வினாடிகள் (2 நிமிடம் 59 வினாடிகள்) மட்டுமே இருக்க வேண்டும்.',
-    STORY_LEN: 'ஸ்டோரி வீடியோ 0.5 முதல் 59 வினாடிகள் இருக்க வேண்டும்.',
+    STORY_LEN: 'ஸ்டோரி வீடியோ அதிகபட்சம் 59 வினாடிகள் இருக்க வேண்டும்.',
+    STORY_BIG: 'ஸ்டோரி வீடியோ 50 MB-க்கு கீழே இருக்க வேண்டும்.',
     TOO_LARGE_OUT: 'இந்த வீடியோ மிகப் பெரியது. சிறிய வீடியோவை முயற்சிக்கவும்.',
     UNSUPPORTED: 'இந்த போனில் இந்த வீடியோவை பாதுகாப்பாக மாற்ற முடியவில்லை. MP4 வீடியோவை முயற்சிக்கவும்.',
     NETWORK: 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
@@ -96,7 +108,7 @@
   var CODE_TO_MSG = {
     NO_SB: 'LOGIN', NO_SESSION: 'LOGIN', AUTH_REQUIRED: 'LOGIN', AUTH_INVALID: 'LOGIN',
     UNSUPPORTED_MEDIA: 'NOT_VIDEO', UNREADABLE: 'UNREADABLE',
-    SOURCE_TOO_LARGE: 'TOO_BIG', VIDEO_TOO_LONG: 'TOO_LONG', VIDEO_TOO_SHORT: 'STORY_LEN',
+    SOURCE_TOO_LARGE: 'TOO_BIG', VIDEO_TOO_LONG: 'TOO_LONG', VIDEO_TOO_SHORT: 'STORY_LEN', STORY_TOO_LARGE: 'STORY_BIG',
     COMPRESSED_TOO_LARGE: 'TOO_LARGE_OUT', BITRATE_TOO_HIGH: 'TOO_LARGE_OUT',
     NO_H264: 'UNSUPPORTED', NO_WEBCODECS: 'UNSUPPORTED', NO_AAC: 'UNSUPPORTED',
     NETWORK: 'NETWORK', QUOTA_REJECTED: 'QUOTA',
@@ -291,7 +303,7 @@
       v.muted = true;
       v.onloadedmetadata = function () {
         var info = { duration: Number(v.duration), width: Number(v.videoWidth), height: Number(v.videoHeight) };
-        if (!isFinite(info.duration) || info.duration < 1 || !info.width || !info.height) {
+        if (!isFinite(info.duration) || info.duration < STORY_MIN_S || !info.width || !info.height) {
           finish(fail('UNREADABLE'));
           return;
         }
@@ -389,26 +401,26 @@
       aenc.configure(acfg);
     }
 
-    // ---- audio encode ----
-    if (audioBuf && aenc) {
-      var total = audioBuf.length, step = sampleRate; // 1 sec chunks
-      for (var off = 0; off < total; off += step) {
-        var n = Math.min(step, total - off);
+    // ---- audio encode (interleaved with video so the MP4 is properly muxed) ----
+    var audioTotal = audioBuf ? audioBuf.length : 0, audioOff = 0;
+    function pumpAudio(untilSec) {
+      if (!audioBuf || !aenc) return;
+      var limit = Math.min(audioTotal, Math.floor(untilSec * sampleRate));
+      var step = Math.floor(sampleRate / 2); // 0.5 sec chunks
+      while (audioOff < limit) {
+        var n = Math.min(step, audioTotal - audioOff);
         var planar = new Float32Array(n * channels);
         for (var c = 0; c < channels; c++) {
-          planar.set(audioBuf.getChannelData(c).subarray(off, off + n), c * n);
+          planar.set(audioBuf.getChannelData(c).subarray(audioOff, audioOff + n), c * n);
         }
         var ad = new AudioData({
           format: 'f32-planar', sampleRate: sampleRate, numberOfFrames: n,
-          numberOfChannels: channels, timestamp: Math.round(off / sampleRate * 1e6), data: planar
+          numberOfChannels: channels, timestamp: Math.round(audioOff / sampleRate * 1e6), data: planar
         });
         aenc.encode(ad);
         ad.close();
-        if (encError) throw encError;
-        if (aenc.encodeQueueSize > 20) await new Promise(function (r) { aenc.addEventListener('dequeue', r, { once: true }); });
+        audioOff += n;
       }
-      await aenc.flush();
-      aenc.close();
     }
 
     // ---- video encode (frames from a <video> element) ----
@@ -418,11 +430,28 @@
     video.playsInline = true;
     video.preload = 'auto';
     video.playbackRate = PLAYBACK_RATE;
+    // IMPORTANT: attach to DOM. A detached video often draws BLACK frames on mobile.
+    video.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
+    video.setAttribute('playsinline', '');
+    document.body.appendChild(video);
     video.src = url;
 
     var canvas = document.createElement('canvas');
     canvas.width = size.w; canvas.height = size.h;
-    var g = canvas.getContext('2d', { alpha: false });
+    var g = canvas.getContext('2d', { alpha: false, willReadFrequently: false });
+    var probe = document.createElement('canvas');
+    probe.width = 16; probe.height = 16;
+    var pg = probe.getContext('2d', { willReadFrequently: true });
+    var sameSize = size.w === info.width && size.h === info.height;
+    var litSamples = 0, darkSamples = 0;
+    function sampleLuma() {
+      try {
+        pg.drawImage(canvas, 0, 0, 16, 16);
+        var d = pg.getImageData(0, 0, 16, 16).data, t = 0;
+        for (var i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2];
+        if (t > 200) litSamples++; else darkSamples++;
+      } catch (e) {}
+    }
 
     try {
       await new Promise(function (res, rej) {
@@ -458,8 +487,16 @@
             var rel = t - firstMedia;
 
             if (t > lastMedia && rel >= nextKeep - 0.004) {
-              g.drawImage(video, 0, 0, size.w, size.h);
-              var frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
+              pumpAudio(rel + 1);
+              var frame = null;
+              if (sameSize) {
+                try { frame = new VideoFrame(video, { timestamp: Math.round(rel * 1e6) }); } catch (e) { frame = null; }
+              }
+              if (!frame) {
+                g.drawImage(video, 0, 0, size.w, size.h);
+                if (frameCount % 15 === 0) sampleLuma();
+                frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
+              }
               venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
               frameCount++;
@@ -487,14 +524,19 @@
         });
       });
 
+      pumpAudio(Infinity);
+      if (aenc) { await aenc.flush(); aenc.close(); }
       await venc.flush();
       venc.close();
       if (encError) throw encError;
+      // Every sampled frame was pure black -> the browser gave us blank frames. Never upload that.
+      if (litSamples === 0 && darkSamples >= 3) throw fail('BLACK_FRAMES');
       muxer.finalize();
     } finally {
       URL.revokeObjectURL(url);
       video.removeAttribute('src');
       video.load();
+      if (video.parentNode) video.parentNode.removeChild(video);
     }
 
     return new Blob([target.buffer], { type: 'video/mp4' });
@@ -522,14 +564,15 @@
   async function uploadVideo(file, kind) {
     if (!file || !/^video\//i.test(file.type || '')) throw fail('UNSUPPORTED_MEDIA');
     if (kind !== 'post' && kind !== 'story') throw fail('INVALID_MEDIA_KIND');
+    if (kind === 'story' && file.size > MAX_STORY_SOURCE_BYTES) throw fail('STORY_TOO_LARGE');
     if (file.size > MAX_SOURCE_BYTES) throw fail('SOURCE_TOO_LARGE');
 
     try {
-      showProgress('வீடியோ தயாராகிறது…', 2);
+      lastPct = 0; setP(1);
       var info = await probeVideo(file);
-      if (!isFinite(info.duration) || info.duration < 0.5) throw fail('UNREADABLE');
+      if (!isFinite(info.duration) || info.duration < (kind === 'story' ? STORY_MIN_S : 1)) throw fail('UNREADABLE');
       if (info.duration > MAX_DURATION_S) throw fail('VIDEO_TOO_LONG');
-      if (kind === 'story' && (info.duration < 0.5 || info.duration > 59)) {
+      if (kind === 'story' && (info.duration < STORY_MIN_S || info.duration > STORY_MAX_S)) {
         throw fail('VIDEO_TOO_SHORT');
       }
 
@@ -545,7 +588,7 @@
       if (alreadySmall) {
         // Already compliant MP4: avoid needless re-encoding and preserve its quality.
         blob = file;
-        showProgress('பதிவேற்றம் ஆகிறது…', 60);
+        setP(70);
       } else {
         if (!canCompress()) {
           // On browsers without WebCodecs, preserve a compliant MP4 unchanged.
@@ -555,7 +598,7 @@
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
           if (!canKeepOriginal) throw fail('NO_WEBCODECS');
           blob = file;
-          showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 60);
+          setP(70);
         } else {
 
         // First target: 85% reduction. Second target: 75% reduction.
@@ -570,10 +613,7 @@
           var candidate = null;
           try {
             candidate = await compress(file, info, targets[attempt], function (p) {
-              showProgress(
-                'வீடியோ தயாராகிறது…',
-                Math.min(60, Math.max(2, p * 0.60))
-              );
+              setP(3 + p * 0.67);
             });
           } catch (encodeError) {
             // Compression failure must not create a silent/corrupt video.
@@ -598,7 +638,7 @@
           var q = null;
           try {
             q = await compress(file, info, Math.min(MAX_OUTPUT_BYTES, qBytes), function (p) {
-              showProgress('வீடியோ தயாராகிறது…', Math.min(60, Math.max(2, p * 0.60)));
+              setP(3 + p * 0.67);
             });
           } catch (qualityError) {
             console.warn('[YAU_MEDIA] quality encode failed; trying safe fallback', qualityError);
@@ -616,7 +656,7 @@
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
           if (originalMp4Safe) {
             blob = file;
-            showProgress('அசல் வீடியோ தரம் பாதுகாக்கப்படுகிறது…', 60);
+            setP(70);
           } else {
             throw fail('COMPRESSED_TOO_LARGE');
           }
@@ -628,7 +668,7 @@
         throw fail('COMPRESSED_TOO_LARGE');
       }
 
-      showProgress('பதிவேற்றம் ஆகிறது…', 60);
+      setP(70);
       var finalSize = blob === file
         ? { w: info.width, h: info.height }
         : outSize;
@@ -641,7 +681,7 @@
       });
 
       var result = await putWithProgress(init.upload_url, blob, function (p) {
-        showProgress('பதிவேற்றம் ஆகிறது…', 60 + p * 0.39);
+        setP(70 + p * 0.29);
       });
 
       // Cache only post media on the uploader's current browser/device.
@@ -650,7 +690,7 @@
         await saveLocalPostVideo(result.asset_id, blob);
       }
 
-      showProgress('முடிந்தது ✓', 100);
+      showProgress('முடிந்தது ✓ 100%', 100);
       return result;
     } catch (err) {
       throw friendly(err);

@@ -239,7 +239,7 @@ function reelHook(S,P){
 const rw=setInterval(()=>{const S=$('frS');if(S&&sb()){clearInterval(rw);reelHook(S,$('frP'))}},800);
 
 /* ---------- Create page: colour tool (photo + video) with song buttons ---------- */
-const MAXV=20,ED={f:null,img:null,kind:'',v:{b:0,c:0,s:0,w:0},live:null,crop:{x:0,y:0,w:1,h:1},cropOn:false,lock:null,iw:0,ih:0},PRE={Original:[0,0,0,0],Auto:[4,10,18,6],Warm:[5,5,10,35],Cool:[0,5,0,-35],'B&W':[0,10,-100,0],Vivid:[5,15,40,0]};
+const MAXV=179,ED={f:null,img:null,kind:'',v:{b:0,c:0,s:0,w:0},live:null,crop:{x:0,y:0,w:1,h:1},cropOn:false,lock:null,iw:0,ih:0},PRE={Original:[0,0,0,0],Auto:[4,10,18,6],Warm:[5,5,10,35],Cool:[0,5,0,-35],'B&W':[0,10,-100,0],Vivid:[5,15,40,0]};
 function adjust(x,w,h,v){const d=x.getImageData(0,0,w,h),a=d.data,B=v.b*2.55,C=v.c*2.55,f=(259*(C+255))/(255*(259-C)),S=1+v.s/100,W=v.w*.6;
  for(let i=0;i<a.length;i+=4){let r=a[i],g=a[i+1],b=a[i+2];r=f*(r-128)+128+B;g=f*(g-128)+128+B;b=f*(b-128)+128+B;
   const y=.299*r+.587*g+.114*b;r=y+(r-y)*S;g=y+(g-y)*S;b=y+(b-y)*S;r+=W;b-=W;
@@ -291,7 +291,7 @@ function bindCrop(){const el=$('ysCr'),w=$('ysCw');if(!el||!w)return;let st=null
  const end=()=>{st=null};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 /* IMAGE button on Create page -> phone picker -> Edit page */
 function interceptImage(){document.addEventListener('click',e=>{const b=e.target.closest('.crf [data-m="img"],.crf [data-m="vid"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
- const i=document.createElement('input');i.type='file';i.accept=b.dataset.m==='vid'?'video/*':'image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;YAU.create.attach(f,'rmImgPv');openEditor()};i.click()},true)}
+ const i=document.createElement('input');i.type='file';i.accept=b.dataset.m==='vid'?'video/*':'image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;YAU.create.attach(f,'rmImgPv')};i.click()},true)}
 function openEditor(){const C=YAU.create,f=C.file;if(!f)return;
  ED.f=f;ED.v={b:0,c:0,s:0,w:0};ED.img=null;ED.crop={x:0,y:0,w:1,h:1};ED.cropOn=false;ED.lock=null;ED.iw=0;ED.ih=0;
  ED.kind=/^video\//.test(f.type)?'vid':(/^image\//.test(f.type)&&!/gif/.test(f.type))?'img':'';
@@ -302,7 +302,7 @@ function openEditor(){const C=YAU.create,f=C.file;if(!f)return;
  p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const q=PRE[b.dataset.pre];'bcsw'.split('').forEach((k,j)=>ED.v[k]=q[j]);p.querySelectorAll('[data-pre]').forEach(x=>x.classList.toggle('on',x===b));draw()});
  p.querySelectorAll('[data-crop]').forEach(b=>b.onclick=()=>{setCropMode(b.dataset.crop);p.querySelectorAll('[data-crop]').forEach(x=>x.classList.toggle('on',x===b))});
  bindCrop();
- if(ED.kind==='img'){const img=new Image();img.onload=()=>{ED.img=img;draw()};img.src=URL.createObjectURL(f)}else{startEdLive();const t=document.createElement('video'),tu=URL.createObjectURL(f);t.preload='metadata';t.onloadedmetadata=()=>{URL.revokeObjectURL(tu);if(isFinite(t.duration)&&t.duration>MAXV+.5){const cr=$('ysCrop'),pr=p.querySelector('[data-pre]');cr&&(cr.parentElement.style.display='none');pr&&(pr.parentElement.parentElement.style.display='none');ED.v={b:0,c:0,s:0,w:0};ED.crop={x:0,y:0,w:1,h:1};ED.cropOn=false;const n=document.createElement('p');n.className='ys-msg';n.textContent='Video '+MAXV+' sec-ku mela irukku. Crop / Color apply aagaadhu. Song mattum serkkalaam.';p.querySelector('.ys-pb').insertBefore(n,$('epSong'))}};t.src=tu}
+ if(ED.kind==='img'){const img=new Image();img.onload=()=>{ED.img=img;draw()};img.src=URL.createObjectURL(f)}else{startEdLive();const t=document.createElement('video'),tu=URL.createObjectURL(f);t.preload='metadata';t.onloadedmetadata=()=>{URL.revokeObjectURL(tu);if(isFinite(t.duration)&&t.duration>20){const n=document.createElement('p');n.className='ys-msg';n.textContent='Video '+Math.round(t.duration)+' sec. Crop / Color apply aaga video length alavu neram aagum.';p.querySelector('.ys-pb').insertBefore(n,$('epSong'))}};t.src=tu}
  $('epSong').onclick=pickSongFile;$('epPrev').onclick=()=>{if(ORIG)openPreview(ORIG)};libList($('epLB'),'Select');renderSel()}
 /* Add song -> phone folder -> details -> 20 sec cut */
 function pickSongFile(){const i=document.createElement('input');i.type='file';i.accept='audio/*,.mp3,.m4a';i.onchange=()=>{const f=i.files[0];if(f)askMeta(f)};i.click()}
@@ -316,7 +316,7 @@ async function bakeVid(msg){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Indha browser-la video colour apply aagadhu. Chrome use pannunga.');
  const f=ED.f,v=document.createElement('video'),url=URL.createObjectURL(f);v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;
  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(Error('Video padikka mudiyala'))});
- if(!isFinite(v.duration)||v.duration>MAXV+.5){URL.revokeObjectURL(url);throw Error('🎞️ Video 20 sec-ku mela vendam')}
+ if(!isFinite(v.duration)||v.duration>MAXV+.5){URL.revokeObjectURL(url);throw Error('🎞️ Video 3 min-ku mela vendam')}
  const c=ED.crop,sx=v.videoWidth*c.x,sy=v.videoHeight*c.y,sw=v.videoWidth*c.w,sh=v.videoHeight*c.h,sc=Math.min(1,480/Math.min(sw,sh)),w=Math.max(2,Math.round(sw*sc/2)*2),h=Math.max(2,Math.round(sh*sc/2)*2),cv=document.createElement('canvas');cv.width=w;cv.height=h;
  const x=cv.getContext('2d',{willReadFrequently:true}),tracks=[...cv.captureStream(30).getVideoTracks()];let ac=null;
  /* song attached -> video audio is not stored (feed plays the song, video stays muted) = smaller file */

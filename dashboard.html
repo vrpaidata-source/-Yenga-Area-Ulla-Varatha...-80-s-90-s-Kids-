@@ -176,6 +176,33 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 .nav.active{background:none;color:var(--teal);font-weight:700}.nav[data-section=create],.nav[data-section=create].active{background:var(--gold);color:var(--ink);margin:0 4px}}
 @media(prefers-reduced-motion:reduce){.welcome::before{animation:none}}
 </style>
+<style id="ya-home2">
+/* Added from the New Home Interface design: feed tabs, post types, trending, level, safety tip, dark theme */
+.ya-hid{display:none!important}
+.ya-types{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px 0 0}.ya-types button{flex:none}
+.ya-types button{border:0;border-radius:99px;padding:6px 13px;background:var(--mint);color:var(--ink);font-weight:600;font-size:.86rem}
+.ya-types button.on{background:var(--ink);color:#fff}
+.ya-tabs{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);margin:4px 0 6px;overflow-x:auto;scrollbar-width:none}
+.ya-tabs::-webkit-scrollbar{display:none}
+.ya-tabs button{border:0;background:none;padding:10px 0;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ya-tabs button.on{color:var(--ink);border-color:var(--gold)}
+.ya-tabs .ya-area{margin-left:auto;border:0;border-radius:99px;padding:6px 12px;background:var(--mint);color:var(--ink);font-size:.84rem;border-bottom:0;margin-bottom:0}
+.ya-tabs .ya-area.on{background:var(--teal);color:#fff;border:0}
+.ya-empty{padding:26px 10px;text-align:center;color:var(--muted)}
+.ya-tag{display:inline-block;margin:6px 0 2px;padding:2px 10px;border-radius:8px;font-size:.76rem;font-weight:700;background:var(--mint);color:var(--ink)}
+.ya-tag.help{background:#fff1d3;color:#6a4700}.ya-tag.alert{background:#fbe4e2;color:#9b1c17}.ya-tag.event{background:#dff0ff;color:#0d4a7a}
+article.post.ya-t-alert{border-left:6px solid var(--red)}
+article.post.ya-t-help{border:1.5px dashed var(--teal)}
+.ya-help{margin-top:10px;width:100%}
+.ya-pulse{background:linear-gradient(160deg,#0B3B3C,#146769);color:#fff;border-color:transparent}
+.ya-pulse h2{color:var(--gold2)!important;margin:0 0 2px!important}.ya-pulse p{margin:0 0 10px;color:#cfe6e3;font-size:.92rem}
+.ya-bar{height:8px;border-radius:9px;background:rgba(255,255,255,.2)}.ya-bar i{display:block;height:100%;border-radius:9px;background:var(--gold)}
+.ya-hash{display:flex;justify-content:space-between;gap:8px;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.ya-hash:last-child{border-bottom:0}.ya-hash b{color:var(--teal);overflow-wrap:anywhere}.ya-hash span{color:var(--muted);font-size:.86rem;white-space:nowrap}
+.ya-tip{background:#fff1d3;border-color:#f0dca4;color:#5c4000;font-size:.92rem}
+html.ya-dark{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.ya-dark img,html.ya-dark video,html.ya-dark iframe,html.ya-dark canvas,html.ya-dark .welcome,html.ya-dark .ya-pulse,html.ya-dark .btn:not(.secondary):not(.danger){filter:invert(1) hue-rotate(180deg)}
+</style>
 </head><body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TX4499P7"
@@ -314,7 +341,7 @@ async function loadFeed(){
  if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
  let ids=[...new Set(posts.map(p=>p.user_id))];
  let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id));
- let pr=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
+ let pr=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
  let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=(!yauMyState||yauAllStates)?posts:posts.filter(p=>!yauStateMap[p.user_id]||yauStateMap[p.user_id]===yauMyState);
@@ -324,7 +351,7 @@ async function loadFeed(){
  if(!visible.length){$('feed').innerHTML='<div class="empty">இந்த மாநிலத்தில் இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
  // Keep text-only, photo and video posts. A video post may legitimately have no caption.
  visible=visible.map(p=>{const raw=String(p.image_url||'');if(raw.startsWith('yau-media://'))return {...p,_assetId:raw.slice('yau-media://'.length).replace(/\.mp4$/i,'')};return {...p,_photoUrl:raw.startsWith(URL+'/')?raw:null}});
- $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="post-video-wrap"><video class="post-video" controls playsinline preload="metadata" data-asset="'+esc(p._assetId)+'"'+(p._assetId?' poster=""':'')+'></video><div class="small video-status" aria-live="polite">Video loading…</div></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="post-video-wrap"><video class="post-video" controls playsinline preload="metadata" data-asset="'+esc(p._assetId)+'"'+(p._assetId?' poster=""':'')+'></video><div class="small video-status" aria-live="polite">Video loading…</div></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
@@ -2641,4 +2668,78 @@ sg.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if((b
 new MutationObserver(sync).observe(lb,{childList:true,characterData:true,subtree:true});sync();
 })();
 </script>
+<script id="yau-home-merge">
+/* New Home Interface merge: DOM-only add-on. It reads what the existing dashboard already renders and never touches its data or login code. */
+(()=>{
+const $=id=>document.getElementById(id),Q=(s,r=document)=>r.querySelector(s),QA=(s,r=document)=>[...r.querySelectorAll(s)];
+const TY={'🆘':['help','Help needed'],'📣':['alert','Neighbour report'],'📅':['event','Event']},RX=/^(🆘|📣|📅)\s*/u;
+let ty='',tab='n',areaOnly=false;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show','on');setTimeout(()=>t.classList.remove('show','on'),2200)};
+
+/* 1. Post type chips in the composer: Post / Help / Alert / Event (stored as a leading emoji, no database change) */
+const pb=$('postBody'),comp=pb&&pb.closest('section.card');
+if(comp){const w=document.createElement('div');w.className='ya-types';w.setAttribute('role','group');w.setAttribute('aria-label','Post type');
+ w.innerHTML=[['','📝 Post'],['🆘','🆘 Help'],['📣','📣 Alert'],['📅','📅 Event']].map((t,i)=>'<button type="button" data-t="'+t[0]+'"'+(i?'':' class="on"')+'>'+t[1]+'</button>').join('');
+ comp.insertBefore(w,Q('.photo',comp)||null);
+ w.onclick=e=>{const b=e.target.closest('button');if(!b)return;ty=b.dataset.t;QA('button',w).forEach(x=>x.classList.toggle('on',x===b));pb.focus()};
+ $('createPost').addEventListener('click',()=>{const v=pb.value.trim();if(ty&&v&&!RX.test(v))pb.value=ty+' '+v;setTimeout(()=>{ty='';QA('button',w).forEach((x,i)=>x.classList.toggle('on',i===0))},400)},true)}
+
+/* 2. Feed tabs: Nearby / Following / Trending + "my area only" */
+const feed=$('feed');
+const tabs=document.createElement('div');tabs.className='ya-tabs';tabs.id='yaTabs';
+tabs.innerHTML='<button type="button" data-t="n" class="on">அருகில்</button><button type="button" data-t="f">பின்தொடர்வது</button><button type="button" data-t="t">பரபரப்பு</button><button type="button" class="ya-area" id="yaArea">📍 என் ஏரியா</button>';
+feed.parentNode.insertBefore(tabs,feed);
+const empty=document.createElement('div');empty.className='ya-empty ya-hid';empty.textContent='இங்கே இன்னும் எதுவும் இல்லை. முதல் பதிவை நீங்க போடுங்க.';feed.parentNode.insertBefore(empty,feed.nextSibling);
+tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='yaArea'){if(!areaOnly&&!(($('area')||{}).value||'').trim()){toast('Profile-la உங்க Area-வை முதலில் போடுங்க');return}areaOnly=!areaOnly;b.classList.toggle('on',areaOnly);apply();return}
+ tab=b.dataset.t;QA('button[data-t]',tabs).forEach(x=>x.classList.toggle('on',x===b));apply()};
+const score=a=>{const l=Q('.act[data-a=like]',a),c=Q('.act[data-a=cmt]',a);return (+(l&&l.dataset.n)||0)+2*(+(c&&c.dataset.n)||0)};
+const isMine=a=>!!Q('.dots[data-mine="1"]',a)||!!Q('.del',a);
+const isFol=a=>{const f=Q('.followpost',a);return isMine(a)||!!(f&&/Following/.test(f.textContent))};
+let lock=false;
+function apply(){lock=true;obs.disconnect();
+ const arts=QA('article.post',feed),mine=(($('area')||{}).value||'').trim().toLowerCase();
+ if(tab==='t'){arts.map((a,i)=>[a,i]).sort((x,y)=>score(y[0])-score(x[0])||x[1]-y[1]).forEach(([a])=>feed.appendChild(a))}
+ else{arts.map(a=>[a,+a.dataset.yaIdx||0]).sort((x,y)=>x[1]-y[1]).forEach(([a])=>feed.appendChild(a))}
+ let shown=0;arts.forEach(a=>{let ok=true;if(tab==='f')ok=isFol(a);if(areaOnly&&mine)ok=ok&&(a.dataset.area||'').trim().toLowerCase()===mine;a.classList.toggle('ya-hid',!ok);if(ok)shown++});
+ empty.classList.toggle('ya-hid',!(arts.length&&!shown));
+ obs.takeRecords();obs.observe(feed,{childList:true});lock=false}
+
+/* 3. Decorate each post: type badge, "I can help" button */
+function decorate(){let n=0;QA('article.post:not([data-ya])',feed).forEach((a,i)=>{a.dataset.ya=1;a.dataset.yaIdx=a.dataset.yaIdx||(1000+QA('article.post',feed).indexOf(a));n++;
+ const bt=Q('.bodytext',a);if(!bt)return;const m=RX.exec(bt.textContent);if(!m)return;const t=TY[m[1]];if(!t)return;
+ const rest=bt.textContent.slice(m[0].length),mk=document.createElement('span');mk.style.display='none';mk.textContent=m[0];bt.textContent='';bt.append(mk,document.createTextNode(rest));
+ a.classList.add('ya-t-'+t[0]);const tag=document.createElement('span');tag.className='ya-tag '+t[0];tag.textContent=t[1];bt.parentNode.insertBefore(tag,bt);
+ if(t[0]==='help'&&!isMine(a)){const b=document.createElement('button');b.type='button';b.className='btn ya-help';b.textContent='🙋 நான் உதவுறேன்';
+  b.onclick=()=>{const nm=(Q('.meta b',a)||{}).textContent||'';const t=$('tileMessages');if(t)t.click();setTimeout(()=>{const s=$('messageSearch');if(s){s.value=nm;s.dispatchEvent(new Event('input',{bubbles:true}))}},350)};
+  bt.parentNode.insertBefore(b,bt.nextSibling)}});
+ return n}
+let tm;const obs=new MutationObserver(()=>{if(lock)return;clearTimeout(tm);tm=setTimeout(()=>{decorate();apply();side();[700,2000].forEach(d=>setTimeout(()=>{apply();side()},d))},60)});
+obs.observe(feed,{childList:true});
+
+/* 4. Right rail: level card, trending hashtags, safety tip */
+const rail=Q('aside.rail');let cardL,cardH,cardT;
+if(rail){const mk=(c,h)=>{const d=document.createElement('div');d.className='card '+c;d.innerHTML=h;return d};
+ cardL=mk('ya-pulse','<h2>நல்ல அண்டை வீட்டார் · நிலை 1</h2><p></p><div class="ya-bar"><i style="width:0"></i></div>');
+ cardH=mk('','<h2>பரபரப்பு</h2><div></div>');
+ cardT=mk('ya-tip','🛡️ OTP, password யாருக்கும் சொல்லாதீங்க. பணம் கேட்டா முதலில் Report பண்ணுங்க.');
+ rail.prepend(cardT);rail.prepend(cardH);rail.prepend(cardL);
+ cardH.onclick=e=>{const b=e.target.closest('.ya-hash');if(!b)return;const x=Q('[data-section=explore]');if(x)x.click();setTimeout(()=>{const g=$('gSearch');if(g){g.value=b.dataset.h;g.dispatchEvent(new Event('input',{bubbles:true}))}},350)}}
+function side(){if(!rail)return;const arts=QA('article.post',feed),mine=arts.filter(isMine).length,lv=1+Math.floor(mine/3),need=3-(mine%3);
+ Q('h2',cardL).textContent='நல்ல அண்டை வீட்டார் · நிலை '+lv;Q('p',cardL).textContent='இன்னும் '+need+' பதிவுகள் போட்டால் நிலை '+(lv+1)+'.';Q('.ya-bar i',cardL).style.width=Math.round((mine%3)/3*100||8)+'%';
+ const c={};arts.forEach(a=>{const bt=Q('.bodytext',a);if(!bt)return;(bt.textContent.match(/#[\p{L}\p{M}\p{N}_]+/gu)||[]).forEach(h=>{const k=h.toLowerCase();c[k]=c[k]||{h,n:0};c[k].n++})});
+ const top=Object.values(c).sort((x,y)=>y.n-x.n).slice(0,5),box=Q('div',cardH);
+ cardH.classList.toggle('ya-hid',!top.length);box.innerHTML='';top.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='ya-hash';b.dataset.h=t.h;const x=document.createElement('b'),y=document.createElement('span');x.textContent=t.h;y.textContent=t.n+' posts';b.append(x,y);box.appendChild(b)})}
+
+/* 5. Light / dark theme in the Me menu */
+const dark=on=>{document.documentElement.classList.toggle('ya-dark',on);store.set('yau-theme',on?'dark':'light')};
+if(store.get('yau-theme')==='dark')dark(true);
+const menu=Q('#yaMe .ya-menu');if(menu){const b=document.createElement('button');b.type='button';b.textContent='🌙 Theme · Light / Dark';
+ b.onclick=()=>{dark(!document.documentElement.classList.contains('ya-dark'));const p=$('yaMe');if(p)p.classList.remove('show')};
+ menu.insertBefore(b,Q('.out',menu)||null)}
+decorate();apply();side();
+})();
+</script>
+
 </body></html>

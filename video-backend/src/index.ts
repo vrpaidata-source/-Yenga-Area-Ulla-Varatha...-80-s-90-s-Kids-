@@ -185,7 +185,15 @@ type InitBody = {
   size_bytes?: number;
   width?: number;
   height?: number;
+  low_size_bytes?: number;
 };
+
+// Low (480p) rendition sits next to the main object: <key>_low.mp4
+const lowKeyOf = (k: string) => k.replace(/\.mp4$/i, "_low.mp4");
+const MAX_LOW_BYTES = 24 * 1024 * 1024;
+
+// Short-lived (60 s) cache of asset rows so every Range request does not hit Supabase.
+const assetCache = new Map<string, { row: { id: string; r2_compressed_key: string; status: string; delivery_expires_at: string }; until: number }>();
 
 async function handleInit(request: Request, env: Env, user: User): Promise<Response> {
   const body = (await request.json()) as InitBody;
@@ -224,8 +232,14 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
   console.warn("DAILY_VIDEO_QUOTA_TEMP_DISABLED", user.id, kind);
 
   const assetId = crypto.randomUUID();
+  const nowD0 = new Date();
+  const folder0 = kind === "story" ? "stories" : "posts";
+  const objectKey = `${folder0}/${nowD0.getUTCFullYear()}/${String(nowD0.getUTCMonth() + 1).padStart(2, "0")}/${user.id}/${assetId}.mp4`;
+  const lowSize = Number(body.low_size_bytes) || 0;
+  if (lowSize < 0 || lowSize > MAX_LOW_BYTES) throw new Error("COMPRESSED_TOO_LARGE");
   const token = await signToken(env, {
     p: "upload",
+    key: objectKey,
     u: user.id,
     a: assetId,
     k: kind,
@@ -238,17 +252,31 @@ async function handleInit(request: Request, env: Env, user: User): Promise<Respo
   });
 
   const origin = new URL(request.url).origin;
+  let uploadLowUrl: string | undefined;
+  if (lowSize > 0) {
+    const lowToken = await signToken(env, {
+      p: "uploadlow",
+      key: objectKey,
+      u: user.id,
+      a: assetId,
+      k: kind,
+      s: lowSize,
+      exp: Date.now() + 20 * 60 * 1000
+    });
+    uploadLowUrl = `${origin}/api/video/put_low?t=${encodeURIComponent(lowToken)}`;
+  }
   return json({
     ok: true,
     asset_id: assetId,
-    upload_url: `${origin}/api/video/put?t=${encodeURIComponent(token)}`
+    upload_url: `${origin}/api/video/put?t=${encodeURIComponent(token)}`,
+    ...(uploadLowUrl ? { upload_low_url: uploadLowUrl } : {})
   });
 }
 
 type UploadClaims = {
   p: string; u: string; a: string; k: string;
   d: number; s: number; w: number | null; h: number | null;
-  day: string; exp: number;
+  day: string; exp: number; key?: string;
 };
 
 async function releaseQuota(env: Env, c: UploadClaims) {
@@ -261,6 +289,33 @@ async function releaseQuota(env: Env, c: UploadClaims) {
       p_usage_day: c.day
     })
   }).catch(() => undefined);
+}
+
+async function handlePutLow(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const claims = await verifyToken<UploadClaims>(env, url.searchParams.get("t"), "uploadlow");
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim();
+  if (contentType !== "video/mp4") throw new Error("UNSUPPORTED_MEDIA");
+  const length = Number(request.headers.get("content-length"));
+  if (!claims.key || !request.body || !Number.isFinite(length) || length !== claims.s || length > MAX_LOW_BYTES) {
+    throw new Error("SIZE_MISMATCH");
+  }
+  // The main video must already be stored (the low rendition only exists next to it).
+  const mainHead = await env.VIDEO_R2.head(claims.key);
+  if (!mainHead) throw new Error("ASSET_NOT_FOUND");
+  const lowKey = lowKeyOf(claims.key);
+  try {
+    await env.VIDEO_R2.put(lowKey, request.body, {
+      httpMetadata: { contentType: "video/mp4", cacheControl: "private, no-store" },
+      customMetadata: { owner: claims.u, kind: claims.k, asset: claims.a, rendition: "low" }
+    });
+    const head = await env.VIDEO_R2.head(lowKey);
+    if (!head || head.size !== claims.s) throw new Error("SIZE_MISMATCH");
+  } catch (error) {
+    await env.VIDEO_R2.delete(lowKey).catch(() => undefined);
+    throw error;
+  }
+  return json({ ok: true }, 201);
 }
 
 async function handlePut(request: Request, env: Env): Promise<Response> {
@@ -279,7 +334,7 @@ async function handlePut(request: Request, env: Env): Promise<Response> {
   // (old objects keep their old key; playback/cleanup always read the key stored in the DB row)
   const nowD = new Date();
   const folder = claims.k === "story" ? "stories" : "posts";
-  const key = `${folder}/${nowD.getUTCFullYear()}/${String(nowD.getUTCMonth() + 1).padStart(2, "0")}/${claims.u}/${claims.a}.mp4`;
+  const key = claims.key || `${folder}/${nowD.getUTCFullYear()}/${String(nowD.getUTCMonth() + 1).padStart(2, "0")}/${claims.u}/${claims.a}.mp4`;
 
   try {
     await env.VIDEO_R2.put(key, request.body, {
@@ -465,7 +520,20 @@ async function handlePlay(request: Request, env: Env, user: User): Promise<Respo
   });
   const origin = new URL(request.url).origin;
 
-  return json({ ok: true, url: `${origin}/api/video/stream?t=${encodeURIComponent(token)}`, expires_at: exp });
+  // Low rendition (only if it exists; older videos have none).
+  let lowUrl: string | undefined;
+  const lowKey = lowKeyOf(asset.r2_compressed_key);
+  if (await env.VIDEO_R2.head(lowKey)) {
+    const lowToken = await signToken(env, { p: "play", a: asset.id, k: lowKey, exp });
+    lowUrl = `${origin}/api/video/stream?t=${encodeURIComponent(lowToken)}`;
+  }
+
+  return json({
+    ok: true,
+    url: `${origin}/api/video/stream?t=${encodeURIComponent(token)}`,
+    ...(lowUrl ? { low_url: lowUrl } : {}),
+    expires_at: exp
+  });
 }
 
 async function handleStream(request: Request, env: Env): Promise<Response> {
@@ -475,19 +543,31 @@ async function handleStream(request: Request, env: Env): Promise<Response> {
   );
 
   // Do not let a previously issued 6-hour URL bypass the 7-day R2 expiry.
-  const check = await supabase(
-    env,
-    `/rest/v1/yau_media_assets?id=eq.${claims.a}&select=id,r2_compressed_key,status,delivery_expires_at`
-  );
-  if (!check.ok) throw new Error("ASSET_NOT_FOUND");
-  const rows = (await check.json()) as Array<{
-    id: string; r2_compressed_key: string; status: string; delivery_expires_at: string;
-  }>;
-  const asset = rows[0];
+  let asset: { id: string; r2_compressed_key: string; status: string; delivery_expires_at: string } | undefined;
+  const hit = assetCache.get(claims.a);
+  if (hit && hit.until > Date.now()) {
+    asset = hit.row;
+  } else {
+    const check = await supabase(
+      env,
+      `/rest/v1/yau_media_assets?id=eq.${claims.a}&select=id,r2_compressed_key,status,delivery_expires_at`
+    );
+    if (!check.ok) throw new Error("ASSET_NOT_FOUND");
+    const rows = (await check.json()) as Array<{
+      id: string; r2_compressed_key: string; status: string; delivery_expires_at: string;
+    }>;
+    asset = rows[0];
+    if (asset) {
+      if (assetCache.size > 500) assetCache.delete(assetCache.keys().next().value as string);
+      assetCache.set(claims.a, { row: asset, until: Date.now() + 60_000 });
+    } else {
+      assetCache.delete(claims.a);
+    }
+  }
   if (
     !asset ||
     asset.status !== "ready" ||
-    asset.r2_compressed_key !== claims.k ||
+    (asset.r2_compressed_key !== claims.k && lowKeyOf(asset.r2_compressed_key) !== claims.k) ||
     !asset.delivery_expires_at ||
     Date.parse(asset.delivery_expires_at) <= Date.now()
   ) {
@@ -560,7 +640,8 @@ async function handleCancel(request: Request, env: Env, user: User): Promise<Res
   const asset = rows[0];
   if (!asset) throw new Error("ASSET_NOT_FOUND");
 
-  await env.VIDEO_R2.delete(asset.r2_compressed_key);
+  await env.VIDEO_R2.delete([asset.r2_compressed_key, lowKeyOf(asset.r2_compressed_key)]);
+  assetCache.delete(asset.id);
   await supabase(env, `/rest/v1/yau_media_assets?id=eq.${asset.id}&owner_id=eq.${user.id}`, {
     method: "DELETE"
   });
@@ -580,7 +661,7 @@ async function cleanupExpiredR2Assets(env: Env): Promise<void> {
   for (const asset of assets) {
     // Delete only the R2 video object. Never delete a post, story, comment,
     // like, share, save, notification, or any engagement row.
-    await env.VIDEO_R2.delete(asset.r2_compressed_key);
+    await env.VIDEO_R2.delete([asset.r2_compressed_key, lowKeyOf(asset.r2_compressed_key)]);
     const updated = await supabase(
       env,
       `/rest/v1/yau_media_assets?id=eq.${asset.id}&status=eq.ready`,
@@ -629,6 +710,9 @@ export default {
       // Token-protected routes (no Bearer header needed)
       if (path === "/api/video/put" && method === "PUT") {
         return wrap(await handlePut(request, env), request, env);
+      }
+      if (path === "/api/video/put_low" && method === "PUT") {
+        return wrap(await handlePutLow(request, env), request, env);
       }
       if (path === "/api/video/stream" && (method === "GET" || method === "HEAD")) {
         return wrap(await handleStream(request, env), request, env);

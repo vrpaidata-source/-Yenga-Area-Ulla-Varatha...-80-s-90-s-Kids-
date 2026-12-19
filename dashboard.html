@@ -181,15 +181,16 @@ const skip=n=>{n=n&&n.nodeType===1?n:(n&&n.parentElement);return !!(n&&n.closest
 new MutationObserver(rs=>{for(const r of rs){if(!skip(r.target)){last=Date.now();return}}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 const ok=()=>{const a=$('app'),h=$('hdName'),st=$('storiesStrip'),f=$('feed');
  if(!a||a.classList.contains('hidden')||!h||!h.textContent.trim()||!st||!f)return false;
+ const nv=document.querySelector('nav.bottom');if(!nv||!/Reel/i.test(nv.textContent))return false;
  if(/Loading|load ஆகிறது|ஏற்று/.test(st.textContent))return false;
  if(f.querySelector('article.post'))return !f.querySelector('article.post:not([data-p7])');
  return !!f.querySelector('.empty')};
 const done=()=>{clearInterval(t);const s=$('yauSplash');if(!s)return;s.style.pointerEvents='none';s.style.transition='opacity .35s ease';s.style.opacity='0';setTimeout(()=>s.remove(),420)};
 const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
  if(a&&!a.classList.contains('hidden')&&!shown)shown=now;
- const ready=shown&&now-t0>1200&&ok()&&now-last>600;
+ const ready=shown&&now-t0>1200&&ok()&&now-last>1400;
  const problem=!shown&&m&&m.textContent.trim()!=='Please wait'&&now-t0>1500;
- if(ready||problem||now-t0>9000)done()},100)})();
+ if(ready||problem||now-t0>10000)done()},100)})();
 </script>
 <div id="net">இணைய இணைப்பு இல்லை — connection check செய்யுங்கள்.</div>
 <header><div class="top"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#0B3B3C"/><g fill="#F5A524"><circle cx="17" cy="7" r="2.4"/><circle cx="7" cy="17" r="2.4"/><circle cx="27" cy="17" r="2.4"/><circle cx="17" cy="27" r="2.4"/></g><circle cx="17" cy="17" r="3.4" fill="#FFC857"/></svg><div>Yenga Area<small>இது நம்ம ஏரியா., நம்ம இடம்</small></div></div><div class="actions"><button id="openProfile" class="avatar" aria-label="My profile">Y</button><button class="logout" id="hdProfile">Profile</button></div></div></header>

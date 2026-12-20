@@ -347,13 +347,14 @@ async function loadFeed(){
  let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=posts;
- visible=visible.slice(0,window.__FN||15);
+ visible=visible.filter(p=>!(String(p.image_url||'').startsWith('yau-media://')&&window.__yhSeenV&&window.__yhSeenV(p.id)));
+visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
  if(!visible.length){$('feed').innerHTML='<div class="empty">இந்த மாநிலத்தில் இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
  // Keep text-only, photo and video posts. A video post may legitimately have no caption.
  visible=visible.map(p=>{const raw=String(p.image_url||'');if(raw.startsWith('yau-media://'))return {...p,_assetId:raw.slice('yau-media://'.length).replace(/\.mp4$/i,'')};return {...p,_photoUrl:raw.startsWith(URL+'/')?raw:null}});
- $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="post-video-wrap"><video class="post-video" controls playsinline preload="metadata" data-asset="'+esc(p._assetId)+'"'+(p._assetId?' poster=""':'')+'></video><div class="small video-status" aria-live="polite">Video loading…</div></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="" loading="lazy" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(sb.storage.from('post-photos').getPublicUrl(p.user_id+'/vt-'+p._assetId+'.jpg').data.publicUrl)+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
@@ -3061,10 +3062,14 @@ const P_HELP={icon:'⚠️',title:'உதவியை தவறாக பயன�
 const P_VOL={icon:'🤝',title:'உதவும்போது பாதுகாப்பா இருங்க',sub:'நீங்க முன்வருவது poster-க்கு மட்டும் தெரியும்.',rules:['❌ முன்பணம் / OTP / bank விவரம் கேட்கவோ கொடுக்கவோ வேண்டாம்','✅ தேர்ந்தெடுத்த பிறகு உரையாடல் இந்த post-குள்ளே மட்டும்','✅ முதல் சந்திப்பு public / பாதுகாப்பான இடத்தில்','🚩 சந்தேகம் இருந்தா Report பண்ணுங்க'],btn:'புரிந்தது · முன்வர தொட்டுங்க'};
 
 const GEO_T=['🆘','📣'];
-function gpsNote(){if($('yhGps')||!feed)return;feed.insertAdjacentHTML('beforebegin','<div class="yh-row" id="yhGps" role="button" tabindex="0" style="cursor:pointer;background:#fff1d3;border-color:#d9a441"><b>📍 GPS On பண்ணுங்க</b><br><small>உங்க இடத்திலிருந்து 15 km-க்குள் வரும் Help / Alert தெரிய GPS வேணும். தொட்டு மீண்டும் முயற்சி.</small></div>');
- const g=$('yhGps'),go=()=>locate().then(reloadFeed).catch(()=>toast('Location Permission கொடுங்க'));g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
-function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(Error('NOGPS'));
- navigator.geolocation.getCurrentPosition(async p=>{try{await rpc('yau_geo_set_me',{p_lat:p.coords.latitude,p_lng:p.coords.longitude});const n=$('yhGps');if(n)n.remove();res(p)}catch(e){rej(e)}},e=>rej(e),{enableHighAccuracy:true,timeout:15000,maximumAge:30000})})}
+const geoO=navigator.geolocation?navigator.geolocation.getCurrentPosition.bind(navigator.geolocation):null;
+const gpsNote=()=>{const n=$('yhGps');if(n)n.remove()};
+let lastSend=0;
+const sendPos=p=>rpc('yau_geo_set_me',{p_lat:p.coords.latitude,p_lng:p.coords.longitude}).then(()=>{lastSend=Date.now()},()=>{});
+if(geoO){try{navigator.geolocation.getCurrentPosition=function(ok,bad,opt){return geoO(p=>{if(Date.now()-lastSend>20000&&sb())sendPos(p);if(ok)ok(p)},bad,opt)}}catch(_){}}
+function locate(){return new Promise((res,rej)=>{if(!geoO)return rej(Error('NOGPS'));
+ const done=async p=>{try{await rpc('yau_geo_set_me',{p_lat:p.coords.latitude,p_lng:p.coords.longitude});lastSend=Date.now();res(p)}catch(e){rej(e)}};
+ geoO(done,()=>geoO(done,rej,{enableHighAccuracy:false,timeout:20000,maximumAge:300000}),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
 const reloadFeed=()=>{try{window.__yauLoadFeed&&window.__yauLoadFeed()}catch(_){}};
 function tuneCompose(t){const cs=$('yaCS');if(!cs)return;const geo=GEO_T.includes(t);
  if(!$('yhGeoNote'))cs.insertAdjacentHTML('beforebegin','<p id="yhGeoNote" class="small" style="margin:8px 0;font-weight:600">📍 உங்க இப்போதைய GPS இடத்திலிருந்து 15 km-க்குள் இருக்கிறவங்களுக்கு மட்டும் காட்டப்படும்.</p>');
@@ -3096,12 +3101,14 @@ const thread=async(id,canSay)=>{const rows=await rpc('yau_help_thread',{p_post:N
  return '<div class="yh-sec">💬 இந்த post-குள்ளே உரையாடல்</div><div id="yhTh">'+(rows.length?rows.map(r=>'<div class="yh-msg '+(r.mine?'me':'ot')+'">'+esc(r.body)+'</div>').join(''):'<p class="small">இன்னும் செய்தி இல்ல.</p>')+'</div>'
  +(canSay?'<div style="display:flex;gap:6px"><input class="yh-in" id="yhSay" maxlength="500" placeholder="செய்தி…" style="margin:0"><button class="btn" id="yhSend" type="button">Send</button></div><p class="small">⚠️ OTP, பணம், bank விவரம் பகிராதீங்க.</p>':'')};
 function bindSay(id){const s=$('yhSend');if(!s)return;s.onclick=async()=>{const v=$('yhSay').value.trim();if(!v)return;s.disabled=true;try{await rpc('yau_help_say',{p_post:Number(id),p_body:v});openHelp(id)}catch(e){toast(err(e));s.disabled=false}}}
+async function adminMsgs(id){const rows=await rpc('yau_help_admin_msgs',{p_post:Number(id)})||[];
+ return '<div class="yh-sec">💬 உரையாடல் log</div>'+(rows.map(r=>'<div class="yh-msg ot" style="max-width:100%'+(r.kind==='message'?'':';background:#fff1d3')+'"><small>'+esc(r.actor_name||'-')+' · '+new Date(r.created_at).toLocaleString()+'</small><br>'+esc(r.kind==='accepted'?'✅ Accept: '+(r.body||''):r.kind==='closed'?'⏹ முடிந்தது':(r.body||''))+'</div>').join('')||'<p class="small">இல்ல</p>')}
 async function openHelp(id,admin){
  sheet('🆘 Help','<p class="small">Loading…</p>');
  try{const st=((await rpc('yau_help_state',{p_ids:[Number(id)]}))||[])[0];
   if(!st&&!admin){body().innerHTML='<p>இந்த Help இப்போ இல்ல (முடிஞ்சிருக்கலாம்).</p>';return}
   let h='';
-  if(admin){const d=await rpc('yau_help_details',{p_post:Number(id)});h+=(d?'<div class="yh-row"><b>Private விவரம்</b><br>'+esc(d)+'</div>':'')+await thread(id,false);body().innerHTML=h;return}
+  if(admin){body().innerHTML=await adminMsgs(id);return}
   if(st.mine&&(st.status==='open'||st.status==='full')){
    const offs=await rpc('yau_help_offers',{p_post:Number(id)})||[];
    h+='<p class="small">'+offs.length+' / 5 பேர் முன்வந்திருக்காங்க. ஒருத்தரை தேர்ந்தெடுத்தா மட்டும் உங்க விவரம் அவங்களுக்கு தெரியும்.</p>';
@@ -3125,9 +3132,19 @@ async function openHelp(id,admin){
   const wd=$('yhWd');if(wd)wd.onclick=async()=>{try{await rpc('yau_help_withdraw',{p_post:Number(id)});toast('ரத்து ஆச்சு');$('yhSheet').classList.remove('show');refreshStates(true)}catch(e){toast(err(e))}}
  }catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
 
+/* ---------- feed video: reel-la thottaa post feed-la irundhu pogum ---------- */
+const SK2=()=>'yau_vseen_'+(myId||'x');
+const seenV=()=>{try{return JSON.parse(localStorage.getItem(SK2())||'[]')}catch(_){return[]}};
+window.__yhSeenV=id=>seenV().includes(String(id));
+const markV=id=>{try{const a=seenV();if(!a.includes(String(id))){a.push(String(id));localStorage.setItem(SK2(),JSON.stringify(a.slice(-500)))}}catch(_){}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#feed .yvt');if(!t)return;const a=t.closest('article.post');markV(t.dataset.yv);if(a)setTimeout(()=>a.remove(),500)},true);
+document.addEventListener('error',e=>{const i=e.target;if(i&&i.matches&&i.matches('img.yvth[data-vt]')){i.dataset.bad=1;i.style.display='none';setTimeout(decorate,100)}},true);
 /* ---------- feed: share/download hide, help buttons, hide when full, level badge ---------- */
 const feed=$('feed');const lvCache={};
 async function decorate(){if(!feed)return;
+ QA('article.post',feed).forEach(a=>{if(Q('.yvt',a)&&window.__yhSeenV(a.dataset.id))a.remove()});
+ const bad=QA('img.yvth[data-bad="1"]:not([data-tried])',feed);
+ if(bad.length){bad.forEach(i=>i.dataset.tried=1);try{const r=await sb().storage.from('post-photos').createSignedUrls(bad.map(i=>i.dataset.vt),3600);(r.data||[]).forEach((x,k)=>{if(x&&x.signedUrl){bad[k].style.display='';bad[k].src=x.signedUrl}})}catch(_){}}
  const arts=QA('article.post',feed);const need=[];
  arts.forEach(a=>{const bt=Q('.bodytext',a);if(!bt)return;const t=bt.textContent;
   if(TYPED.test(t))a.classList.add('yh-typed');
@@ -3170,9 +3187,9 @@ async function mySheet(){sheet('🤝 என் Help / Volunteer','<p class="smal
   h+='<div class="yh-sec">என் Help விஷயங்கள்</div>'+(rows.length?rows.map(r=>'<div class="yh-row yh-go" data-id="'+r.post_id+'" style="cursor:pointer"><b>'+esc(r.snippet||'Help')+'</b><br><small>'+esc((KL[r.kind]||(()=>''))(r.n))+'</small></div>').join(''):'<p class="small">இப்போ எதுவும் இல்ல.</p>');
   body().innerHTML=h;const va=$('yhVA');if(va)va.onclick=applySheet;QA('.yh-go',body()).forEach(x=>x.onclick=()=>openHelp(x.dataset.id))}catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
 async function adminSheet(){sheet('🛡️ Help admin','<p class="small">Loading…</p>');
- try{const [vols,list]=await Promise.all([rpc('yau_admin_volunteers',{p_status:'pending'}),rpc('yau_help_admin_list')]);
+ try{const [vols,list]=await Promise.all([rpc('yau_admin_volunteers',{p_status:'pending'}),rpc('yau_help_admin_matches')]);
   let h='<div class="yh-sec">Volunteer apply ('+(vols||[]).length+')</div>'+((vols||[]).map(v=>'<div class="yh-row"><b>'+esc(v.username||'Member')+'</b> <small>'+esc(v.area||'')+'</small><div style="display:flex;gap:6px;margin-top:6px"><button class="btn yh-va" data-u="'+v.user_id+'" data-ok="1" type="button">Approve</button><button class="btn danger yh-va" data-u="'+v.user_id+'" data-ok="0" type="button">Reject</button></div></div>').join('')||'<p class="small">இல்ல.</p>');
-  h+='<div class="yh-sec">Help matches</div>'+((list||[]).map(x=>'<div class="yh-row"><b>'+esc(x.snippet||'')+'</b><br><small>Poster: '+esc(x.poster||'-')+' · Volunteer: '+esc(x.helper||'-')+' · '+esc(x.status)+' · offers '+x.offers+(x.flags?' · 🚩 '+x.flags+' flag':'')+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="view" type="button">👁 பார்</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="stop" type="button">⏹ நிறுத்து</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="revoke_badge" type="button">Badge நீக்கு</button><button class="btn danger yh-ad" data-p="'+x.post_id+'" data-a="block_helper" type="button">Volunteer block</button>'+(x.flags?'<button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="resolve" type="button">✓ Flag சரி</button>':'')+'</div></div>').join('')||'<p class="small">இல்ல.</p>');
+  h+='<div class="yh-sec">Help matches (யாராவது accept பண்ணினவை)</div>'+((list||[]).map(x=>'<div class="yh-row"><b>'+esc(x.snippet||'')+'</b><br><small>Poster: '+esc(x.poster||'-')+' · Volunteer: '+esc(x.helper||'-')+' · '+esc(x.status)+' · 💬 '+x.msgs+' செய்தி'+(x.flags?' · 🚩 '+x.flags+' flag':'')+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="view" type="button">💬 Messages</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="stop" type="button">⏹ நிறுத்து</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="revoke_badge" type="button">Badge நீக்கு</button><button class="btn danger yh-ad" data-p="'+x.post_id+'" data-a="block_helper" type="button">Volunteer block</button>'+(x.flags?'<button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="resolve" type="button">✓ Flag சரி</button>':'')+'</div></div>').join('')||'<p class="small">இல்ல.</p>');
   body().innerHTML=h;
   QA('.yh-va',body()).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('yau_admin_volunteer_review',{p_user:b.dataset.u,p_approve:b.dataset.ok==='1'});adminSheet()}catch(e){toast(err(e));b.disabled=false}});
   QA('.yh-ad',body()).forEach(b=>b.onclick=async()=>{if(b.dataset.a==='view')return openHelp(b.dataset.p,true);if(b.dataset.a==='block_helper'&&!confirm('இந்த Volunteer-ஐ block பண்ணவா?'))return;try{await rpc('yau_help_admin_act',{p_post:Number(b.dataset.p),p_action:b.dataset.a});toast('✅ முடிந்தது');adminSheet()}catch(e){toast(err(e))}})}catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
@@ -3180,6 +3197,17 @@ const mw=setInterval(async()=>{const a=$('app'),menu=Q('#yaMe .ya-menu');if(!a||
  const out=Q('.out',menu)||null,b=document.createElement('button');b.type='button';b.id='yhMeItem';b.textContent='🤝 என் Help / Volunteer';
  b.onclick=()=>{$('yaMe').classList.remove('show');mySheet()};menu.insertBefore(b,out);inbox();
  try{if((await sb().rpc('is_admin')).data===true){const c=document.createElement('button');c.type='button';c.textContent='🛡️ Help admin';c.onclick=()=>{$('yaMe').classList.remove('show');adminSheet()};menu.insertBefore(c,out)}}catch(_){}},800);
+
+/* ---------- reel: thumbnail + munnaadiye video ready ---------- */
+(function(){const S=$('frS');if(!S)return;
+ const pre=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pre.unobserve(e.target);prearm(e.target)}}),{root:S,rootMargin:'0px 0px 250% 0px'});
+ async function prearm(c){const v=c.querySelector('video'),s=v&&v.dataset.src;if(!v||v.getAttribute('src')||v.dataset.yhp||!s||!s.startsWith('yau-media://'))return;v.dataset.yhp=1;
+  try{const q=await window.YAU_MEDIA.playSources(s.slice(12).replace(/\.mp4$/i,''));if(!v.getAttribute('src')){v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload='auto';v.src=q.pick}}catch(_){}}
+ async function posters(cards){try{const ids=cards.map(c=>c.dataset.id);const r=await sb().from('posts').select('id,user_id,image_url').in('id',ids);const m={};(r.data||[]).forEach(x=>m[x.id]=x);
+  cards.forEach(c=>{const x=m[c.dataset.id],v=c.querySelector('video');if(!x||!v||!String(x.image_url||'').startsWith('yau-media://'))return;
+   const path=x.user_id+'/vt-'+String(x.image_url).slice(12).replace(/\.mp4$/i,'')+'.jpg',url=sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl,im=new Image();
+   im.onload=()=>{v.poster=url};im.onerror=async()=>{try{const g=await sb().storage.from('post-photos').createSignedUrl(path,3600);if(g.data&&g.data.signedUrl)v.poster=g.data.signedUrl}catch(_){}};im.src=url})}catch(_){}}
+ new MutationObserver(()=>{const cards=QA('.frc:not([data-yhq])',S);if(!cards.length)return;cards.forEach(c=>{c.dataset.yhq=1;pre.observe(c)});posters(cards)}).observe(S,{childList:true})})();
 
 /* ---------- login celebration poster: area-la ellarukkum, orudhadavai ---------- */
 async function celebrate(k){if(k>=3)return;
@@ -3193,7 +3221,7 @@ async function celebrate(k){if(k>=3)return;
 
 const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&&sb()){clearInterval(w);
  rpc('yau_help_purge').catch(()=>{});
- locate().then(reloadFeed).catch(()=>gpsNote());
+ uid().catch(()=>{});locate().then(reloadFeed).catch(()=>{});
  setTimeout(decorate,600);setTimeout(()=>celebrate(0),1800);setInterval(inbox,60000);
  setInterval(()=>{if(!document.hidden)locate().catch(()=>{})},300000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)locate().then(reloadFeed).catch(()=>{})})}},500);

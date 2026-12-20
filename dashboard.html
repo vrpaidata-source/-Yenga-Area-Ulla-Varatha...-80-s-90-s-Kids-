@@ -3369,5 +3369,64 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
   if(h){e.preventDefault();c.classList.add('yu-on')}});
 })();
 </script>
+<style id="yauProCss">
+#yauPro{margin:10px 0;padding:12px;border-radius:16px;background:#0e1b1c;color:#fff;font-size:.85rem}
+#yauPro .yp-strip{position:relative;height:54px;border-radius:10px;overflow:hidden;background:#000;touch-action:none}
+#yauPro canvas{width:100%;height:100%;display:block}
+#yauPro .yp-sh{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.65);pointer-events:none}
+#yauPro .yp-h{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;background:#ffd21f;border-radius:6px;touch-action:none;cursor:ew-resize}
+#yauPro .yp-ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+#yauPro .yp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#yauPro button{border:1px solid #fff4;background:#ffffff14;color:#fff;border-radius:10px;padding:7px 11px;font-size:.82rem}
+#yauPro button.on{background:#ffd21f;color:#111;border-color:#ffd21f}
+.yh-wait::after{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border:4px solid #fff5;border-top-color:#fff;border-radius:50%;animation:yhs .8s linear infinite;pointer-events:none}
+@keyframes yhs{to{transform:rotate(360deg)}}
+video{background:#000}
+</style>
+<script id="yauProJs">
+(()=>{const $=id=>document.getElementById(id),sb=()=>window.__sb,fm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+/* 1) thumbnail engine: non-black frame, cover-frame aware */
+async function frame(src,t){const own=src instanceof Blob,u=own?URL.createObjectURL(src):src,v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=u;
+ try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,10000)});
+  const D=isFinite(v.duration)?v.duration:2,tr=[t,D*.1,1,D*.3,D*.5].filter(x=>x!=null&&x>=0),k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);const g=c.getContext('2d');
+  for(const s of tr){await new Promise(r=>{v.onseeked=r;v.currentTime=Math.min(s,Math.max(0,D-.05));setTimeout(r,2500)});
+   await new Promise(r=>{if(v.requestVideoFrameCallback){v.requestVideoFrameCallback(()=>r());setTimeout(r,300)}else setTimeout(r,120)});
+   g.drawImage(v,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height).data;let sum=0,n=0;for(let i=0;i<d.length;i+=400){sum+=d[i]+d[i+1]+d[i+2];n++}
+   if(sum/n/3>14||s===tr[tr.length-1])return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+ }catch(_){return null}finally{if(own)URL.revokeObjectURL(u);v.removeAttribute('src');v.load()}}
+const hk=setInterval(()=>{const M=window.YAU_MEDIA;if(!M||!M.uploadVideo||M.__th)return;M.__th=1;clearInterval(hk);const o=M.uploadVideo.bind(M);
+ M.uploadVideo=async(f,kind)=>{const ct=window.__yauCoverT,T=frame(f,ct);window.__yauCoverT=null;const m=await o(f,kind);
+  try{const b=await T,id=m&&(m.asset_id||m.assetId);if(b&&id){const s=(await sb().auth.getSession()).data.session,r=await sb().storage.from('post-photos').upload(s.user.id+'/vt-'+id+'.jpg',b,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'});if(r.error)console.warn('thumb upload',r.error.message)}}catch(e){console.warn('thumb',e)}
+  return m}},300);
+/* 2) black-screen fix in the full-screen player: poster + spinner + hi-quality + trim/speed playback */
+const th=(u,a)=>sb().storage.from('post-photos').getPublicUrl(u+'/vt-'+a+'.jpg').data.publicUrl;
+const hm=setInterval(()=>{const o=window.__yauPlayModal;if(!o||o.__p)return;clearInterval(hm);
+ window.__yauPlayModal=async id=>{const q=sb().from('posts').select('user_id,image_url,edit_json').eq('id',id).maybeSingle();
+  const run=o(id);let x=null;try{x=(await q).data}catch(_){}await run;const v=document.querySelector('#yauPM video'),c=v&&v.parentElement;if(!v||!x)return;
+  const a=String(x.image_url||'').slice(12).replace(/\.mp4$/i,''),u=th(x.user_id,a),i=new Image();i.onload=()=>{if(!v.paused||!v.poster)v.poster=u};i.src=u;
+  v.preload='auto';c.classList.add('yh-wait');['playing','canplay'].forEach(e=>v.addEventListener(e,()=>c.classList.remove('yh-wait')));['waiting','seeking'].forEach(e=>v.addEventListener(e,()=>c.classList.add('yh-wait')));
+  const E=x.edit_json||{};if(E.speed){v.defaultPlaybackRate=E.speed;v.playbackRate=E.speed}
+  if(E.trim){const[s,en]=E.trim;v.addEventListener('loadedmetadata',()=>{if(v.currentTime<s)v.currentTime=s});v.addEventListener('timeupdate',()=>{if(v.currentTime>=en)v.currentTime=s})}};
+ window.__yauPlayModal.__p=1},300);
+/* 3) pro editor in the create preview: filmstrip, trim, speed, cover frame */
+let ST={s:0,e:1,sp:1},cur=null;const reset=()=>{ST={s:0,e:1,sp:1};window.__yauEd=null;window.__yauCoverT=null;const p=$('yauPro');p&&p.remove();cur=null};
+async function strip(v,cv){const s=document.createElement('video');s.muted=true;s.preload='auto';s.src=v.src;await new Promise(r=>{s.onloadeddata=r;setTimeout(r,6000)});const D=s.duration;if(!isFinite(D))return;const g=cv.getContext('2d'),N=8,w=cv.width/N;
+ for(let i=0;i<N;i++){await new Promise(r=>{s.onseeked=r;s.currentTime=Math.min(D-.05,D*(i+.5)/N);setTimeout(r,1500)});try{g.drawImage(s,i*w,0,w,cv.height)}catch(_){}}s.removeAttribute('src');s.load()}
+function build(v){if($('yauPro')||!v.src)return;cur=v;const box=document.createElement('div');box.id='yauPro';
+ box.innerHTML='<b>🎬 Video Studio</b><div class="yp-strip" id="ypS"><canvas id="ypC" width="640" height="108"></canvas><div class="yp-sh" id="ypL"></div><div class="yp-sh" id="ypR"></div><div class="yp-ph" id="ypP"></div><div class="yp-h" id="ypA"></div><div class="yp-h" id="ypB"></div></div><div class="yp-row"><span id="ypT"></span></div><div class="yp-row" id="ypSp"><span>Speed</span><button data-s=".5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="1.5">1.5×</button><button data-s="2">2×</button></div><div class="yp-row"><button id="ypCv">🖼️ இந்த frame = Cover</button><button id="ypRs">↺ Reset</button></div>';
+ ($('yauOpt')||$('crPrev')).insertAdjacentElement('afterend',box);strip(v,$('ypC'));
+ const S=$('ypS'),D=()=>v.duration||1,paint=()=>{$('ypA').style.left=ST.s*100+'%';$('ypB').style.left=ST.e*100+'%';$('ypL').style.cssText='left:0;width:'+ST.s*100+'%';$('ypR').style.cssText='right:0;width:'+(1-ST.e)*100+'%';$('ypT').textContent='✂️ '+fm(ST.s*D())+' – '+fm(ST.e*D())+' · '+ST.sp+'×';
+  window.__yauEd={trim:(ST.s>0||ST.e<1)?[+(ST.s*D()).toFixed(2),+(ST.e*D()).toFixed(2)]:null,speed:ST.sp!==1?ST.sp:null}};paint();
+ [['ypA','s'],['ypB','e']].forEach(([id,k])=>{const h=$(id);h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);e.stopPropagation()};h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId))return;const r=S.getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));if(k==='s')ST.s=Math.min(p,ST.e-.05);else ST.e=Math.max(p,ST.s+.05);v.currentTime=(k==='s'?ST.s:ST.e)*D();paint()}});
+ v.addEventListener('timeupdate',()=>{if(!$('ypP'))return;$('ypP').style.left=v.currentTime/D()*100+'%';if(v.currentTime>=ST.e*D()||v.currentTime<ST.s*D()-.3)v.currentTime=ST.s*D()});
+ $('ypSp').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;ST.sp=+b.dataset.s;v.playbackRate=ST.sp;$('ypSp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));paint()};
+ $('ypCv').onclick=()=>{window.__yauCoverT=v.currentTime;$('ypCv').textContent='✅ Cover set '+fm(v.currentTime)};
+ $('ypRs').onclick=()=>{ST={s:0,e:1,sp:1};v.playbackRate=1;window.__yauCoverT=null;$('ypSp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.s==='1'));$('ypCv').textContent='🖼️ இந்த frame = Cover';paint()}}
+const iv=setInterval(()=>{const p=$('crPrev'),st=$('status');if(!p||!st)return;clearInterval(iv);
+ new MutationObserver(()=>{const v=p.querySelector('video');if(v)build(v);else reset()}).observe(p,{childList:true,subtree:true});
+ new MutationObserver(async()=>{if(st.textContent!=='Posted!'||!window.__yauEd)return;const E=window.__yauEd;if(!E.trim&&!E.speed)return;
+  setTimeout(async()=>{try{const u=(await sb().auth.getSession()).data.session.user.id,r=await sb().from('posts').select('id,edit_json').eq('user_id',u).order('created_at',{ascending:false}).limit(1).maybeSingle();if(r.data)await sb().from('posts').update({edit_json:{...(r.data.edit_json||{}),...(E.trim?{trim:E.trim}:{}),...(E.speed?{speed:E.speed}:{})}}).eq('id',r.data.id)}catch(e){console.warn('edit save',e)}},2200)}).observe(st,{childList:true,characterData:true,subtree:true})},400);
+})();
+</script>
 </body>
 </html>

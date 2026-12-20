@@ -23,33 +23,30 @@
   var MAX_OUTPUT_BYTES = 64 * 1024 * 1024;    // Worker MAX_COMPRESSED_BYTES-oda match aganum
   var MAX_FPS = 30;
   var MAX_SHORT_SIDE = 1080;                  // 1080p cap
-  var AUDIO_BPS = 96000;
+  var AUDIO_BPS = 128000;
   var SRC_BPS = Infinity;                    // source bitrate: output kabhi idha vida adhigam aagaadhu
   var CAP_SHORT = MAX_SHORT_SIDE;            // reel (<60s) => 720p cap
+  var STORE_RATIO = 0.15;                     // stored size = 15% of source (85% reduction), unless the quality floor needs more
   var REEL_RATIO = 0.45;                     // reel: source size-oda 45% (55% kuraivu), quality floor-ku keezhe pogaadhu
   var LOW_SHORT_SIDE = 480;   // low rendition (slow networks)
-  var LOW_VIDEO_BPS = 600000;
+  var LOW_VIDEO_BPS = 800000;
   var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
   var SKIP_IF_ALREADY_SMALL = true;           // already kammi bitrate MP4 na compress pannaadhe
 
   // Quality floor: do not chase a file-size target below these bitrates.
   // These are conservative starting points, not a guarantee of perceptual quality.
+  // Quality-first ladder (egress is free; storage is protected by 7-day / 24-hour expiry).
   function minimumQualityBps(shortSide) {
-    if (HQ) return shortSide >= 700 ? 450000 : 300000; // reel floor
-    if (shortSide >= 1000) return 1400000; // 1080-class
-    if (shortSide >= 700) return 900000;   // 720-class
-    return 500000;
+    if (shortSide >= 1000) return 3000000; // 1080p
+    if (shortSide >= 700) return 1500000;  // 720p
+    return 800000;
   }
 
-  var HQ = false; // 59s kulla (Reel) video => high-quality bitrate
+  var HQ = false;
   function targetVideoBps(shortSide) {
-    if (HQ) {
-      if (shortSide >= 700) return 2500000; // reel 720p cap
-      return 1200000;
-    }
-    if (shortSide >= 1000) return 2800000;
-    if (shortSide >= 700) return 1800000;
-    return 1100000;
+    if (shortSide >= 1000) return 6000000;
+    if (shortSide >= 700) return 3500000;
+    return 1800000;
   }
 
   // Calculate video bitrate from the requested total output size.
@@ -359,7 +356,7 @@
   async function pickVideoCodec(w, h, bps, fps) {
     var candidates = ['avc1.640028', 'avc1.4d0028', 'avc1.42001f', 'avc1.42E01E'];
     for (var i = 0; i < candidates.length; i++) {
-      var cfg = { codec: candidates[i], width: w, height: h, bitrate: bps, framerate: fps, avc: { format: 'avc' } };
+      var cfg = { codec: candidates[i], width: w, height: h, bitrate: bps, framerate: fps, latencyMode: 'quality', bitrateMode: 'variable', avc: { format: 'avc' } };
       try {
         var s = await VideoEncoder.isConfigSupported(cfg);
         if (s && s.supported) return cfg;
@@ -499,6 +496,7 @@
     var canvas = document.createElement('canvas');
     canvas.width = size.w; canvas.height = size.h;
     var g = canvas.getContext('2d', { alpha: false, willReadFrequently: false });
+    g.imageSmoothingQuality = 'high';
     var probe = document.createElement('canvas');
     probe.width = 16; probe.height = 16;
     var pg = probe.getContext('2d', { willReadFrequently: true });
@@ -646,25 +644,53 @@
   // at <userId>/vt-<assetId>.jpg. Best-effort: a failure never blocks the video post.
   function makeThumb(file) {
     return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file), v = document.createElement('video'), done = false;
-      function end(b) { if (done) return; done = true; try { URL.revokeObjectURL(url); } catch (e) {} resolve(b || null); }
-      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-      var t = setTimeout(function () { end(null); }, 10000);
-      v.onerror = function () { clearTimeout(t); end(null); };
-      v.onloadedmetadata = function () {
-        try { v.currentTime = Math.min(1, (v.duration || 2) / 2); } catch (e) { clearTimeout(t); end(null); }
+      var url = URL.createObjectURL(file), v = document.createElement('video'), done = false, tries = [], ti = 0, t;
+      function end(b) {
+        if (done) return; done = true; clearTimeout(t);
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        try { v.removeAttribute('src'); v.load(); } catch (e) {}
+        try { if (v.parentNode) v.parentNode.removeChild(v); } catch (e) {}
+        resolve(b || null);
+      }
+      function next() {
+        if (ti >= tries.length) return end(null);
+        try { v.currentTime = Math.min(tries[ti++], Math.max(0, (v.duration || 2) - 0.05)); } catch (e) { end(null); }
+      }
+      t = setTimeout(function () { end(null); }, 15000);
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+      v.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
+      document.body.appendChild(v);
+      v.src = url;
+      v.onerror = function () { end(null); };
+      v.onloadeddata = function () {
+        var D = isFinite(v.duration) ? v.duration : 2, cover = window.__yauCoverT;
+        window.__yauCoverT = null;
+        tries = [cover, D * 0.1, 1, D * 0.3, D * 0.5].filter(function (x) { return typeof x === 'number' && x >= 0; });
+        next();
       };
       v.onseeked = function () {
-        try {
-          var k = Math.min(1, 640 / Math.max(v.videoWidth, 1));
-          var c = document.createElement('canvas');
-          c.width = Math.max(2, Math.round(v.videoWidth * k));
-          c.height = Math.max(2, Math.round(v.videoHeight * k));
-          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-          c.toBlob(function (b) { clearTimeout(t); end(b); }, 'image/jpeg', 0.72);
-        } catch (e) { clearTimeout(t); end(null); }
+        setTimeout(function () {
+          if (done) return;
+          try {
+            var k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight, 1));
+            var c = document.createElement('canvas');
+            c.width = Math.max(2, Math.round(v.videoWidth * k));
+            c.height = Math.max(2, Math.round(v.videoHeight * k));
+            var g = c.getContext('2d');
+            g.drawImage(v, 0, 0, c.width, c.height);
+            var d = g.getImageData(0, 0, c.width, c.height).data, sum = 0, n = 0;
+            for (var i = 0; i < d.length; i += 400) { sum += d[i] + d[i + 1] + d[i + 2]; n++; }
+            // Skip black frames: try the next candidate time; keep the last one if all are dark.
+            if (sum / n / 3 > 14 || ti >= tries.length) c.toBlob(function (b) { end(b); }, 'image/jpeg', 0.85);
+            else next();
+          } catch (e) { end(null); }
+        }, 150);
       };
     });
+  }
+
+  function thumbErr(e) {
+    try { if (window.YAU_MEDIA && window.YAU_MEDIA.onThumbError) window.YAU_MEDIA.onThumbError(e); } catch (x) {}
   }
 
   async function uploadThumb(file, assetId) {
@@ -672,12 +698,16 @@
       var sb = window.__sb, uid = await currentUserId();
       if (!sb || !uid || !assetId) return;
       var b = await makeThumb(file);
-      if (!b) return;
+      if (!b) { thumbErr({ message: 'frame capture failed' }); return; }
       var r = await sb.storage.from('post-photos').upload(uid + '/vt-' + assetId + '.jpg', b, {
-        upsert: true, contentType: 'image/jpeg', cacheControl: '31536000'
+        upsert: false, contentType: 'image/jpeg', cacheControl: '31536000'
       });
-      if (r && r.error) console.warn('[YAU_MEDIA] thumbnail upload skipped', r.error);
-    } catch (e) { console.warn('[YAU_MEDIA] thumbnail skipped', e); }
+      // upsert:false = plain INSERT, same as normal photo posts (upsert needs an extra UPDATE policy).
+      if (r && r.error) {
+        console.warn('[YAU_MEDIA] thumbnail upload failed:', r.error.message || r.error);
+        thumbErr(r.error);
+      }
+    } catch (e) { console.warn('[YAU_MEDIA] thumbnail skipped', e); thumbErr(e); }
   }
 
   // ====== public: uploadVideo ======
@@ -698,16 +728,21 @@
 
       var sourceBps = (file.size * 8) / info.duration;
       SRC_BPS = sourceBps;
-      HQ = info.duration < 60;                 // 59s kulla => Reel mode
-      CAP_SHORT = HQ ? 720 : MAX_SHORT_SIDE;
-      AUDIO_BPS = HQ ? 64000 : 96000;
+      HQ = info.duration < 60;
+      AUDIO_BPS = 128000;
+      // R2 size rule: stored file = 15% of source (85% less). If that would push bitrate under the
+      // quality floor, the floor wins (quality is never sacrificed). Max 64 MiB.
+      // Resolution follows that budget so bitrate stays clean instead of squeezing 1080p.
+      var wantBytes = Math.min(Math.floor(MAX_OUTPUT_BYTES * 0.9), Math.floor(file.size * STORE_RATIO));
+      var budgetBps = Math.floor((wantBytes * 8) / info.duration) - AUDIO_BPS - 24000;
+      CAP_SHORT = budgetBps >= 4300000 ? MAX_SHORT_SIDE : 720; // never below 720p (sources smaller than that stay native)
       var outSize = outputSize(info.width, info.height);
       var targetBps = targetVideoBps(outSize.short);
       var isMp4 = /^video\/mp4$/i.test(file.type);
       var isReelLen = info.duration < 60; // 59s kulla = Reel => compress, aana high-quality bitrate
       var belowFloor = sourceBps <= (minimumQualityBps(outSize.short) + AUDIO_BPS + 24000) * 1.15;
       var alreadySmall = SKIP_IF_ALREADY_SMALL && isMp4 &&
-        ((!isReelLen && sourceBps <= targetBps * 1.3) || belowFloor) && file.size <= MAX_OUTPUT_BYTES &&
+        belowFloor && file.size <= MAX_OUTPUT_BYTES &&
         Math.max(info.width, info.height) <= 1920 && Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
 
       var blob;
@@ -730,17 +765,13 @@
         // First target: 85% reduction. Second target: 75% reduction.
         // Each attempt respects a resolution-based minimum video bitrate.
         var hqBytes = Math.floor(((targetVideoBps(outSize.short) + AUDIO_BPS + 24000) * info.duration) / 8);
-        var targets = isReelLen ? [
-          Math.min(MAX_OUTPUT_BYTES, hqBytes, Math.floor(file.size * REEL_RATIO))
-        ] : [
-          Math.floor(file.size * 0.15),
-          Math.floor(file.size * 0.25)
-        ];
+        var floorBytes = Math.ceil(((minimumQualityBps(outSize.short) + AUDIO_BPS + 24000) * info.duration) / 8);
+        var targets = [Math.min(Math.floor(MAX_OUTPUT_BYTES * 0.9), hqBytes, Math.max(Math.floor(file.size * STORE_RATIO), floorBytes))];
         blob = null;
 
         // Reel: 45% kuraikka bitrate quality floor-ku keezhe poguthu na (romba chinna video),
         // blurry aagaama original MP4-ai appadiye vachukko.
-        if (isReelLen && isMp4 && bitrateForTarget(targets[0], info.duration, true, outSize.short) === null &&
+        if (isMp4 && bitrateForTarget(targets[0], info.duration, true, outSize.short) === null &&
             file.size <= MAX_OUTPUT_BYTES && Math.max(info.width, info.height) <= 1920 &&
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE) {
           blob = file;
@@ -762,7 +793,7 @@
           if (
             candidate &&
             candidate.size > 0 &&
-            candidate.size <= targets[attempt] &&
+            candidate.size <= Math.min(MAX_OUTPUT_BYTES, Math.floor(targets[attempt] * 1.12)) &&
             candidate.size < file.size
           ) {
             blob = candidate;
@@ -840,7 +871,7 @@
         await saveLocalPostVideo(result.asset_id, blob);
       }
 
-      if (kind === 'post' && result && result.asset_id) {
+      if (result && result.asset_id) {
         await uploadThumb(file, result.asset_id);
       }
 

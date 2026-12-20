@@ -3466,5 +3466,31 @@ $('yauUpdGo').onclick=()=>{location.replace(location.pathname+'?v='+Date.now()+l
 chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
 })();
 </script>
+<style id="yauP3Css">
+#crPage.hasm .crb{display:flex;flex-direction:column;gap:10px}
+#crPage.hasm #crPrev{order:1;margin:0}
+#crPage.hasm #crPrev video,#crPage.hasm #crPrev img{max-height:46vh;width:100%;object-fit:contain;background:#000;border-radius:14px}
+#crPage.hasm #crTxt{order:2;min-height:64px;max-height:110px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:1rem}
+#crPage.hasm #crSt{order:3}#crPage.hasm #yauOpt{order:4}#crPage.hasm #yauPro{order:5}
+#crPage.hasm #ypSend{order:9}
+#ypSend{display:none;position:sticky;bottom:0;z-index:5;gap:10px;align-items:center;padding:10px 0 calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#f6faf9 30%)}
+#crPage.hasm #ypSend{display:flex}
+#ypSend .aud{flex:1;min-width:0;padding:12px;border:1.5px solid #14787A;border-radius:14px;background:#fff;color:#0b3b3c;font-weight:700;text-align:left}
+#ypSend .go{padding:12px 22px;border:0;border-radius:14px;background:#f5a524;color:#111;font-weight:800;font-size:1rem}
+</style>
+<script id="yauP3Js">
+(()=>{const $=id=>document.getElementById(id);
+const iv=setInterval(()=>{const pg=$('crPage'),pv=$('crPrev'),tx=$('crTxt'),au=$('crAud'),go=$('crGo');if(!pg||!pv||!tx||!au||!go||$('ypSend'))return;clearInterval(iv);
+ const base=tx.placeholder;
+ pv.insertAdjacentHTML('afterend','<div id="ypSend"><button type="button" class="aud" id="ypAud"></button><button type="button" class="go" id="ypGo">➤ Send</button></div>');
+ const lab=()=>{$('ypAud').textContent='👀 '+au.textContent};lab();
+ new MutationObserver(lab).observe(au,{childList:true,characterData:true,subtree:true});
+ $('ypAud').onclick=()=>au.click();
+ $('ypGo').onclick=()=>go.click();
+ new MutationObserver(()=>go.disabled?($('ypGo').disabled=true):($('ypGo').disabled=false)).observe(go,{attributes:true,attributeFilter:['disabled']});
+ const sync=()=>{const has=!!pv.querySelector('video,img');pg.classList.toggle('hasm',has);tx.placeholder=has?'✍️ Caption / text எழுதுங்க (optional)…':base;if(has){const vv=pv.querySelector('video');if(vv){vv.setAttribute('playsinline','');vv.preload='auto'}}};
+ new MutationObserver(sync).observe(pv,{childList:true,subtree:true});sync()},500);
+})();
+</script>
 </body>
 </html>

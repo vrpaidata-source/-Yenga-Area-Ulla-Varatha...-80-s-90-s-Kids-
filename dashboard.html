@@ -347,7 +347,7 @@ async function loadFeed(){
  let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=posts;
- visible=visible.filter(p=>!(String(p.image_url||'').startsWith('yau-media://')&&window.__yhSeenV&&window.__yhSeenV(p.id)));
+ visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(!Number.isFinite(d)||d<60)return false;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -1001,7 +1001,7 @@ async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" 
  const[p,b,f,sn]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').gte('created_at',cut).order('created_at',{ascending:false}).limit(200),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id),sb.from('reel_seen').select('post_id').eq('user_id',me.id).limit(2000)]);
  (sn.data||[]).forEach(x=>SEEN.add(String(x.post_id)));
  const bl=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));
- const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||(x.media_duration_seconds>=30&&x.media_duration_seconds<=59))&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
+ const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||x.media_duration_seconds<60)&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
  const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>!priv.has(x.user_id)||fo.has(x.user_id));
  const recentLikes=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank={};(recentLikes.data||[]).forEach(x=>rank[x.post_id]=(rank[x.post_id]||0)+1);posts.sort((a,b)=>(rank[b.id]||0)-(rank[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
@@ -1087,7 +1087,7 @@ async function packVid(f){
   return new File([b],(f.name.replace(/\.[^.]+$/,'')||'video')+(mt.startsWith('video/mp4')?'.mp4':'.webm'),{type:b.type})
  }catch(e){console.warn('pack',e);return f}
  finally{clearInterval(wd);clearInterval(ti);try{v.remove()}catch(_){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(_){}}}
-async function arm(c,lvl){const v=c&&c.querySelector&&c.querySelector('video');if(v&&!v.getAttribute('src')&&v.dataset.src){const raw=v.dataset.src;if(raw.startsWith('yau-media://')){const id=raw.slice(12).replace(/\.mp4$/i,'');try{const q=await window.YAU_MEDIA.playSources(id);v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload=lvl==='meta'?'metadata':'auto';v.src=q.pick}catch(_){}}else{v.preload='auto';v.src=raw}}}
+async function arm(c,lvl){const v=c&&c.querySelector&&c.querySelector('video');if(v&&!v.getAttribute('src')&&v.dataset.src){const raw=v.dataset.src;if(raw.startsWith('yau-media://')){const id=raw.slice(12).replace(/\.mp4$/i,'');try{const q=await window.YAU_MEDIA.playSources(id);v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload=lvl==='meta'?'metadata':'auto';v.src=q.url}catch(_){}}else{v.preload='auto';v.src=raw}}}
 function lazyVids(){document.querySelectorAll('#feed video:not([data-pn])').forEach(v=>{v.dataset.pn=1;v.preload='none'})}
 
 /* ---------- Bhogi banner ---------- */
@@ -1397,13 +1397,13 @@ async function openReel(focus){$('rlP').classList.add('open');history.replaceSta
 function closeReel(){document.querySelectorAll('#rlS video').forEach(v=>v.pause());$('rlP').classList.remove('open');$('rlCm').classList.remove('open');if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
 async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
  const[p,b,f]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').order('created_at',{ascending:false}).limit(100),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id)]);
- const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||(x.media_duration_seconds>=30&&x.media_duration_seconds<=59))&&!blk.has(x.user_id));
+ const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||x.media_duration_seconds<60)&&!blk.has(x.user_id));
  const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>x.user_id===me.id||!priv.has(x.user_id)||fo.has(x.user_id));
  const recentLikes2=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank2={};(recentLikes2.data||[]).forEach(x=>rank2[x.post_id]=(rank2[x.post_id]||0)+1);posts.sort((a,b)=>(rank2[b.id]||0)-(rank2[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
  if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
  const ids=posts.map(x=>x.id);await regs(posts.map(x=>x.user_id));$('rlHint').textContent=regErr?'⚠️ SQL run பண்ணுங்க':'';
- await Promise.all(posts.map(async x=>{if(String(x.image_url||'').startsWith('yau-media://')){const aid=String(x.image_url).slice(12).replace(/\.mp4$/i,'');try{x._playUrl=await window.YAU_MEDIA.playUrl(aid)}catch(_){x._gone=1}}else x._playUrl=x.image_url}));posts=posts.filter(x=>!x._gone);if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
+ await Promise.all(posts.map(async x=>{if(String(x.image_url||'').startsWith('yau-media://')){const aid=String(x.image_url).slice(12).replace(/\.mp4$/i,'');try{x._playUrl=(await window.YAU_MEDIA.playSources(aid)).url}catch(_){x._gone=1}}else x._playUrl=x.image_url}));posts=posts.filter(x=>!x._gone);if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
  const[l,c]=await Promise.all([sb.from('likes').select('post_id,user_id').in('post_id',ids),sb.from('comments').select('post_id').in('post_id',ids)]),lk={},cm={},my=new Set();
  (l.data||[]).forEach(x=>{lk[x.post_id]=(lk[x.post_id]||0)+1;if(x.user_id===me.id)my.add(String(x.post_id))});(c.data||[]).forEach(x=>cm[x.post_id]=(cm[x.post_id]||0)+1);
  S.innerHTML=posts.map(x=>{const Lk=my.has(String(x.id)),n=lk[x.id]||0;return '<div class="rlc" data-id="'+x.id+'" data-uid="'+x.user_id+'"><video loop playsinline preload="none" muted src="'+esc(x._playUrl||x.image_url)+'"></video><div class="rli">'+R(REG[x.user_id])+'<small>'+esc((x.body||'').slice(0,120))+'</small></div><div class="rla"><button data-a="like" data-n="'+n+'" class="'+(Lk?'on':'')+'" aria-label="Like"><b>'+(Lk?'❤️':'🤍')+'</b><span>'+(n||'')+'</span></button><button data-a="cmt" data-n="'+(cm[x.id]||0)+'" aria-label="Comments">💬<span>'+(cm[x.id]||'')+'</span></button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
@@ -1565,7 +1565,7 @@ window.yauSqueeze=async function(f,max,q){
   if(!f)return f;const P=window.__yauPack;if(!P)return f;
   try{
     if(/^video\//.test(f.type)){const r=await P.vid(f);if(r==='LONG')throw new Error('🎞️ Video 3 min-க்கு மேல வேணாம்');return r}
-    if(/^image\//.test(f.type))return await P.img(f,max||1080,.7);
+    if(/^image\//.test(f.type))return await P.img(f,(max||1080)>=1000?1600:max,(max||1080)>=1000?.85:.8);
   }catch(e){if(/3 min|20 sec/.test(e.message))throw e}
   return f};
 /* 2) expiry text = real rule (video 15 days, others Bhogi) */
@@ -2286,20 +2286,20 @@ const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.
 </style>
 <script id="yau-chat-comment-photo">
 (()=>{'use strict';
-const MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
+const LIMMSG='இன்னைக்கு photo அனுப்பும் limit முடிஞ்சுது. நாளைக்கு மறுபடி அனுப்பலாம்.',MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
 const ok=u=>{try{return u.startsWith(sb().supabaseUrl+'/storage/')}catch(_){return false}};
-function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1080/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.75))})}
+function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.82))})}
 async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
- const u=(await sb().auth.getUser()).data.user,b=await shrink(f),path=u.id+'/c'+Date.now()+'.jpg',r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
+ const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',path=u.id+'/c'+Date.now()+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
 function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
 
 /* ---- chat: 📷 button, direct send ---- */
 const cs=$('sendMessage');
 if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
  $('chatImg').onclick=()=>pick(async f=>{const to=window.__chatUser,btn=$('chatImg');if(!to)return;btn.disabled=true;
-  try{const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
+  try{const lf=await sb().rpc('yau_chat_img_left');if(!lf.error&&lf.data<=0)throw Error(LIMMSG);const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
    await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat()}
-  catch(e){alert(e.message||String(e))}finally{btn.disabled=false}})}
+  catch(e){alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{btn.disabled=false}})}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
 const INP=['cmtBody','rlCi','pdIn'];
@@ -3137,12 +3137,12 @@ const SK2=()=>'yau_vseen_'+(myId||'x');
 const seenV=()=>{try{return JSON.parse(localStorage.getItem(SK2())||'[]')}catch(_){return[]}};
 window.__yhSeenV=id=>seenV().includes(String(id));
 const markV=id=>{try{const a=seenV();if(!a.includes(String(id))){a.push(String(id));localStorage.setItem(SK2(),JSON.stringify(a.slice(-500)))}}catch(_){}};
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#feed .yvt');if(!t)return;const a=t.closest('article.post');markV(t.dataset.yv);if(a)setTimeout(()=>a.remove(),500)},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#feed .yvt');if(!t)return;const a=t.closest('article.post');if(a&&!Q('.del',a)){markV(t.dataset.yv);setTimeout(()=>a.remove(),500)}},true);
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.matches&&i.matches('img.yvth[data-vt]')){i.dataset.bad=1;i.style.display='none';setTimeout(decorate,100)}},true);
 /* ---------- feed: share/download hide, help buttons, hide when full, level badge ---------- */
 const feed=$('feed');const lvCache={};
 async function decorate(){if(!feed)return;
- QA('article.post',feed).forEach(a=>{if(Q('.yvt',a)&&window.__yhSeenV(a.dataset.id))a.remove()});
+ QA('article.post',feed).forEach(a=>{if(Q('.yvt',a)&&!Q('.del',a)&&window.__yhSeenV(a.dataset.id))a.remove()});
  const bad=QA('img.yvth[data-bad="1"]:not([data-tried])',feed);
  if(bad.length){bad.forEach(i=>i.dataset.tried=1);try{const r=await sb().storage.from('post-photos').createSignedUrls(bad.map(i=>i.dataset.vt),3600);(r.data||[]).forEach((x,k)=>{if(x&&x.signedUrl){bad[k].style.display='';bad[k].src=x.signedUrl}})}catch(_){}}
  const arts=QA('article.post',feed);const need=[];
@@ -3202,7 +3202,7 @@ const mw=setInterval(async()=>{const a=$('app'),menu=Q('#yaMe .ya-menu');if(!a||
 (function(){const S=$('frS');if(!S)return;
  const pre=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pre.unobserve(e.target);prearm(e.target)}}),{root:S,rootMargin:'0px 0px 250% 0px'});
  async function prearm(c){const v=c.querySelector('video'),s=v&&v.dataset.src;if(!v||v.getAttribute('src')||v.dataset.yhp||!s||!s.startsWith('yau-media://'))return;v.dataset.yhp=1;
-  try{const q=await window.YAU_MEDIA.playSources(s.slice(12).replace(/\.mp4$/i,''));if(!v.getAttribute('src')){v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload='auto';v.src=q.pick}}catch(_){}}
+  try{const q=await window.YAU_MEDIA.playSources(s.slice(12).replace(/\.mp4$/i,''));if(!v.getAttribute('src')){v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload='auto';v.src=q.url}}catch(_){}}
  async function posters(cards){try{const ids=cards.map(c=>c.dataset.id);const r=await sb().from('posts').select('id,user_id,image_url').in('id',ids);const m={};(r.data||[]).forEach(x=>m[x.id]=x);
   cards.forEach(c=>{const x=m[c.dataset.id],v=c.querySelector('video');if(!x||!v||!String(x.image_url||'').startsWith('yau-media://'))return;
    const path=x.user_id+'/vt-'+String(x.image_url).slice(12).replace(/\.mp4$/i,'')+'.jpg',url=sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl,im=new Image();

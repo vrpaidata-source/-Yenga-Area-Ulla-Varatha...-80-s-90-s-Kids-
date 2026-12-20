@@ -24,6 +24,9 @@
   var MAX_FPS = 30;
   var MAX_SHORT_SIDE = 1080;                  // 1080p cap
   var AUDIO_BPS = 96000;
+  var SRC_BPS = Infinity;                    // source bitrate: output kabhi idha vida adhigam aagaadhu
+  var CAP_SHORT = MAX_SHORT_SIDE;            // reel (<60s) => 720p cap
+  var REEL_RATIO = 0.45;                     // reel: source size-oda 45% (55% kuraivu), quality floor-ku keezhe pogaadhu
   var LOW_SHORT_SIDE = 480;   // low rendition (slow networks)
   var LOW_VIDEO_BPS = 600000;
   var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
@@ -32,12 +35,18 @@
   // Quality floor: do not chase a file-size target below these bitrates.
   // These are conservative starting points, not a guarantee of perceptual quality.
   function minimumQualityBps(shortSide) {
+    if (HQ) return shortSide >= 700 ? 450000 : 300000; // reel floor
     if (shortSide >= 1000) return 1400000; // 1080-class
     if (shortSide >= 700) return 900000;   // 720-class
     return 500000;
   }
 
+  var HQ = false; // 59s kulla (Reel) video => high-quality bitrate
   function targetVideoBps(shortSide) {
+    if (HQ) {
+      if (shortSide >= 700) return 2500000; // reel 720p cap
+      return 1200000;
+    }
     if (shortSide >= 1000) return 2800000;
     if (shortSide >= 700) return 1800000;
     return 1100000;
@@ -52,7 +61,7 @@
     var videoBps = totalBps - audioBps - muxAllowance;
     var minimum = minimumQualityBps(shortSide);
     if (!isFinite(videoBps) || videoBps < minimum) return null;
-    return Math.min(targetVideoBps(shortSide), videoBps);
+    return Math.min(targetVideoBps(shortSide), videoBps, Math.max(1, SRC_BPS * 0.9 - audioBps));
   }
 
   // ====== tiny UI (progress) ======
@@ -325,7 +334,7 @@
 
   function outputSize(w, h) {
     var short = Math.min(w, h), long = Math.max(w, h);
-    var scale = Math.min(1, MAX_SHORT_SIDE / short, 1920 / long);
+    var scale = Math.min(1, CAP_SHORT / short, 1920 / long);
     return { w: even(w * scale), h: even(h * scale), short: Math.min(even(w * scale), even(h * scale)) };
   }
 
@@ -688,11 +697,17 @@
       }
 
       var sourceBps = (file.size * 8) / info.duration;
+      SRC_BPS = sourceBps;
+      HQ = info.duration < 60;                 // 59s kulla => Reel mode
+      CAP_SHORT = HQ ? 720 : MAX_SHORT_SIDE;
+      AUDIO_BPS = HQ ? 64000 : 96000;
       var outSize = outputSize(info.width, info.height);
       var targetBps = targetVideoBps(outSize.short);
       var isMp4 = /^video\/mp4$/i.test(file.type);
+      var isReelLen = info.duration < 60; // 59s kulla = Reel => compress, aana high-quality bitrate
+      var belowFloor = sourceBps <= (minimumQualityBps(outSize.short) + AUDIO_BPS + 24000) * 1.15;
       var alreadySmall = SKIP_IF_ALREADY_SMALL && isMp4 &&
-        sourceBps <= targetBps * 1.3 && file.size <= MAX_OUTPUT_BYTES &&
+        ((!isReelLen && sourceBps <= targetBps * 1.3) || belowFloor) && file.size <= MAX_OUTPUT_BYTES &&
         Math.max(info.width, info.height) <= 1920 && Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
 
       var blob;
@@ -714,11 +729,24 @@
 
         // First target: 85% reduction. Second target: 75% reduction.
         // Each attempt respects a resolution-based minimum video bitrate.
-        var targets = [
+        var hqBytes = Math.floor(((targetVideoBps(outSize.short) + AUDIO_BPS + 24000) * info.duration) / 8);
+        var targets = isReelLen ? [
+          Math.min(MAX_OUTPUT_BYTES, hqBytes, Math.floor(file.size * REEL_RATIO))
+        ] : [
           Math.floor(file.size * 0.15),
           Math.floor(file.size * 0.25)
         ];
         blob = null;
+
+        // Reel: 45% kuraikka bitrate quality floor-ku keezhe poguthu na (romba chinna video),
+        // blurry aagaama original MP4-ai appadiye vachukko.
+        if (isReelLen && isMp4 && bitrateForTarget(targets[0], info.duration, true, outSize.short) === null &&
+            file.size <= MAX_OUTPUT_BYTES && Math.max(info.width, info.height) <= 1920 &&
+            Math.min(info.width, info.height) <= MAX_SHORT_SIDE) {
+          blob = file;
+          targets = [];
+          setP(70);
+        }
 
         for (var attempt = 0; attempt < targets.length; attempt++) {
           var candidate = null;
@@ -754,7 +782,7 @@
           } catch (qualityError) {
             console.warn('[YAU_MEDIA] quality encode failed; trying safe fallback', qualityError);
           }
-          if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES) blob = q;
+          if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES && (!isMp4 || q.size < file.size)) blob = q;
         }
 
         if (!blob) {

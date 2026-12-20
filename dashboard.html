@@ -3011,4 +3011,170 @@ const w=setInterval(async()=>{const a=$('app'),menu=Q('#yaMe .ya-menu');if(!a||a
   menu.insertBefore(b,out);const c=await sb().rpc('yau_admin_open_count');setBadge(c.data)}catch(_){}},800);
 })();
 </script>
+<script id="yau-help-volunteer">
+/* Help / Volunteer flow add-on. Existing dashboard code-ai maathaadhu; DOM + RPC mattum. Needs: yau_help_volunteer.sql */
+(()=>{
+const $=id=>document.getElementById(id),Q=(s,r=document)=>r.querySelector(s),QA=(s,r=document)=>[...r.querySelectorAll(s)];
+const sb=()=>window.__sb;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show','on');setTimeout(()=>t.classList.remove('show','on'),2600)};
+const rpc=async(n,a)=>{const r=await sb().rpc(n,a||{});if(r.error)throw r.error;return r.data};
+const MSG={NOT_VOLUNTEER:'முதலில் Volunteer ஆக apply பண்ணுங்க',HELP_FULL:'ஏற்கனவே 5 பேர் முன்வந்துட்டாங்க',ALREADY_OFFERED:'நீங்க ஏற்கனவே முன்வந்திருக்கீங்க',HELP_NOT_AVAILABLE:'இந்த உதவி இப்போ இல்ல',OWN_POST:'இது உங்க சொந்த post',DETAILS_REQUIRED:'உதவியாளருக்கான விவரம் எழுதுங்க (குறைந்தது 5 எழுத்து)',OFFER_NOT_FOUND:'இந்த offer இப்போ இல்ல',NOT_ALLOWED:'அனுமதி இல்ல',ACCOUNT_RESTRICTED:'உங்க account restrict ஆகியிருக்கு'};
+const err=e=>{const m=(e&&e.message)||String(e);for(const k in MSG)if(m.includes(k))return MSG[k];return /does not exist|schema cache|Could not find the function/i.test(m)?'SQL Run பண்ணலை: yau_help_volunteer.sql':m};
+const TYPED=/^\s*(🆘|📣|📅|📊)/u,HELP=/^\s*🆘/u;
+let myId=null;const uid=async()=>myId||(myId=(await sb().auth.getSession()).data.session.user.id);
+const LV=[[25,'ஊர் காவலர்'],[10,'Area Hero'],[3,'நல்ல அண்டை வீட்டார்'],[1,'Helper']];
+const lvName=n=>{for(const [k,v] of LV)if(n>=k)return v;return ''};
+const nextLv=n=>{const t=[1,3,10,25].find(x=>x>n);return t?[t,lvName(t)]:null};
+
+/* ---------- styles ---------- */
+document.head.insertAdjacentHTML('beforeend','<style id="yhCss">'
++'article.post.yh-typed .act[data-a="shr"],article.post.yh-typed [data-dl],#pdBody.yh-typed [data-a="shr"],#pdBody.yh-typed [data-dl]{display:none!important}'
++'.yh-gone{display:none!important}'
++'.yh-pbox{border:3px solid #a32d2d;background:#fcebeb!important;text-align:center;cursor:pointer;max-width:420px;border-radius:22px!important;margin:auto 14px;padding:22px 16px!important;max-height:86dvh}'
++'#yhPoster.panel{align-items:center}.yh-pbox::before{display:none!important}'
++'.yh-pbox.ok{border-color:#27500a;background:#eaf3de!important}.yh-pbox.ok h2{color:#173404}.yh-pbox.ok p{color:#27500a}.yh-pbox.ok .yh-ic{background:#3b6d11}.yh-pbox.ok .yh-tap{background:#3b6d11}'
++'.yh-ic{width:62px;height:62px;border-radius:50%;background:#a32d2d;color:#fcebeb;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:32px}'
++'.yh-pbox h2{color:#501313;font-size:1.3rem;line-height:1.4;margin:0 0 6px}.yh-pbox p{color:#791f1f;font-size:.92rem;line-height:1.6;margin:0 0 10px}'
++'.yh-rules{text-align:left;background:#fff;border-radius:12px;padding:8px 12px;margin:0 0 14px}.yh-rules div{font-size:.86rem;color:#501313;padding:4px 0;line-height:1.5}'
++'.yh-tap{background:#a32d2d;color:#fcebeb;border-radius:12px;padding:12px;font-weight:700}'
++'.yh-row{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px 12px;margin:8px 0}.yh-row small{color:var(--muted,#666)}'
++'.yh-lv{display:inline-block;background:#fff1d3;color:#6a4700;border-radius:99px;font-size:.7rem;padding:1px 8px;margin-left:6px;font-weight:600;vertical-align:middle}'
++'.yh-msg{border-radius:14px;padding:8px 12px;margin:6px 0;max-width:86%;font-size:.9rem;word-break:break-word}.yh-msg.me{background:#d6efe9;margin-left:auto}.yh-msg.ot{background:#f0f0f0}'
++'.yh-act{margin-top:10px;width:100%}.yh-bar{height:8px;border-radius:9px;background:#e4efed;overflow:hidden;margin:6px 0}.yh-bar i{display:block;height:100%;background:#0f6e56}'
++'.yh-sec{margin:14px 0 6px;font-weight:700}.yh-in{width:100%;box-sizing:border-box;border:1px solid var(--line,#ccc);border-radius:12px;padding:10px;font:inherit;margin:6px 0}'
++'</style>');
+document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yhPoster"></div><div class="panel" id="yhSheet"><div class="box"><div class="head"><h2 id="yhT"></h2><button class="close" id="yhX" aria-label="Close">×</button></div><div id="yhB"></div></div></div>');
+$('yhX').onclick=()=>$('yhSheet').classList.remove('show');
+$('yhSheet').onclick=e=>{if(e.target===$('yhSheet'))$('yhSheet').classList.remove('show')};
+const sheet=(t,h)=>{$('yhT').textContent=t;$('yhB').innerHTML=h;$('yhSheet').classList.add('show')};
+const body=()=>$('yhB');
+
+/* ---------- poster popups: poster-ai touch pannina pinnadi dhaan mundhu pogum ---------- */
+function poster(o,ok,cancel){const p=$('yhPoster');
+ p.innerHTML='<div class="box yh-pbox '+(o.good?'ok':'')+'" role="button" tabindex="0" aria-label="'+esc(o.btn)+'"><div class="yh-ic">'+o.icon+'</div><h2>'+o.title+'</h2><p>'+o.sub+'</p>'+(o.rules?'<div class="yh-rules">'+o.rules.map(r=>'<div>'+r+'</div>').join('')+'</div>':'')+'<div class="yh-tap">'+o.btn+'</div></div>';
+ p.classList.add('show');const b=Q('.yh-pbox',p);
+ const go=()=>{p.classList.remove('show');ok&&ok()};
+ b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+ p.onclick=e=>{if(e.target===p){p.classList.remove('show');cancel&&cancel()}};setTimeout(()=>b.focus(),100)}
+const P_HELP={icon:'⚠️',title:'உதவியை தவறாக பயன்படுத்தாதீர்கள்',sub:'Help post உண்மையான தேவைக்கு மட்டும்.',rules:['❌ பொய்யான / விளையாட்டு Help வேண்டாம்','❌ OTP, UPI, bank விவரம் யாருக்கும் சொல்லாதீங்க','✅ உங்க exact முகவரி, phone — நீங்க தேர்ந்தெடுக்கிற volunteer-க்கு மட்டுமே','🚨 அவசரம்னா 112 / 108 அழைக்கவும்','⏳ Post 24 மணி நேரத்தில் தானா நீக்கப்படும்'],btn:'புரிந்தது · தொடர தொட்டுங்க'};
+const P_VOL={icon:'🤝',title:'உதவும்போது பாதுகாப்பா இருங்க',sub:'நீங்க முன்வருவது poster-க்கு மட்டும் தெரியும்.',rules:['❌ முன்பணம் / OTP / bank விவரம் கேட்கவோ கொடுக்கவோ வேண்டாம்','✅ தேர்ந்தெடுத்த பிறகு உரையாடல் இந்த post-குள்ளே மட்டும்','✅ முதல் சந்திப்பு public / பாதுகாப்பான இடத்தில்','🚩 சந்தேகம் இருந்தா Report பண்ணுங்க'],btn:'புரிந்தது · முன்வர தொட்டுங்க'};
+
+const oc0=()=>window.__yauCompose;
+(function wrap(){const f=oc0();if(!f){setTimeout(wrap,400);return}if(f.__yh)return;
+ const w=(t,pre)=>{if(t==='🆘')poster(P_HELP,()=>f(t,pre));else f(t,pre)};w.__yh=1;window.__yauCompose=w})();
+
+/* ---------- volunteer apply / status ---------- */
+async function volFlow(postId){
+ try{const v=((await rpc('yau_volunteer_me'))||[])[0];
+  if(v&&v.status==='approved')return poster(P_VOL,()=>offerSheet(postId));
+  if(v&&v.status==='pending')return sheet('🤝 Volunteer','<p>உங்க apply admin approve-க்கு காத்திருக்கு. Approve ஆனதும் உதவ முன்வரலாம்.</p>');
+  if(v&&v.status==='revoked')return sheet('🤝 Volunteer','<p>உங்க Volunteer அனுமதி நிறுத்தப்பட்டிருக்கு.</p>');
+  applySheet()}catch(e){toast(err(e))}}
+function applySheet(){sheet('🤝 Volunteer ஆக apply','<p class="small">Volunteer-ஆ approve ஆனவங்க மட்டும் Help post-ல முன்வர முடியும். Admin பார்த்து approve பண்ணுவாங்க.</p>'
+ +'<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="yhShow"> என் பெயரை வாழ்த்து poster-ல் காட்டலாம்</label><p class="small">தேர்வு பண்ணலைனா "ஒரு அண்டை வீட்டார்" னு மட்டும் காட்டும்.</p>'
+ +'<button class="btn" id="yhApply" type="button">Apply</button>');
+ $('yhApply').onclick=async()=>{try{await rpc('yau_volunteer_apply',{p_show_name:$('yhShow').checked});toast('✅ Apply ஆச்சு. Admin approve பண்ணுவாங்க');$('yhSheet').classList.remove('show')}catch(e){toast(err(e))}}}
+function offerSheet(postId){sheet('🙋 நான் உதவுறேன்','<p class="small">என்ன உதவ முடியும்? (optional · OTP / பணம் / bank எழுதாதீங்க)</p><textarea class="yh-in" id="yhNote" maxlength="200" rows="3"></textarea><button class="btn" id="yhOffer" type="button">முன்வருகிறேன்</button>');
+ $('yhOffer').onclick=async()=>{const b=$('yhOffer');b.disabled=true;try{await rpc('yau_help_offer',{p_post:Number(postId),p_note:$('yhNote').value});toast('✅ முன்வந்தீங்க. Poster தேர்ந்தெடுத்தா தெரியும்');$('yhSheet').classList.remove('show');refreshStates(true);inbox()}catch(e){toast(err(e));b.disabled=false}}}
+
+/* ---------- help sheet (poster / selected volunteer / admin) ---------- */
+const thread=async(id,canSay)=>{const rows=await rpc('yau_help_thread',{p_post:Number(id)})||[];
+ return '<div class="yh-sec">💬 இந்த post-குள்ளே உரையாடல்</div><div id="yhTh">'+(rows.length?rows.map(r=>'<div class="yh-msg '+(r.mine?'me':'ot')+'">'+esc(r.body)+'</div>').join(''):'<p class="small">இன்னும் செய்தி இல்ல.</p>')+'</div>'
+ +(canSay?'<div style="display:flex;gap:6px"><input class="yh-in" id="yhSay" maxlength="500" placeholder="செய்தி…" style="margin:0"><button class="btn" id="yhSend" type="button">Send</button></div><p class="small">⚠️ OTP, பணம், bank விவரம் பகிராதீங்க.</p>':'')};
+function bindSay(id){const s=$('yhSend');if(!s)return;s.onclick=async()=>{const v=$('yhSay').value.trim();if(!v)return;s.disabled=true;try{await rpc('yau_help_say',{p_post:Number(id),p_body:v});openHelp(id)}catch(e){toast(err(e));s.disabled=false}}}
+async function openHelp(id,admin){
+ sheet('🆘 Help','<p class="small">Loading…</p>');
+ try{const st=((await rpc('yau_help_state',{p_ids:[Number(id)]}))||[])[0];
+  if(!st&&!admin){body().innerHTML='<p>இந்த Help இப்போ இல்ல (முடிஞ்சிருக்கலாம்).</p>';return}
+  let h='';
+  if(admin){const d=await rpc('yau_help_details',{p_post:Number(id)});h+=(d?'<div class="yh-row"><b>Private விவரம்</b><br>'+esc(d)+'</div>':'')+await thread(id,false);body().innerHTML=h;return}
+  if(st.mine&&(st.status==='open'||st.status==='full')){
+   const offs=await rpc('yau_help_offers',{p_post:Number(id)})||[];
+   h+='<p class="small">'+offs.length+' / 5 பேர் முன்வந்திருக்காங்க. ஒருத்தரை தேர்ந்தெடுத்தா மட்டும் உங்க விவரம் அவங்களுக்கு தெரியும்.</p>';
+   if(!offs.length)h+='<p>இன்னும் யாரும் முன்வரல.</p>';
+   else{h+='<div class="yh-sec">உதவியாளருக்கு மட்டும் தெரியும் விவரம்</div><textarea class="yh-in" id="yhDet" maxlength="600" rows="3" placeholder="சரியான இடம், phone, நேரம், என்ன தேவை…"></textarea>';
+    h+=offs.map(o=>'<div class="yh-row"><b>'+esc(o.username||'Member')+'</b>'+(o.level_name?'<span class="yh-lv">'+esc(o.level_name)+' · '+o.helps_done+'</span>':'<span class="yh-lv">புதிய Volunteer</span>')+'<br><small>'+esc(o.area||'')+'</small>'+(o.note?'<div>'+esc(o.note)+'</div>':'')+'<button class="btn secondary yh-sel" data-h="'+o.helper_id+'" type="button" style="margin-top:6px;width:100%">✅ இவரை தேர்ந்தெடு</button></div>').join('')}}
+  else if(st.mine&&st.status==='selected'){
+   const d=await rpc('yau_help_details',{p_post:Number(id)});
+   h+='<div class="yh-row"><b>நீங்க கொடுத்த விவரம்</b><br>'+esc(d||'')+'</div>'+await thread(id,true)+'<button class="btn" id="yhDone" type="button" style="width:100%;margin-top:12px">✅ உதவி கிடைச்சுது · முடிக்கிறேன்</button><p class="small">முடிச்சா Volunteer-க்கு badge கிடைக்கும். Post 24 மணி நேரத்தில் நீங்கும்.</p>'}
+  else if(st.i_selected){
+   const d=await rpc('yau_help_details',{p_post:Number(id)});
+   h+='<div class="yh-row"><b>உதவிக்கான விவரம்</b> (உங்களுக்கு மட்டும்)<br>'+esc(d||'')+'</div>'+await thread(id,st.status==='selected')}
+  else if(st.i_offered){h+='<p>நீங்க முன்வந்திருக்கீங்க. Poster தேர்ந்தெடுக்க காத்திருக்கு.</p><button class="btn secondary" id="yhWd" type="button">முன்வந்ததை ரத்து செய்</button>'}
+  else h+='<p>இந்த Help இப்போ உங்களுக்கு இல்ல.</p>';
+  body().innerHTML=h;
+  QA('.yh-sel',body()).forEach(b=>b.onclick=async()=>{const det=($('yhDet')||{}).value||'';if(det.trim().length<5){toast(MSG.DETAILS_REQUIRED);return}
+   if(!confirm('இவரை தேர்ந்தெடுக்கவா? உங்க விவரம் இவருக்கு மட்டும் தெரியும்.'))return;b.disabled=true;
+   try{await rpc('yau_help_select',{p_post:Number(id),p_helper:b.dataset.h,p_details:det});toast('✅ தேர்ந்தெடுத்தீங்க');refreshStates(true);inbox();openHelp(id)}catch(e){toast(err(e));b.disabled=false}});
+  bindSay(id);
+  const dn=$('yhDone');if(dn)dn.onclick=async()=>{if(!confirm('உதவி கிடைச்சுதா? முடிச்சா மாத்த முடியாது.'))return;dn.disabled=true;try{const g=await rpc('yau_help_complete',{p_post:Number(id)});toast(g?'🏅 Volunteer-க்கு badge கிடைச்சது':'✅ முடிஞ்சது (இந்த வாரம் badge ஏற்கனவே கொடுக்கப்பட்டது)');$('yhSheet').classList.remove('show');refreshStates(true);inbox()}catch(e){toast(err(e));dn.disabled=false}};
+  const wd=$('yhWd');if(wd)wd.onclick=async()=>{try{await rpc('yau_help_withdraw',{p_post:Number(id)});toast('ரத்து ஆச்சு');$('yhSheet').classList.remove('show');refreshStates(true)}catch(e){toast(err(e))}}
+ }catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
+
+/* ---------- feed: share/download hide, help buttons, hide when full, level badge ---------- */
+const feed=$('feed');const lvCache={};
+async function decorate(){if(!feed)return;
+ const arts=QA('article.post',feed);const need=[];
+ arts.forEach(a=>{const bt=Q('.bodytext',a);if(!bt)return;const t=bt.textContent;
+  if(TYPED.test(t))a.classList.add('yh-typed');
+  if(HELP.test(t)&&a.dataset.id&&!a.dataset.yhs){a.dataset.yhs='0';need.push(a)}});
+ QA('.ya-help',feed).forEach(b=>b.remove());
+ if(need.length)try{const rows=await rpc('yau_help_state',{p_ids:need.map(a=>Number(a.dataset.id))});
+  need.forEach(a=>{const s=(rows||[]).find(r=>String(r.post_id)===String(a.dataset.id));a.dataset.yhs='1';paintHelp(a,s)})}catch(_){need.forEach(a=>{a.dataset.yhs=''})}
+ const ids=[...new Set(QA('.followpost[data-user]',feed).map(x=>x.dataset.user).filter(u=>u&&!(u in lvCache)))];
+ if(ids.length)try{ids.forEach(u=>lvCache[u]=null);(await rpc('yau_help_profile',{p_ids:ids})||[]).forEach(r=>lvCache[r.user_id]=r)}catch(_){}
+ arts.forEach(a=>{const u=(Q('.followpost[data-user]',a)||{}).dataset;const r=u&&lvCache[u.user];const nm=Q('.meta b',a);if(r&&nm&&!Q('.yh-lv',nm.parentNode))nm.insertAdjacentHTML('afterend','<span class="yh-lv">🏅 '+esc(r.level_name)+'</span>')})}
+function paintHelp(a,s){QA('.yh-act',a).forEach(x=>x.remove());if(!s)return;a.dataset.yhst=JSON.stringify(s);
+ const inv=s.mine||s.i_selected||s.i_offered;
+ if(!inv&&s.status!=='open'){a.classList.add('yh-gone');return}
+ a.classList.remove('yh-gone');
+ const bt=Q('.bodytext',a);if(!bt)return;const b=document.createElement('button');b.type='button';b.className='btn yh-act '+(s.mine||s.i_selected?'':'secondary');
+ if(s.mine){b.textContent=s.status==='selected'?'💬 Help உரையாடல் / முடிக்க':s.status==='closed'?'✅ முடிந்தது':'👥 முன்வந்தவர்கள் ('+s.offer_count+'/5)';if(s.status==='closed')b.disabled=true;b.onclick=()=>openHelp(a.dataset.id)}
+ else if(s.i_selected){b.textContent='💬 Help உரையாடல்';b.onclick=()=>openHelp(a.dataset.id)}
+ else if(s.i_offered){b.textContent='✓ முன்வந்தீங்க · காத்திருக்கு';b.onclick=()=>openHelp(a.dataset.id)}
+ else{b.textContent='🙋 நான் உதவுறேன்';b.onclick=()=>volFlow(a.dataset.id)}
+ bt.parentNode.insertBefore(b,bt.nextSibling)}
+function refreshStates(force){if(!feed)return;QA('article.post',feed).forEach(a=>{if(HELP.test((Q('.bodytext',a)||{}).textContent||'')){a.dataset.yhs=''}});decorate()}
+if(feed){let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{decorate();setTimeout(decorate,900)},150)}).observe(feed,{childList:true,subtree:true})}
+const pdb=$('pdBody');if(pdb)new MutationObserver(()=>{const t=(Q('.pdb',pdb)||{}).textContent||'';pdb.classList.toggle('yh-typed',TYPED.test(t))}).observe(pdb,{childList:true,subtree:true});
+
+/* ---------- inbox + my help + admin (Me menu) ---------- */
+const KL={mine_offers:n=>n+' பேர் முன்வந்திருக்காங்க — தேர்ந்தெடுங்க',mine_selected:()=>'உதவி நடக்குது — முடிந்ததும் close பண்ணுங்க',helping:()=>'நீங்க உதவுறீங்க — உரையாடல்'};
+async function inboxRows(){try{return await rpc('yau_help_inbox')||[]}catch(_){return []}}
+async function inbox(){const rows=await inboxRows();const n=rows.filter(r=>r.kind==='mine_offers'&&r.n>0||r.kind==='helping').length;const b=$('yhMeItem');if(b)b.textContent='🤝 என் Help / Volunteer'+(n?' ('+n+')':'');return rows}
+async function mySheet(){sheet('🤝 என் Help / Volunteer','<p class="small">Loading…</p>');
+ try{const me=await uid(),[lv,v,rows]=await Promise.all([rpc('yau_help_profile',{p_ids:[me]}),rpc('yau_volunteer_me'),inboxRows()]);
+  const n=(lv&&lv[0]?lv[0].n:0),nx=nextLv(n),vs=v&&v[0];
+  let h='<div class="yh-row"><b>🏅 '+(n?esc(lvName(n)):'இன்னும் badge இல்ல')+'</b><br><small>'+n+' உதவி முடிச்சிருக்கீங்க'+(nx?' · '+nx[1]+'-க்கு இன்னும் '+(nx[0]-n):'')+'</small>'+(nx?'<div class="yh-bar"><i style="width:'+Math.round(n/nx[0]*100)+'%"></i></div>':'')+'</div>';
+  h+='<div class="yh-row"><b>Volunteer நிலை</b><br>'+(!vs?'<button class="btn secondary" id="yhVA" type="button" style="margin-top:6px">🤝 Volunteer ஆக apply</button>':vs.status==='approved'?'✅ Approved':vs.status==='pending'?'⏳ Admin approve-க்கு காத்திருக்கு':'⛔ நிறுத்தப்பட்டது')+'</div>';
+  h+='<div class="yh-sec">என் Help விஷயங்கள்</div>'+(rows.length?rows.map(r=>'<div class="yh-row yh-go" data-id="'+r.post_id+'" style="cursor:pointer"><b>'+esc(r.snippet||'Help')+'</b><br><small>'+esc((KL[r.kind]||(()=>''))(r.n))+'</small></div>').join(''):'<p class="small">இப்போ எதுவும் இல்ல.</p>');
+  body().innerHTML=h;const va=$('yhVA');if(va)va.onclick=applySheet;QA('.yh-go',body()).forEach(x=>x.onclick=()=>openHelp(x.dataset.id))}catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
+async function adminSheet(){sheet('🛡️ Help admin','<p class="small">Loading…</p>');
+ try{const [vols,list]=await Promise.all([rpc('yau_admin_volunteers',{p_status:'pending'}),rpc('yau_help_admin_list')]);
+  let h='<div class="yh-sec">Volunteer apply ('+(vols||[]).length+')</div>'+((vols||[]).map(v=>'<div class="yh-row"><b>'+esc(v.username||'Member')+'</b> <small>'+esc(v.area||'')+'</small><div style="display:flex;gap:6px;margin-top:6px"><button class="btn yh-va" data-u="'+v.user_id+'" data-ok="1" type="button">Approve</button><button class="btn danger yh-va" data-u="'+v.user_id+'" data-ok="0" type="button">Reject</button></div></div>').join('')||'<p class="small">இல்ல.</p>');
+  h+='<div class="yh-sec">Help matches</div>'+((list||[]).map(x=>'<div class="yh-row"><b>'+esc(x.snippet||'')+'</b><br><small>Poster: '+esc(x.poster||'-')+' · Volunteer: '+esc(x.helper||'-')+' · '+esc(x.status)+' · offers '+x.offers+(x.flags?' · 🚩 '+x.flags+' flag':'')+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="view" type="button">👁 பார்</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="stop" type="button">⏹ நிறுத்து</button><button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="revoke_badge" type="button">Badge நீக்கு</button><button class="btn danger yh-ad" data-p="'+x.post_id+'" data-a="block_helper" type="button">Volunteer block</button>'+(x.flags?'<button class="btn secondary yh-ad" data-p="'+x.post_id+'" data-a="resolve" type="button">✓ Flag சரி</button>':'')+'</div></div>').join('')||'<p class="small">இல்ல.</p>');
+  body().innerHTML=h;
+  QA('.yh-va',body()).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('yau_admin_volunteer_review',{p_user:b.dataset.u,p_approve:b.dataset.ok==='1'});adminSheet()}catch(e){toast(err(e));b.disabled=false}});
+  QA('.yh-ad',body()).forEach(b=>b.onclick=async()=>{if(b.dataset.a==='view')return openHelp(b.dataset.p,true);if(b.dataset.a==='block_helper'&&!confirm('இந்த Volunteer-ஐ block பண்ணவா?'))return;try{await rpc('yau_help_admin_act',{p_post:Number(b.dataset.p),p_action:b.dataset.a});toast('✅ முடிந்தது');adminSheet()}catch(e){toast(err(e))}})}catch(e){body().innerHTML='<p>'+esc(err(e))+'</p>'}}
+const mw=setInterval(async()=>{const a=$('app'),menu=Q('#yaMe .ya-menu');if(!a||a.classList.contains('hidden')||!menu)return;clearInterval(mw);
+ const out=Q('.out',menu)||null,b=document.createElement('button');b.type='button';b.id='yhMeItem';b.textContent='🤝 என் Help / Volunteer';
+ b.onclick=()=>{$('yaMe').classList.remove('show');mySheet()};menu.insertBefore(b,out);inbox();
+ try{if((await sb().rpc('is_admin')).data===true){const c=document.createElement('button');c.type='button';c.textContent='🛡️ Help admin';c.onclick=()=>{$('yaMe').classList.remove('show');adminSheet()};menu.insertBefore(c,out)}}catch(_){}},800);
+
+/* ---------- login celebration poster: area-la ellarukkum, orudhadavai ---------- */
+async function celebrate(k){if(k>=3)return;
+ try{const r=((await rpc('yau_help_celebration_next'))||[])[0];if(!r)return;
+  const mine=r.is_me;
+  poster({good:true,icon:'🏅',title:mine?'நீங்க தான் இந்த ஏரியாவின் நாயகன்!':'இந்த ஏரியாவின் நாயகன்',
+   sub:(mine?'உங்க உதவிக்கு ':'<b>'+esc(r.who)+'</b> அவர்களுக்கு ')+'நன்றி! '+(r.area?esc(r.area)+' ஏரியாவில் ':'')+'ஒரு அண்டை வீட்டாருக்கு உண்மையான உதவி கிடைச்சது.'+(r.level_name?'<br>🏅 '+esc(r.level_name)+' · '+r.n+' உதவி':''),
+   rules:['இது reel இல்ல — real சமூக சேவை 💚','நீங்களும் உதவலாம்: Me → என் Help / Volunteer'],btn:'வாழ்த்துகள்! தொட்டு மூடுங்க'},
+  async()=>{try{await rpc('yau_help_celebration_seen',{p_badge:r.badge_id})}catch(_){}celebrate(k+1)},
+  async()=>{try{await rpc('yau_help_celebration_seen',{p_badge:r.badge_id})}catch(_){}})}catch(_){}}
+
+const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&&sb()){clearInterval(w);
+ rpc('yau_help_purge').catch(()=>{});setTimeout(decorate,600);setTimeout(()=>celebrate(0),1800);setInterval(inbox,60000)}},500);
+})();
+
+</script>
 </body></html>

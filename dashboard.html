@@ -2937,11 +2937,11 @@ async function setScope(id,scope){if(scope==='c')return;if(!geoOK(scope==='s'?'s
 
 /* ---- A. compose sheet for Poll / Help / Alert / Event ---- */
 const T={'📊':['📊 Poll','உங்கள் கேள்வி…'],'🆘':['🆘 உதவி தேவை','என்ன உதவி வேணும்?'],'📣':['📣 Alert','என்ன நடக்குது? (ஆபத்து / தகவல்)'],'📅':['📅 Event','Event விவரம்…']};
-document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaCompose"><div class="box"><div class="head"><h2 id="yaCT"></h2><button class="close" id="yaCX" aria-label="Close">×</button></div><textarea id="yaCB" maxlength="500"></textarea><div id="yaCO" class="hidden"><div class="lab">Options (2–6)</div><input class="yo" maxlength="80" placeholder="Option 1"><input class="yo" maxlength="80" placeholder="Option 2"><button type="button" class="btn secondary" id="yaCAdd" style="margin-top:6px">+ Option</button></div><div id="yaCE" class="hidden"><div class="lab">நாள் / நேரம்</div><input type="datetime-local" id="yaCD"></div><div class="lab">👥 யாருக்கு தெரியணும்?</div><div class="ya-scope" id="yaCS"><button type="button" data-r="s">தெரு</button><button type="button" data-r="a">ஏரியா</button><button type="button" data-r="c" class="on">ஊர்</button></div><p class="status" id="yaCM" aria-live="polite"></p><button type="button" class="btn" id="yaCP" style="width:100%;margin-top:8px">Post</button></div></div>');
+document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaCompose"><div class="box"><div class="head"><h2 id="yaCT"></h2><button class="close" id="yaCX" aria-label="Close">×</button></div><textarea id="yaCBody" maxlength="500"></textarea><div id="yaCO" class="hidden"><div class="lab">Options (2–6)</div><input class="yo" maxlength="80" placeholder="Option 1"><input class="yo" maxlength="80" placeholder="Option 2"><button type="button" class="btn secondary" id="yaCAdd" style="margin-top:6px">+ Option</button></div><div id="yaCE" class="hidden"><div class="lab">நாள் / நேரம்</div><input type="datetime-local" id="yaCD"></div><div class="lab">👥 யாருக்கு தெரியணும்?</div><div class="ya-scope" id="yaCS"><button type="button" data-r="s">தெரு</button><button type="button" data-r="a">ஏரியா</button><button type="button" data-r="c" class="on">ஊர்</button></div><p class="status" id="yaCM" aria-live="polite"></p><button type="button" class="btn" id="yaCP" style="width:100%;margin-top:8px">Post</button></div></div>');
 const cp=$('yaCompose');let ct='',cs='c';
 const setS=s=>{cs=s;QA('#yaCS button').forEach(b=>b.classList.toggle('on',b.dataset.r===s))};
 const cm=t=>$('yaCM').textContent=t||'';
-window.__yauCompose=(t,pre)=>{ct=t;$('yaCT').textContent=T[t][0];const b=$('yaCB');b.value=pre||'';b.placeholder=T[t][1];
+window.__yauCompose=(t,pre)=>{ct=t;$('yaCT').textContent=T[t][0];const b=$('yaCBody');b.value=pre||'';b.placeholder=T[t][1];
  $('yaCO').classList.toggle('hidden',t!=='📊');$('yaCE').classList.toggle('hidden',t!=='📅');
  QA('#yaCO .yo').forEach((x,i)=>{if(i>1)x.remove();else x.value=''});
  const g=window.__yauGeo||{};const lab={s:'தெரு',a:'ஏரியா'};QA('#yaCS button').forEach(x=>{const k=x.dataset.r;if(k==='c')x.textContent='ஊர்';else x.textContent=lab[k]+(g[k]?' · '+g[k]:'')});
@@ -2950,7 +2950,7 @@ $('yaCX').onclick=()=>cp.classList.remove('show');cp.onclick=e=>{if(e.target===c
 $('yaCS').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r!=='c'&&!geoOK(b.dataset.r)){cm('📍 GPS On பண்ணுங்க (Home-ல் GPS button)');return}cm('');setS(b.dataset.r)};
 $('yaCAdd').onclick=()=>{const o=QA('#yaCO .yo');if(o.length>=6)return;const i=document.createElement('input');i.className='yo';i.maxLength=80;i.placeholder='Option '+(o.length+1);$('yaCAdd').before(i)};
 $('yaCP').onclick=async()=>{
- const txt=$('yaCB').value.trim();if(!txt){cm('எழுதுங்க');return}
+ const txt=$('yaCBody').value.trim();if(!txt){cm('எழுதுங்க');return}
  let opts=[];if(ct==='📊'){opts=QA('#yaCO .yo').map(x=>x.value.trim()).filter(Boolean);if(opts.length<2){cm('குறைந்தது 2 options வேணும்');return}}
  let body=ct+' '+txt;if(ct==='📅'){const d=$('yaCD').value;if(d)body+='\n🗓 '+new Date(d).toLocaleString('ta-IN',{dateStyle:'medium',timeStyle:'short'})}
  if(cs!=='c'&&!geoOK(cs)){cm('📍 GPS On பண்ணுங்க');return}

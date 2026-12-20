@@ -3019,9 +3019,9 @@ const sb=()=>window.__sb;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show','on');setTimeout(()=>t.classList.remove('show','on'),2600)};
 const rpc=async(n,a)=>{const r=await sb().rpc(n,a||{});if(r.error)throw r.error;return r.data};
-const MSG={NOT_VOLUNTEER:'முதலில் Volunteer ஆக apply பண்ணுங்க',HELP_FULL:'ஏற்கனவே 5 பேர் முன்வந்துட்டாங்க',ALREADY_OFFERED:'நீங்க ஏற்கனவே முன்வந்திருக்கீங்க',HELP_NOT_AVAILABLE:'இந்த உதவி இப்போ இல்ல',OWN_POST:'இது உங்க சொந்த post',DETAILS_REQUIRED:'உதவியாளருக்கான விவரம் எழுதுங்க (குறைந்தது 5 எழுத்து)',OFFER_NOT_FOUND:'இந்த offer இப்போ இல்ல',NOT_ALLOWED:'அனுமதி இல்ல',ACCOUNT_RESTRICTED:'உங்க account restrict ஆகியிருக்கு'};
+const MSG={NOT_VOLUNTEER:'முதலில் Volunteer ஆக apply பண்ணுங்க',HELP_FULL:'ஏற்கனவே 5 பேர் முன்வந்துட்டாங்க',ALREADY_OFFERED:'நீங்க ஏற்கனவே முன்வந்திருக்கீங்க',HELP_NOT_AVAILABLE:'இந்த உதவி இப்போ இல்ல',OWN_POST:'இது உங்க சொந்த post',DETAILS_REQUIRED:'உதவியாளருக்கான விவரம் எழுதுங்க (குறைந்தது 5 எழுத்து)',OFFER_NOT_FOUND:'இந்த offer இப்போ இல்ல',LOCATION_REQUIRED:'GPS Location On பண்ணுங்க',RISKY_NOTE:'பணம் / OTP / bank விவரம் எழுத கூடாது. உதவி மட்டும் எழுதுங்க',NOT_ALLOWED:'அனுமதி இல்ல',ACCOUNT_RESTRICTED:'உங்க account restrict ஆகியிருக்கு'};
 const err=e=>{const m=(e&&e.message)||String(e);for(const k in MSG)if(m.includes(k))return MSG[k];return /does not exist|schema cache|Could not find the function/i.test(m)?'SQL Run பண்ணலை: yau_help_volunteer.sql':m};
-const TYPED=/^\s*(🆘|📣|📅|📊)/u,HELP=/^\s*🆘/u;
+const RISK=/(otp|upi|gpay|google ?pay|phone ?pe|paytm|bank|account|ifsc|advance|aadhaar|password|₹|\brs\.?\b|rupee|rupai|panam|paisa|cash|money|transfer|ஓடிபி|பணம்|காசு|ரூபாய்|ரூ\.|வங்கி)/i,TYPED=/^\s*(🆘|📣|📅|📊)/u,HELP=/^\s*🆘/u;
 let myId=null;const uid=async()=>myId||(myId=(await sb().auth.getSession()).data.session.user.id);
 const LV=[[25,'ஊர் காவலர்'],[10,'Area Hero'],[3,'நல்ல அண்டை வீட்டார்'],[1,'Helper']];
 const lvName=n=>{for(const [k,v] of LV)if(n>=k)return v;return ''};
@@ -3057,12 +3057,25 @@ function poster(o,ok,cancel){const p=$('yhPoster');
  const go=()=>{p.classList.remove('show');ok&&ok()};
  b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
  p.onclick=e=>{if(e.target===p){p.classList.remove('show');cancel&&cancel()}};setTimeout(()=>b.focus(),100)}
-const P_HELP={icon:'⚠️',title:'உதவியை தவறாக பயன்படுத்தாதீர்கள்',sub:'Help post உண்மையான தேவைக்கு மட்டும்.',rules:['❌ பொய்யான / விளையாட்டு Help வேண்டாம்','❌ OTP, UPI, bank விவரம் யாருக்கும் சொல்லாதீங்க','✅ உங்க exact முகவரி, phone — நீங்க தேர்ந்தெடுக்கிற volunteer-க்கு மட்டுமே','🚨 அவசரம்னா 112 / 108 அழைக்கவும்','⏳ Post 24 மணி நேரத்தில் தானா நீக்கப்படும்'],btn:'புரிந்தது · தொடர தொட்டுங்க'};
+const P_HELP={icon:'⚠️',title:'உதவியை தவறாக பயன்படுத்தாதீர்கள்',sub:'Help post உண்மையான தேவைக்கு மட்டும்.',rules:['❌ பொய்யான / விளையாட்டு Help வேண்டாம்','❌ OTP, UPI, bank விவரம் யாருக்கும் சொல்லாதீங்க','📍 உங்க இப்போதைய GPS-ல இருந்து 15 km-க்குள் உள்ளவங்களுக்கு மட்டும் தெரியும்','✅ உங்க exact முகவரி, phone — நீங்க தேர்ந்தெடுக்கிற volunteer-க்கு மட்டுமே','🚨 அவசரம்னா 112 / 108 அழைக்கவும்','⏳ Post 24 மணி நேரத்தில் தானா நீக்கப்படும்'],btn:'புரிந்தது · தொடர தொட்டுங்க'};
 const P_VOL={icon:'🤝',title:'உதவும்போது பாதுகாப்பா இருங்க',sub:'நீங்க முன்வருவது poster-க்கு மட்டும் தெரியும்.',rules:['❌ முன்பணம் / OTP / bank விவரம் கேட்கவோ கொடுக்கவோ வேண்டாம்','✅ தேர்ந்தெடுத்த பிறகு உரையாடல் இந்த post-குள்ளே மட்டும்','✅ முதல் சந்திப்பு public / பாதுகாப்பான இடத்தில்','🚩 சந்தேகம் இருந்தா Report பண்ணுங்க'],btn:'புரிந்தது · முன்வர தொட்டுங்க'};
 
-const oc0=()=>window.__yauCompose;
-(function wrap(){const f=oc0();if(!f){setTimeout(wrap,400);return}if(f.__yh)return;
- const w=(t,pre)=>{if(t==='🆘')poster(P_HELP,()=>f(t,pre));else f(t,pre)};w.__yh=1;window.__yauCompose=w})();
+const GEO_T=['🆘','📣'];
+function gpsNote(){if($('yhGps')||!feed)return;feed.insertAdjacentHTML('beforebegin','<div class="yh-row" id="yhGps" role="button" tabindex="0" style="cursor:pointer;background:#fff1d3;border-color:#d9a441"><b>📍 GPS On பண்ணுங்க</b><br><small>உங்க இடத்திலிருந்து 15 km-க்குள் வரும் Help / Alert தெரிய GPS வேணும். தொட்டு மீண்டும் முயற்சி.</small></div>');
+ const g=$('yhGps'),go=()=>locate().then(reloadFeed).catch(()=>toast('Location Permission கொடுங்க'));g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
+function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(Error('NOGPS'));
+ navigator.geolocation.getCurrentPosition(async p=>{try{await rpc('yau_geo_set_me',{p_lat:p.coords.latitude,p_lng:p.coords.longitude});const n=$('yhGps');if(n)n.remove();res(p)}catch(e){rej(e)}},e=>rej(e),{enableHighAccuracy:true,timeout:15000,maximumAge:30000})})}
+const reloadFeed=()=>{try{window.__yauLoadFeed&&window.__yauLoadFeed()}catch(_){}};
+function tuneCompose(t){const cs=$('yaCS');if(!cs)return;const geo=GEO_T.includes(t);
+ if(!$('yhGeoNote'))cs.insertAdjacentHTML('beforebegin','<p id="yhGeoNote" class="small" style="margin:8px 0;font-weight:600">📍 உங்க இப்போதைய GPS இடத்திலிருந்து 15 km-க்குள் இருக்கிறவங்களுக்கு மட்டும் காட்டப்படும்.</p>');
+ $('yhGeoNote').style.display=geo?'':'none';cs.style.display=geo?'none':'';
+ if(geo){const c=Q('button[data-r="c"]',cs);if(c)c.click()}}
+(function wrap(){const f=window.__yauCompose;if(!f){setTimeout(wrap,400);return}if(f.__yh)return;
+ const open=(t,pre)=>{f(t,pre);tuneCompose(t)};
+ const w=(t,pre)=>{if(!GEO_T.includes(t))return open(t,pre);
+  toast('📍 உங்க இடத்தை பார்க்கிறேன்…');
+  locate().then(()=>{if(t==='🆘')poster(P_HELP,()=>open(t,pre));else open(t,pre)}).catch(()=>{toast('📍 GPS On பண்ணுங்க. அருகிலிருக்கிறவங்களுக்கு காட்ட இடம் வேணும்');gpsNote()})};
+ w.__yh=1;window.__yauCompose=w})();
 
 /* ---------- volunteer apply / status ---------- */
 async function volFlow(postId){
@@ -3094,7 +3107,7 @@ async function openHelp(id,admin){
    h+='<p class="small">'+offs.length+' / 5 பேர் முன்வந்திருக்காங்க. ஒருத்தரை தேர்ந்தெடுத்தா மட்டும் உங்க விவரம் அவங்களுக்கு தெரியும்.</p>';
    if(!offs.length)h+='<p>இன்னும் யாரும் முன்வரல.</p>';
    else{h+='<div class="yh-sec">உதவியாளருக்கு மட்டும் தெரியும் விவரம்</div><textarea class="yh-in" id="yhDet" maxlength="600" rows="3" placeholder="சரியான இடம், phone, நேரம், என்ன தேவை…"></textarea>';
-    h+=offs.map(o=>'<div class="yh-row"><b>'+esc(o.username||'Member')+'</b>'+(o.level_name?'<span class="yh-lv">'+esc(o.level_name)+' · '+o.helps_done+'</span>':'<span class="yh-lv">புதிய Volunteer</span>')+'<br><small>'+esc(o.area||'')+'</small>'+(o.note?'<div>'+esc(o.note)+'</div>':'')+'<button class="btn secondary yh-sel" data-h="'+o.helper_id+'" type="button" style="margin-top:6px;width:100%">✅ இவரை தேர்ந்தெடு</button></div>').join('')}}
+    h+=offs.map(o=>'<div class="yh-row" '+(RISK.test(o.note||'')?'style="border-color:#a32d2d;background:#fcebeb"':'')+'><b>'+esc(o.username||'Member')+'</b>'+(o.level_name?'<span class="yh-lv">'+esc(o.level_name)+' · '+o.helps_done+'</span>':'<span class="yh-lv">புதிய Volunteer</span>')+'<br><small>'+esc(o.area||'')+'</small>'+(o.note?'<div>'+esc(o.note)+'</div>':'')+(RISK.test(o.note||'')?'<div style="color:#791f1f;font-weight:700;margin-top:4px">⚠️ பணம் / OTP கேட்கிற மாதிரி இருக்கு. தேர்ந்தெடுக்காதீங்க.</div>':'')+'<button class="btn secondary yh-sel" data-h="'+o.helper_id+'" type="button" style="margin-top:6px;width:100%">✅ இவரை தேர்ந்தெடு</button></div>').join('')}}
   else if(st.mine&&st.status==='selected'){
    const d=await rpc('yau_help_details',{p_post:Number(id)});
    h+='<div class="yh-row"><b>நீங்க கொடுத்த விவரம்</b><br>'+esc(d||'')+'</div>'+await thread(id,true)+'<button class="btn" id="yhDone" type="button" style="width:100%;margin-top:12px">✅ உதவி கிடைச்சுது · முடிக்கிறேன்</button><p class="small">முடிச்சா Volunteer-க்கு badge கிடைக்கும். Post 24 மணி நேரத்தில் நீங்கும்.</p>'}
@@ -3124,7 +3137,13 @@ async function decorate(){if(!feed)return;
   need.forEach(a=>{const s=(rows||[]).find(r=>String(r.post_id)===String(a.dataset.id));a.dataset.yhs='1';paintHelp(a,s)})}catch(_){need.forEach(a=>{a.dataset.yhs=''})}
  const ids=[...new Set(QA('.followpost[data-user]',feed).map(x=>x.dataset.user).filter(u=>u&&!(u in lvCache)))];
  if(ids.length)try{ids.forEach(u=>lvCache[u]=null);(await rpc('yau_help_profile',{p_ids:ids})||[]).forEach(r=>lvCache[r.user_id]=r)}catch(_){}
+ await kmTags(arts);
  arts.forEach(a=>{const u=(Q('.followpost[data-user]',a)||{}).dataset;const r=u&&lvCache[u.user];const nm=Q('.meta b',a);if(r&&nm&&!Q('.yh-lv',nm.parentNode))nm.insertAdjacentHTML('afterend','<span class="yh-lv">🏅 '+esc(r.level_name)+'</span>')})}
+const kmC={};
+async function kmTags(arts){const GT=/^\s*(🆘|📣)/u;const as=arts.filter(a=>GT.test((Q('.bodytext',a)||{}).textContent||''));
+ const ids=as.map(a=>a.dataset.id).filter(i=>i&&!(i in kmC));
+ if(ids.length)try{ids.forEach(i=>kmC[i]=null);(await rpc('yau_geo_dist',{p_ids:ids.map(Number)})||[]).forEach(r=>kmC[r.post_id]=r.km)}catch(_){}
+ as.forEach(a=>{const k=kmC[a.dataset.id],tg=Q('.ya-tag',a);if(k&&tg&&!tg.dataset.yhk){tg.dataset.yhk=1;tg.textContent+=' · 📍 '+k+' km'}})}
 function paintHelp(a,s){QA('.yh-act',a).forEach(x=>x.remove());if(!s)return;a.dataset.yhst=JSON.stringify(s);
  const inv=s.mine||s.i_selected||s.i_offered;
  if(!inv&&s.status!=='open'){a.classList.add('yh-gone');return}
@@ -3173,7 +3192,11 @@ async function celebrate(k){if(k>=3)return;
   async()=>{try{await rpc('yau_help_celebration_seen',{p_badge:r.badge_id})}catch(_){}})}catch(_){}}
 
 const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&&sb()){clearInterval(w);
- rpc('yau_help_purge').catch(()=>{});setTimeout(decorate,600);setTimeout(()=>celebrate(0),1800);setInterval(inbox,60000)}},500);
+ rpc('yau_help_purge').catch(()=>{});
+ locate().then(reloadFeed).catch(()=>gpsNote());
+ setTimeout(decorate,600);setTimeout(()=>celebrate(0),1800);setInterval(inbox,60000);
+ setInterval(()=>{if(!document.hidden)locate().catch(()=>{})},300000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)locate().then(reloadFeed).catch(()=>{})})}},500);
 })();
 
 </script>

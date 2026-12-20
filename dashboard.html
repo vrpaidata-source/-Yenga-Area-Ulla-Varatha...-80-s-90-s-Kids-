@@ -347,7 +347,8 @@ async function loadFeed(){
  let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=posts;
- visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(!Number.isFinite(d)||d<60)return false;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
+ let svS=new Set();try{const sv=await sb.from('saves').select('post_id').eq('user_id',user.id);svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
+ visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -1001,7 +1002,7 @@ async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" 
  const[p,b,f,sn]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').gte('created_at',cut).order('created_at',{ascending:false}).limit(200),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id),sb.from('reel_seen').select('post_id').eq('user_id',me.id).limit(2000)]);
  (sn.data||[]).forEach(x=>SEEN.add(String(x.post_id)));
  const bl=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));
- const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||x.media_duration_seconds<60)&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
+ const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
  const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>!priv.has(x.user_id)||fo.has(x.user_id));
  const recentLikes=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank={};(recentLikes.data||[]).forEach(x=>rank[x.post_id]=(rank[x.post_id]||0)+1);posts.sort((a,b)=>(rank[b.id]||0)-(rank[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
@@ -1397,7 +1398,7 @@ async function openReel(focus){$('rlP').classList.add('open');history.replaceSta
 function closeReel(){document.querySelectorAll('#rlS video').forEach(v=>v.pause());$('rlP').classList.remove('open');$('rlCm').classList.remove('open');if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
 async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
  const[p,b,f]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').order('created_at',{ascending:false}).limit(100),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id)]);
- const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&(!Number.isFinite(x.media_duration_seconds)||x.media_duration_seconds<60)&&!blk.has(x.user_id));
+ const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!blk.has(x.user_id));
  const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
  posts=v.filter(x=>x.user_id===me.id||!priv.has(x.user_id)||fo.has(x.user_id));
  const recentLikes2=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank2={};(recentLikes2.data||[]).forEach(x=>rank2[x.post_id]=(rank2[x.post_id]||0)+1);posts.sort((a,b)=>(rank2[b.id]||0)-(rank2[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
@@ -1659,7 +1660,7 @@ const api=YAU.api={sb:null,me:null,name:'Member',avatar:'',_t:0,
 
 /* ---------------- back (mobile Back button) ---------------- */
 const back=YAU.back={last:0,
- layers:[['#frCm.open',()=>$('frCx').click()],['#frP.open',()=>$('frX').click()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
+ layers:[['#frCm.open',()=>$('frCx').click()],['#yauPM.open',()=>window.__yauPMClose&&window.__yauPMClose()],['#frP.open',()=>$('frX').click()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
   ['.rm.show',el=>el.classList.remove('show')],['#crPage.open',()=>YAU.create.close()],['.cmp.open',()=>$('cmpX').click()],['.panel.show',el=>el.classList.remove('show')]],
  closeTop(){for(const[s,f]of back.layers){const el=document.querySelector(s);if(el){f(el);return true}}return false},
  init(){const keep=()=>history.pushState({yau:1},'',location.href);keep();
@@ -2572,8 +2573,8 @@ else hide()}).observe(st,{childList:true,characterData:true,subtree:true})},400)
    lastTap=now;clearTimeout(tapT);tapT=setTimeout(()=>{if(c.classList.contains('yu-on')&&!v.paused&&!v.ended)c.classList.remove('yu-on');else show()},300)});
   icons();upd();
  };
- document.addEventListener('click',function(e){const t=e.target.closest&&e.target.closest('.yvt');if(!t)return;e.preventDefault();e.stopPropagation();window.__yauReelOpen&&window.__yauReelOpen(t.dataset.yv)},true);
- document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('.yvt');if(t&&window.__yauReelOpen)window.__yauReelOpen(t.dataset.yv)});
+ document.addEventListener('click',function(e){const t=e.target.closest&&e.target.closest('.yvt');if(!t)return;e.preventDefault();e.stopPropagation();(window.__yauPlayModal||window.__yauReelOpen)(t.dataset.yv)},true);
+ document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('.yvt');if(t&&(window.__yauPlayModal||window.__yauReelOpen))(window.__yauPlayModal||window.__yauReelOpen)(t.dataset.yv)});
 })();
 </script>
 <style id="yau-create-options">
@@ -3136,14 +3137,12 @@ async function openHelp(id,admin){
 const SK2=()=>'yau_vseen_'+(myId||'x');
 const seenV=()=>{try{return JSON.parse(localStorage.getItem(SK2())||'[]')}catch(_){return[]}};
 window.__yhSeenV=id=>seenV().includes(String(id));
-const markV=id=>{try{const a=seenV();if(!a.includes(String(id))){a.push(String(id));localStorage.setItem(SK2(),JSON.stringify(a.slice(-500)))}}catch(_){}};
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#feed .yvt');if(!t)return;const a=t.closest('article.post');if(a&&!Q('.del',a)){markV(t.dataset.yv);setTimeout(()=>a.remove(),500)}},true);
+const markV=id=>{try{const a=seenV();if(!a.includes(String(id))){a.push(String(id));localStorage.setItem(SK2(),JSON.stringify(a.slice(-500)))}}catch(_){}};window.__yhMarkV=markV;
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.matches&&i.matches('img.yvth[data-vt]')){i.dataset.bad=1;i.style.display='none';setTimeout(decorate,100)}},true);
 /* ---------- feed: share/download hide, help buttons, hide when full, level badge ---------- */
 const feed=$('feed');const lvCache={};
 async function decorate(){if(!feed)return;
- QA('article.post',feed).forEach(a=>{if(Q('.yvt',a)&&!Q('.del',a)&&window.__yhSeenV(a.dataset.id))a.remove()});
- const bad=QA('img.yvth[data-bad="1"]:not([data-tried])',feed);
+  const bad=QA('img.yvth[data-bad="1"]:not([data-tried])',feed);
  if(bad.length){bad.forEach(i=>i.dataset.tried=1);try{const r=await sb().storage.from('post-photos').createSignedUrls(bad.map(i=>i.dataset.vt),3600);(r.data||[]).forEach((x,k)=>{if(x&&x.signedUrl){bad[k].style.display='';bad[k].src=x.signedUrl}})}catch(_){}}
  const arts=QA('article.post',feed);const need=[];
  arts.forEach(a=>{const bt=Q('.bodytext',a);if(!bt)return;const t=bt.textContent;
@@ -3227,5 +3226,64 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)locate().then(reloadFeed).catch(()=>{})})}},500);
 })();
 
+</script>
+<style>
+.yvt0{background:#000}.yvt0 .yvth{object-fit:contain}
+.yvt0.yvok{display:block;min-height:0;max-height:560px}
+.yvt0.yvok .yvth{position:absolute;inset:0}
+#yauPM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
+#yauPM.open{display:flex}
+#yauPM .ymc{position:relative;width:min(100vw,520px);height:min(100dvh,900px);padding:0;display:block;scroll-snap-align:none}
+#yauPM .ymc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:0}
+#yauPM .ymx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:10;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:1.5rem;line-height:1}
+</style>
+<script>
+(function(){
+ /* thumbnail fallback: grab a frame from the video when the jpg is missing */
+ var cap=3,run=0,q=[];
+ function next(){while(run<cap&&q.length){go(q.shift())}}
+ function go(t){run++;var done=0;function fin(){if(done)return;done=1;run--;next()}
+  var im=t.querySelector('img.yvth'),m=im&&(im.dataset.vt||'').match(/vt-(.+)\.jpg/);
+  if(!m||!window.YAU_MEDIA||!YAU_MEDIA.playSources){fin();return}
+  Promise.resolve(YAU_MEDIA.playSources(m[1])).then(function(s){
+   var u=s&&(s.low||s.url);if(!u){fin();return}
+   var v=document.createElement('video');v.className='yvth';v.muted=true;v.setAttribute('playsinline','');v.preload='metadata';v.style.pointerEvents='none';
+   v.addEventListener('loadedmetadata',function(){try{v.currentTime=Math.min(0.6,(v.duration||1)/2)}catch(_){}
+    if(v.videoWidth){var r=Math.max(.6,Math.min(1.78,v.videoWidth/v.videoHeight));t.style.aspectRatio=r;t.classList.add('yvok')}});
+   v.addEventListener('seeked',function(){fin()});v.addEventListener('error',function(){v.remove();fin()});
+   setTimeout(fin,8000);
+   if(im){im.style.display='none'}t.insertBefore(v,t.firstChild);v.src=u},function(){fin()})}
+ function okImg(im){return im&&im.complete&&im.naturalWidth>0&&!im.classList.contains('nomedia')&&im.style.display!=='none'&&im.dataset.bad!=='1'}
+ var io=window.IntersectionObserver?new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var t=e.target;io.unobserve(t);
+   setTimeout(function(){var im=t.querySelector('img.yvth');if(t.querySelector('video.yvth'))return;
+    if(okImg(im)){var r=im.naturalWidth/im.naturalHeight;t.style.aspectRatio=Math.max(.6,Math.min(1.78,r));t.classList.add('yvok');return}
+    q.push(t);next()},2500)})},{rootMargin:'300px'}):null;
+ function scan(){document.querySelectorAll('.yvt[data-yv]:not([data-ytk])').forEach(function(t){t.dataset.ytk=1;if(io)io.observe(t)})}
+ new MutationObserver(function(){clearTimeout(scan._t);scan._t=setTimeout(scan,200)}).observe(document.body,{childList:true,subtree:true});scan();
+ /* advanced modal player for feed videos */
+ var pm=null,cur=null;
+  function gone(){if(!cur)return;var a=document.querySelector('#feed article.post[data-id="'+cur+'"]');cur=null;if(!a||a.querySelector('.del')||a.querySelector('[data-a="sv"].on'))return;a.remove()}
+ function close(){if(!pm)return;gone();var v=pm.querySelector('video');if(v){try{v.pause()}catch(_){}v.removeAttribute('src');v.load()}pm.classList.remove('open');var c=pm.querySelector('.ymc');if(c)c.remove()}
+ window.__yauPMClose=close;
+ window.__yauPlayModal=async function(id){
+  if(!pm){pm=document.createElement('div');pm.id='yauPM';document.body.appendChild(pm);
+   pm.addEventListener('click',function(e){if(e.target===pm)close()});
+   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pm.classList.contains('open'))close()})}
+  try{
+   var sb=window.__sb||(window.YAU&&YAU.api&&YAU.api.sb);cur=null;
+   var r=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();
+   var u=r&&r.data&&r.data.image_url;if(!u)return;
+   var s=null;if(/^yau-media:\/\//.test(u)&&window.YAU_MEDIA)s=await YAU_MEDIA.playSources(u.replace('yau-media://','').replace(/\.mp4$/,''));
+   var src=s?(s.url||s.low):u;if(!src)return;
+   close();cur=String(id);window.__yhMarkV&&window.__yhMarkV(id);
+   var c=document.createElement('div');c.className='frc ymc';
+   c.innerHTML='<video playsinline autoplay></video><button class="ymx" aria-label="Close">×</button>';
+   pm.appendChild(c);pm.classList.add('open');
+   var v=c.querySelector('video');if(s&&s.low)v.dataset.low=s.low;v.src=src;
+   c.querySelector('.ymx').onclick=close;
+   window.yauUltra&&window.yauUltra(c);
+   v.play().catch(function(){v.muted=true;v.play().catch(function(){})});
+  }catch(e){console.warn(e);if(e&&(e.code==='VIDEO_EXPIRED'||e.code==='ASSET_NOT_FOUND')){cur=String(id);var a=document.querySelector('#feed article.post[data-id="'+id+'"]');if(a)a.remove();cur=null}}};
+})();
 </script>
 </body></html>

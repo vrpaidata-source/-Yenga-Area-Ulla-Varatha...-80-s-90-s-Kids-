@@ -26,4 +26,72 @@ ul{padding-left:1.2em;margin:0 0 26px}li{margin:6px 0}
 <a class="btn" href="index.html">Sign In / Sign Up</a>
 </main>
 <p class="foot">© Yenga Area &nbsp;|&nbsp; <a href="privacy.html">Privacy</a> &nbsp;|&nbsp; <a href="terms.html">Terms</a></p>
+
+<style id="yau-lang-css">
+#yauLang{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:900;font-family:system-ui,sans-serif}
+#yauLangBtn{width:28px;height:28px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(6,39,143,.88);color:#fff;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px #0006;-webkit-tap-highlight-color:transparent}
+#yauLangMenu{display:none;position:absolute;left:0;bottom:34px;width:128px;max-height:62vh;overflow:auto;background:#071a4f;border:1px solid #8eb9ff;border-radius:10px;padding:4px;box-shadow:0 8px 24px #0008}
+#yauLang.open #yauLangMenu{display:block}
+#yauLangMenu button{display:block;width:100%;text-align:left;padding:7px 8px;border:0;border-radius:7px;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#yauLangMenu button.on{background:#ffd21f;color:#071a4f}
+#google_translate_element{display:none}
+.skiptranslate>iframe,.goog-te-banner-frame,#goog-gt-tt,.goog-tooltip,.goog-te-balloon-frame{display:none!important}
+body{top:0!important}
+.goog-text-highlight{background:none!important;box-shadow:none!important}
+</style>
+<div id="yauLang" class="notranslate" translate="no">
+ <button id="yauLangBtn" type="button" aria-label="Choose language" aria-haspopup="true" aria-expanded="false">🌐</button>
+ <div id="yauLangMenu" role="menu"></div>
+</div>
+<div id="google_translate_element"></div>
+<script id="yau-lang-script">
+(function(){
+var SRC='ta'; /* this page is written in Tamil */
+var LANGS=[['ta','தமிழ்'],['en','English'],['hi','हिन्दी'],['te','తెలుగు'],['ml','മലയാളം'],['kn','ಕನ್ನಡ'],['mr','मराठी'],['bn','বাংলা'],['gu','ગુજરાતી'],['pa','ਪੰਜਾਬੀ'],['or','ଓଡ଼ିଆ'],['as','অসমীয়া'],['ur','اردو']];
+var KEY='yau-lang',loading=false;
+var root=document.getElementById('yauLang'),btn=document.getElementById('yauLangBtn'),menu=document.getElementById('yauLangMenu');
+function saved(){try{return localStorage.getItem(KEY)||SRC}catch(e){return SRC}}
+function save(l){try{localStorage.setItem(KEY,l)}catch(e){}}
+function cookie(l){
+  var exp='; expires=Thu, 01 Jan 1970 00:00:00 GMT',v=l===SRC?'':'/'+SRC+'/'+l,h=location.hostname;
+  var base='googtrans='+v+'; path=/';
+  document.cookie=base+(l===SRC?exp:'');
+  if(h&&h.indexOf('.')>-1)document.cookie=base+'; domain='+h+(l===SRC?exp:'');
+}
+window.googleTranslateElementInit=function(){
+  new google.translate.TranslateElement({pageLanguage:SRC,includedLanguages:LANGS.filter(function(x){return x[0]!==SRC}).map(function(x){return x[0]}).join(','),autoDisplay:false},'google_translate_element');
+  var n=0,t=setInterval(function(){
+    var c=document.querySelector('select.goog-te-combo');
+    if(c||++n>40){clearInterval(t);if(c)pick(c,saved())}
+  },150);
+};
+function pick(c,l){if(l===SRC||c.value===l)return;c.value=l;c.dispatchEvent(new Event('change'))}
+function load(){
+  if(loading)return;loading=true;
+  var s=document.createElement('script');
+  s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+  s.async=true;document.head.appendChild(s);
+}
+function mark(l){[].forEach.call(menu.children,function(b){b.classList.toggle('on',b.dataset.l===l)})}
+function apply(l){
+  save(l);cookie(l);mark(l);
+  if(l===SRC){
+    if(/translated-/.test(document.documentElement.className))location.reload();
+    return;
+  }
+  var c=document.querySelector('select.goog-te-combo');
+  if(c)pick(c,l);else load();
+}
+LANGS.forEach(function(x){
+  var b=document.createElement('button');
+  b.type='button';b.dataset.l=x[0];b.textContent=x[1];b.setAttribute('role','menuitem');
+  b.addEventListener('click',function(){root.classList.remove('open');btn.setAttribute('aria-expanded','false');apply(x[0])});
+  menu.appendChild(b);
+});
+btn.addEventListener('click',function(e){e.stopPropagation();var o=root.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
+document.addEventListener('click',function(e){if(!root.contains(e.target)){root.classList.remove('open');btn.setAttribute('aria-expanded','false')}});
+var s=saved();mark(s);
+if(s!==SRC){cookie(s);load()}
+})();
+</script>
 </body></html>

@@ -2205,15 +2205,16 @@ async function imgLeft(){
  const c=await sb().from('messages').select('id',{count:'exact',head:true}).eq('sender_id',u.id).like('body',MK+'%').gte('created_at',d.toISOString());
  if(c.error)throw Error('Limit check ஆகலை. கொஞ்ச நேரம் கழிச்சு try பண்ணுங்க');
  return DAILY-(c.count||0)}
-function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
+function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{i.onchange=null;const f=i.files[0];if(f)cb(f)};i.click()}
 
 /* ---- chat: 📷 button, direct send ---- */
 const cs=$('sendMessage');
 if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
- $('chatImg').onclick=()=>pick(async f=>{const to=window.__chatUser,btn=$('chatImg');if(!to)return;btn.disabled=true;
+ let sending=false,lastKey='',lastAt=0;
+ $('chatImg').onclick=()=>{if(!sending)pick(async f=>{const to=window.__chatUser,btn=$('chatImg'),key=[to,f.name,f.size,f.lastModified].join('|');if(!to||sending||(key===lastKey&&Date.now()-lastAt<60000))return;sending=true;lastKey=key;lastAt=Date.now();btn.disabled=true;
   try{const n=await imgLeft();if(n<=0)throw Error(LIMMSG);const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
    await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat();try{window.__yau.say(n-1>0?'📷 இன்னைக்கு மீதி '+(n-1)+' photo':'📷 இன்னைக்கு கடைசி photo')}catch(_){}}
-  catch(e){alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{btn.disabled=false}})}
+  catch(e){lastKey='';alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{sending=false;btn.disabled=false}})}}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
 const INP=['cmtBody','rlCi','pdIn'];
@@ -3502,7 +3503,7 @@ async function footer(c,id){
 const AREA={};
 async function areaStamp(hd,uid){try{if(!(uid in AREA)){const r=await sbx().from('profiles_public').select('area').eq('id',uid).maybeSingle();if(r.error)return;AREA[uid]=String(r.data&&r.data.area||'').trim()}
  let a=AREA[uid];if(!a||!hd.isConnected)return;a=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(a)].slice(0,3).map(x=>x.segment).join(''):Array.from(a).slice(0,3).join('');
- const e=document.createElement('span');e.className='ymf-ar';e.textContent=a.toUpperCase();hd.appendChild(e)}catch(_){}}
+ const e=document.createElement('span');e.className='ymf-ar';const u='yr'+Math.random().toString(36).slice(2,8);e.innerHTML='<svg viewBox="-105 -105 210 210" role="img"><circle r="101" fill="#0b3b3c" stroke="#ffc400" stroke-width="6"/><circle r="59" fill="none" stroke="#ffc400" stroke-width="4"/><path id="'+u+'t" d="M-70 0A70 70 0 0 1 70 0" fill="none"/><path id="'+u+'b" d="M-90 0A90 90 0 0 0 90 0" fill="none"/><text font-size="27" fill="#fff"><textPath href="#'+u+'t" startOffset="50%" textLength="190" lengthAdjust="spacingAndGlyphs">YENGA AREA</textPath></text><text font-size="27" fill="#fff"><textPath href="#'+u+'b" startOffset="50%" textLength="240" lengthAdjust="spacingAndGlyphs">ULLA VARATHA</textPath></text><circle cx="-80" r="5" fill="#ffc400"/><circle cx="80" r="5" fill="#ffc400"/><text class="c" y="16" font-size="46" fill="#ffc400"></text></svg>';const c=e.querySelector('.c');c.textContent=a.toUpperCase();requestAnimationFrame(()=>{if(c.getComputedTextLength()>100){c.setAttribute('textLength','100');c.setAttribute('lengthAdjust','spacingAndGlyphs')}});hd.appendChild(e)}catch(_){}}
 async function followBtn(hd,uid,pid){
  const me=window.__yau&&window.__yau.me;if(!me)return;if(uid===me.id)return;let on=false,pend=false;
  try{const r=await sbx().from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',uid).maybeSingle();on=!!r.data;if(!on){const q=await sbx().from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',uid).maybeSingle();pend=!!q.data}}catch(_){}
@@ -3636,6 +3637,12 @@ window.__yauGrid=function(L,items,P,mine){
 .pvg-i{border-radius:4px 18px 4px 18px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pvg-i img{pointer-events:none}
 .pvg-pin{top:0;left:0;width:30px;height:30px;padding:0;border-radius:0;background:#ffc400;clip-path:polygon(0 0,100% 0,0 100%)}
+#yauPM .ymf-ar{transform:none;display:flex;flex-direction:column;align-items:center;border:0;padding:0;letter-spacing:0;line-height:1}
+#yauPM .ymf-ar b{font-size:1.35rem;overflow:visible}
+#yauPM .ymf-ar small{margin-top:2px;font:600 .55rem/1.2 system-ui,sans-serif;color:#fff;text-align:center;white-space:nowrap}
+#yauPM .ymf-fo{-webkit-mask:none;mask:none}
+#yauPM .ymf-ar{margin:0}
+#yauPM .ymf-ar svg{width:76px;height:76px;display:block;text-anchor:middle;font-family:'Hind Madurai',system-ui,sans-serif;font-weight:800;text-shadow:none}
 </style>
 </body>
 </html>

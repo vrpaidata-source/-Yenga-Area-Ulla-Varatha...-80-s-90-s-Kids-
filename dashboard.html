@@ -3719,5 +3719,12 @@ let n=0;const w=setInterval(()=>{const sb=window.__sb;if(!sb){if(++n>1200)clearI
 window.__yzSqueeze=squeeze;
 })();
 </script>
+<style>
+#chat #chatMessages .feeditem[data-mid],#chat #chatMessages .feeditem.pend{width:fit-content!important;max-width:80%!important;padding:6px 10px!important;margin-left:0!important;margin-right:auto!important}
+#chat #chatMessages .feeditem[style*="right"]{margin-left:auto!important;margin-right:0!important}
+#chat #chatMessages .feeditem .yimg{width:220px;max-width:100%;height:auto;max-height:300px;margin:0 0 4px}
+#chat #chatMessages .shot-note{margin-left:auto!important;margin-right:auto!important}
+</style>
+<script>(()=>{const m=document.getElementById('messageBody');if(!m)return;let t,last;new MutationObserver(()=>{const s=document.getElementById('chatImgStatus');if(!s||s.textContent===last)return;last=s.textContent;clearTimeout(t);if(last.startsWith('✓'))t=setTimeout(()=>s.textContent='',3000)}).observe(m.parentElement,{childList:true,subtree:true,characterData:true})})();</script>
 </body>
 </html>

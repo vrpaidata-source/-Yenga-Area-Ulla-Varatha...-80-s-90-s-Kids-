@@ -2194,7 +2194,7 @@ const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.
 <script id="yau-chat-comment-photo">
 (()=>{'use strict';
 const LIMMSG='இன்னைக்கு photo அனுப்பும் limit முடிஞ்சுது. நாளைக்கு மறுபடி அனுப்பலாம்.',MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
-const ok=u=>{try{return u.startsWith(sb().supabaseUrl+'/storage/')}catch(_){return false}};
+const ok=u=>{try{const x=new URL(String(u)),b=new URL(sb().supabaseUrl);return x.protocol==='https:'&&x.origin===b.origin&&x.pathname.startsWith('/storage/v1/object/')&&x.pathname.includes('/post-photos/')}catch(_){return false}};
 function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.82))})}
 async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
  const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',path=u.id+'/c'+Date.now()+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
@@ -2229,7 +2229,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#cmtSend,#rlCs,[
 /* ---- show: marker -> photo ---- */
 function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf(MK)>-1?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
  L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea'))return;const m=n.nodeValue.trim().match(RE);
-  if(!m||!ok(m[1])||!p.closest('#chatMessages,.cm-b')){n.nodeValue='📷 Photo'+(m&&m[2]?' '+m[2]:'');return}
+  if(!m||!ok(m[1])){n.nodeValue='📷 Photo'+(m&&m[2]?' '+m[2]:'');return}
   const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.alt='photo';im.src=m[1];p.insertBefore(im,n);n.nodeValue=m[2]||''})}
 let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(run,120)}).observe(document.body,{childList:true,subtree:true});run();
 document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)return;const v=document.createElement('div');v.id='yimgView';v.innerHTML='<img alt="">';v.firstChild.src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v)});

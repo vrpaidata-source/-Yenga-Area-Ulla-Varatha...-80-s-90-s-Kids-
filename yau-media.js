@@ -879,7 +879,7 @@
       // Without them duration stays NULL and the feed/reel split (<60s reel, >=60s feed) cannot work.
       if (kind === 'post' && result && result.asset_id) {
         window.__yauPendingMediaAssetId = result.asset_id;
-        window.__yauPendingMediaDuration = Math.round(info.duration * 100) / 100;
+        window.__yauPendingMediaDuration = Math.floor(info.duration);
       }
 
       showProgress('முடிந்தது ✓ 100%', 100);

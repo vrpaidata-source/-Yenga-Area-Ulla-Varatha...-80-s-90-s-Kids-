@@ -429,10 +429,10 @@ async function share(a,id){const url=location.origin+location.pathname+'#post/'+
 async function blockUser(id,name){if(!confirm((name||'இவரை')+' block பண்ணவா? இவர் posts உங்களுக்கு தெரியாது.'))return false;const r=await sb.from('blocks').insert({blocker_id:me.id,blocked_id:id});if(r.error){fail(r.error);return false}blocked.add(id);document.querySelectorAll('#feed .post').forEach(a=>{if(a.dataset.uid===id)a.remove()});toast('🚫 Block ஆச்சு');return true}
 async function openCmt(id,uid){cp={id,uid};showP('commentsPanel');$('cmtBody').value='';await loadCmt()}
 async function loadCmt(){await YAUCM.load($('cmtList'),{postId:cp.id,ownerId:cp.uid})}
-async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
+async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML=window.__yauSk?window.__yauSk('pv'):'<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
 B.innerHTML='<div class="pvh"><div class="avatar big">'+av(P.avatar_url,P.username)+'</div><h3>'+esc(P.username)+'</h3>'+(ha?'':'<div class="small">📍 '+esc(P.area||'—')+'</div>')+'<p>'+esc(P.bio||'')+'</p><div class="row2">'+(mine?'<button class="btn secondary" id="pvEdit">✏️ Edit profile</button><button class="btn secondary" id="pvSet">⚙️ Privacy</button>':'<button class="btn" id="pvFol">'+(fol?'Following ✓':'Follow')+'</button><button class="btn secondary" id="pvMsg">✉️ Message</button><button class="btn danger" id="pvBlk" aria-label="Block">🚫</button>')+'</div><div class="stats"><button class="stat on" data-t="posts"><b>'+(n.count||0)+'</b>Posts</button><button class="stat" data-t="followers"><b>'+(a.count||0)+'</b>Followers</button><button class="stat" data-t="following"><b>'+(b.count||0)+'</b>Following</button></div></div><div id="pvList"></div>';
 if(!mine&&!fol){const rq=await sb.from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',id).maybeSingle();if(rq.data){const fb=$('pvFol');if(fb)fb.textContent='Request sent'}}
-const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(60);if(window.__yauGrid){window.__yauGrid(L,r.data||[],P,mine);return}L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
+const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML=window.__yauSk?window.__yauSk(t==='posts'?'grid':'rows'):'<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(60);if(window.__yauGrid){window.__yauGrid(L,r.data||[],P,mine);return}L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
 B.querySelectorAll('.stat').forEach(x=>x.onclick=()=>tab(x.dataset.t));tab('posts');
 if(mine){$('pvEdit').onclick=()=>$('openProfile').click();$('pvSet').onclick=openSet}else{$('pvFol').onclick=async e=>{const bt=e.currentTarget,on=bt.textContent.includes('✓');bt.disabled=true;const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.rpc('follow_toggle',{p_target:id});if(r.error){bt.disabled=false;return fail(r.error)}if(!on&&r.data==='pending'){bt.textContent='Request sent';toast('Follow request அனுப்பப்பட்டது');return}openPV(id)};$('pvMsg').onclick=()=>chatWith(P.username);$('pvBlk').onclick=async()=>{if(await blockUser(id,P.username))closeAll()}}}
 function chatWith(name){$('tileMessages').click();const m=$('messageSearch');m.value=name;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=[...document.querySelectorAll('#messagePeople .startchat')].find(x=>x.dataset.name===name);if(b||++n>15){clearInterval(t);if(b)b.click()}},200)}
@@ -939,35 +939,12 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 <style>
 :root{--lcd:#FFC400}
 /* Alerts nav -> spinning old film-roll logo */
-.nav .frlogo{width:24px;height:24px;stroke:none;fill:none;animation:frspin 6s linear infinite}
 @keyframes frspin{to{transform:rotate(1turn)}}
 #messageSearch,#messagePeople{display:none!important}
 #reqBox .feeditem:not(.frfx)>b,.note[data-k=message]:not(.frfx) .nt>b{visibility:hidden}
-/* Video-only reel page */
-.frp{position:fixed;inset:0;z-index:85;background:#0d0a05;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.frp.open{display:flex}
-.frp::before,.frp::after{content:"";position:absolute;top:58px;bottom:0;width:10px;background:repeating-linear-gradient(180deg,rgba(255,196,0,.9) 0 16px,transparent 16px 30px);border-radius:2px;z-index:2;pointer-events:none}
-.frp::before{left:6px}.frp::after{right:6px}
-.frh{display:flex;align-items:center;gap:10px;padding:8px 20px;height:58px;color:var(--lcd)}
-.frh .frlogo{width:34px;height:34px;color:var(--lcd);animation:frspin 6s linear infinite;flex:none}
-.frh b{flex:1;font:400 1.1rem 'DotGothic16','Latha',monospace;color:var(--lcd);letter-spacing:.05em}
-.frh button{position:relative}
-.frbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 .68rem/18px sans-serif;text-align:center;padding:0 4px}
-.frs{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 24px;overscroll-behavior:contain}
 .frc{height:calc(100dvh - 66px - env(safe-area-inset-top,0px));scroll-snap-align:start;scroll-snap-stop:always;position:relative;padding:4px 0}
 .frc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:12px;display:block}
-.fri{position:absolute;left:10px;right:76px;bottom:18px;color:var(--lcd);font:400 1.05rem 'DotGothic16','Latha',monospace;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px rgba(255,196,0,.5)}
-.fri small{display:block;color:#fff;font:.85rem 'Latha','Mukta Malar',sans-serif;letter-spacing:0;margin-top:4px;overflow-wrap:anywhere}
-.fra{position:absolute;right:6px;bottom:24px;display:grid;gap:10px}
-.fra button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(23,18,10,.72);color:var(--lcd);font-size:1.3rem;line-height:1.1;display:grid;place-items:center;align-content:center}
-.fra button span{font-size:.7rem}.fra .on{color:#ff5a4f}
-.frcm{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:none;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:5}.frcm.open{display:flex}
-.frcl{overflow:auto;flex:1;margin:8px 0}
-.frcr{padding:8px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
-.frcr b{font-family:'DotGothic16',monospace;color:var(--ink);font-weight:400;margin-right:6px}
 
-/* footer dates + cinema-poster 'last day' stamp */
-.fri{bottom:76px!important}
-.frft{position:absolute;left:10px;right:76px;bottom:14px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.62);color:var(--lcd);font:.78rem/1.5 'DotGothic16','Latha',monospace;border-top:1px dashed rgba(255,196,0,.6)}
 .frdt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;padding:7px 12px;border-radius:12px;background:var(--mint);color:var(--ink);font-size:.82rem;font-weight:600}
 .frlast{display:inline-block;margin:10px 0 0;transform:rotate(-3deg);padding:6px 18px;background:linear-gradient(180deg,#ffe27a,#f5a524);color:#b00020;font:900 1.4rem/1.15 'Mukta Malar','Latha',sans-serif;border:3px solid #b00020;border-radius:6px;outline:3px dotted #fff;outline-offset:-8px;box-shadow:0 0 0 3px #ffe27a,0 8px 16px rgba(0,0,0,.35);text-shadow:1px 1px 0 #fff;letter-spacing:.02em;animation:frblink 1.1s steps(2) infinite}
 .frlast.frtop{position:absolute;top:16px;left:12px;z-index:3;margin:0}
@@ -1014,61 +991,12 @@ window.__yauRL=RL;window.__yauAL=idents;window.__TK1="<svg viewBox=\"0 0 18 11\"
 const err=e=>{const m=e.message||String(e);say(/LIMIT_/.test(m)?'இன்னைக்கு limit முடிஞ்சுது. நாளைக்கு வாங்க!':/relation|does not exist|schema cache|policy/i.test(m)?'⚠️ setup_reel_privacy.sql-ஐ Supabase-ல் run பண்ணுங்க':m)};
 
 /* ---------- UI ---------- */
-function ui(){document.body.insertAdjacentHTML('beforeend','<section class="frp" id="frP" aria-label="Reel"><div class="frh">'+LOGO('frlogo')+'<b>ரீல் · REEL</b><button class="close" id="frBell" aria-label="Notifications">🔔<i class="frbadge hidden" id="frBd"></i></button><button class="close" id="frX" aria-label="Close">×</button></div><div class="frs" id="frS"></div><div class="frcm" id="frCm"><div class="head"><h2>💬 கருத்துகள்</h2><button class="close" id="frCx" aria-label="Close">×</button></div><div class="frcl small" id="frCl" style="color:var(--muted)">💌 உங்க கருத்து video போட்டவருக்கு மட்டும் போகும். உங்க பேர் தெரியாது.</div><div class="composer"><input id="frCi" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" id="frCs">Send</button></div></div></section>')}
-function nav(){const b=document.querySelector('.nav[data-section="alerts"]');if(!b)return;const s=b.querySelector('svg');if(s)s.outerHTML=LOGO('frlogo');const sp=b.querySelector('span');if(sp)sp.textContent='Reel';b.setAttribute('aria-label','Reel')}
-const setActive=on=>document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.section===(on?'alerts':'home')));
 
 /* ---------- Reel (videos only: random number each time, no names, seen-once, 15-day life) ---------- */
 const DAYS=15,SEEN=new Set();let SK='',curId=null;
-const alias=()=>'YRU:-'+(Math.floor(Math.random()*90000)+10000);
-const daysLeft=d=>Math.max(1,Math.ceil(DAYS-(Date.now()-new Date(d))/864e5));
 const MONT=['ஜன','பிப்','மார்','ஏப்','மே','ஜூன்','ஜூலை','ஆக','செப்','அக்','நவ','டிச'],fmtD=d=>{d=new Date(d);return d.getDate()+' '+MONT[d.getMonth()]+' '+d.getFullYear()};
-function markSeen(id){id=String(id);if(SEEN.has(id))return;SEEN.add(id);try{localStorage.setItem(SK,JSON.stringify([...SEEN].slice(-500)))}catch(_){}
- sb.from('reel_seen').upsert({user_id:me.id,post_id:id},{onConflict:'user_id,post_id',ignoreDuplicates:true}).then(r=>{if(r.error)console.warn('seen',r.error.message)})}
-async function openReel(focus){$('frP').classList.add('open');document.body.style.overflow='hidden';setActive(true);history.replaceState(null,'','#reel');clearInterval(keep);keep=setInterval(()=>document.dispatchEvent(new Event('pointerdown')),60000);
- sb.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false).then(r=>{const n=r.count||0,b=$('frBd');b.textContent=n>99?'99+':n;b.classList.toggle('hidden',!n)});
- await loadReel(focus)}
-function closeReel(){document.querySelectorAll('#frS video').forEach(v=>v.pause());document.querySelectorAll('#frS .frc').forEach(c=>clearTimeout(c._t));$('frP').classList.remove('open');$('frCm').classList.remove('open');document.body.style.overflow='';clearInterval(keep);setActive(false);if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
-async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';SK='yau_reel_seen_'+me.id;
- try{JSON.parse(localStorage.getItem(SK)||'[]').forEach(x=>SEEN.add(String(x)))}catch(_){}
- const cut=new Date(Date.now()-DAYS*864e5).toISOString();
- const[p,b,f,sn]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').gte('created_at',cut).order('created_at',{ascending:false}).limit(200),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id),sb.from('reel_seen').select('post_id').eq('user_id',me.id).limit(2000)]);
- (sn.data||[]).forEach(x=>SEEN.add(String(x.post_id)));
- const bl=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));
- const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
- const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
- posts=v.filter(x=>!priv.has(x.user_id)||fo.has(x.user_id));
- const recentLikes=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank={};(recentLikes.data||[]).forEach(x=>rank[x.post_id]=(rank[x.post_id]||0)+1);posts.sort((a,b)=>(rank[b.id]||0)-(rank[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
- if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">எல்லா video-வும் பார்த்தாச்சு 🎞️<br>புதுசு வந்தா இங்க வரும்</div>';return}
- const ids=posts.map(x=>x.id),lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).in('post_id',ids),my=new Set((lk.data||[]).map(x=>String(x.post_id)));
- S.innerHTML=posts.map(x=>{const L=my.has(String(x.id));return '<div class="frc" data-id="'+esc(x.id)+'"><video playsinline preload="none" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+alias()+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra"><button data-a="like" class="'+(L?'on':'')+'" aria-label="Like"'+(L?' disabled':'')+'><b>'+(L?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
- posts.forEach(x=>{delete x.user_id});
- posts.slice(0,4).forEach(x=>{if(String(x.image_url||'').startsWith('yau-media://'))window.YAU_MEDIA.playSources(String(x.image_url).slice(12).replace(/\.mp4$/i,'')).catch(()=>{})});
- io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,v=c.querySelector('video');if(e.isIntersecting){arm(c).then(()=>{arm(c.nextElementSibling);arm(c.nextElementSibling&&c.nextElementSibling.nextElementSibling,'meta');v.dataset.act=1;v.muted=!snd;v.play().catch(()=>{});clearTimeout(c._t);c._t=setTimeout(()=>markSeen(c.dataset.id),2500)}).catch(err=>console.warn('R2 reel playback',err))}else{delete v.dataset.act;v.pause();clearTimeout(c._t)}}),{root:S,threshold:.65});
- S.querySelectorAll('.frc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})});v.addEventListener('ended',()=>{if(c.dataset.own==='1'){v.currentTime=0;v.play().catch(()=>{})}});window.yauUltra&&window.yauUltra(c)});
- if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
 /* ---------- open ONE post's video in the reel (from the post feed) ---------- */
-async function openPost(id){
- const P=$('frP'),S=$('frS');
- P.classList.add('open');document.body.style.overflow='hidden';setActive(true);history.replaceState(null,'','#reel');
- clearInterval(keep);keep=setInterval(()=>document.dispatchEvent(new Event('pointerdown')),60000);
- S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
- try{
-  const r=await sb.from('posts').select('id,user_id,body,image_url,created_at').eq('id',id).maybeSingle(),x=r.data;
-  if(!x||!x.image_url||!String(x.image_url).startsWith('yau-media://')){closeReel();return}
-  const own=x.user_id===me.id;let liked=false;
-  if(!own){const lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).eq('post_id',x.id);liked=!!(lk.data&&lk.data.length)}
-  S.innerHTML='<div class="frc" data-id="'+esc(x.id)+'" data-own="'+(own?1:0)+'"><video playsinline preload="auto" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+(own?'':alias())+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra">'+(own?'':'<button data-a="like" class="'+(liked?'on':'')+'" aria-label="Like"'+(liked?' disabled':'')+'><b>'+(liked?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button>')+'<button data-a="shr" aria-label="Share">↗️</button></div></div>';
-  const c=S.firstChild,v=c.querySelector('video');
-  io&&io.disconnect();
-  await arm(c);window.yauUltra&&window.yauUltra(c);
-  v.dataset.act=1;v.muted=!snd;v.loop=own;
-  v.play().catch(()=>{});
-  if(!own){clearTimeout(c._t);c._t=setTimeout(()=>markSeen(x.id),2500)}
- }catch(e){console.warn('openPost',e);closeReel()}
-}
 window.__yauReelOpen=id=>window.__yauPlayModal&&window.__yauPlayModal(id);window.__yauSetSnd=x=>{snd=!!x};window.__yauGetSnd=()=>snd;
-function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 function wire(){
  document.addEventListener('click',e=>{if(e.target.closest('#createPost')){const v=$('postBody').value.trim();if(v){pending=v;pendingAt=Date.now()}}},true);
 }
@@ -1110,7 +1038,6 @@ async function packVid(f){
   return new File([b],(f.name.replace(/\.[^.]+$/,'')||'video')+(mt.startsWith('video/mp4')?'.mp4':'.webm'),{type:b.type})
  }catch(e){console.warn('pack',e);return f}
  finally{clearInterval(wd);clearInterval(ti);try{v.remove()}catch(_){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(_){}}}
-async function arm(c,lvl){const v=c&&c.querySelector&&c.querySelector('video');if(v&&!v.getAttribute('src')&&v.dataset.src){const raw=v.dataset.src;if(raw.startsWith('yau-media://')){const id=raw.slice(12).replace(/\.mp4$/i,'');try{const q=await window.YAU_MEDIA.playSources(id);v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload=lvl==='meta'?'metadata':'auto';v.src=q.url}catch(_){}}else{v.preload='auto';v.src=raw}}}
 function lazyVids(){document.querySelectorAll('#feed video:not([data-pn])').forEach(v=>{v.dataset.pn=1;v.preload='auto';v.setAttribute('preload','auto');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');try{v.load()}catch(_){}})}
 
 /* ---------- Bhogi banner ---------- */
@@ -1145,7 +1072,6 @@ async function chatInit(){
 const BH=new Date('2027-01-13T00:30:00+05:30').getTime(),DT={};
 function expiry(c,vid){let e=vid?new Date(c).getTime()+DAYS*864e5:Infinity;return e}
 const isLast=e=>isFinite(e)&&e-Date.now()<=864e5;
-function reelFoot(c){const e=expiry(c,true),n=Math.max(1,Math.ceil((e-Date.now())/864e5));return '<div class="frft"><div>📅 போட்டது: '+fmtD(c)+'</div><div>🗑️ அழியும்: '+fmtD(e)+' · ⏳ '+n+' நாள்</div></div>'+(isLast(e)?'<div class="frlast frtop">இன்றே கடைசி!</div>':'')}
 function postFoot(c,vid){const e=expiry(c,vid);return '<div class="frdt"><span>📅 போட்டது: '+fmtD(c)+'</span>'+(isFinite(e)?'<span>🗑️ அழியும்: '+fmtD(e)+(vid?'':' (போகி)')+'</span>':'')+'</div>'+(isLast(e)?'<div class="frlast">இன்றே கடைசி!</div>':'')}
 async function feedFooters(){const arts=[...$('feed').querySelectorAll('article.post:not([data-ft])')];if(!arts.length)return;arts.forEach(a=>a.dataset.ft=1);
  const need=[...new Set(arts.map(a=>a.dataset.id).filter(id=>!(id in DT)))];
@@ -1308,19 +1234,6 @@ body,button,input,textarea,select,.brand small,#gBox{font-family:'Latha','Mukta 
 .dp button{border:0;border-radius:14px;background:rgba(255,196,0,.18);color:var(--lcd);font-size:1.4rem}.dp button:active{background:var(--lcd);color:#17120a}
 .dp .u{grid-column:2}.dp .l{grid-column:1;grid-row:2}.dp .d{grid-column:2;grid-row:2}.dp .r{grid-column:3;grid-row:2}
 
-/* film-roll reel page */
-.rlp{position:fixed;inset:0;z-index:85;background:#0d0a05;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.rlp.open{display:flex}
-.rlp::before,.rlp::after{content:"";position:absolute;top:58px;bottom:0;width:10px;background:repeating-linear-gradient(180deg,rgba(255,196,0,.9) 0 16px,transparent 16px 30px);border-radius:2px;z-index:2}
-.rlp::before{left:6px}.rlp::after{right:6px}
-.rlh{display:flex;align-items:center;gap:10px;padding:8px 20px;height:58px;color:var(--lcd)}.rlh svg{width:34px;height:34px;color:var(--lcd);animation:rspin 6s linear infinite}.rlh b{flex:1;font:1.1rem 'DotGothic16','Latha',monospace;font-weight:400}
-.rls{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 24px}
-.rlc{height:calc(100dvh - 66px - env(safe-area-inset-top,0px));scroll-snap-align:start;position:relative;padding:4px 0}
-.rlc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:12px;display:block}
-.rli{position:absolute;left:10px;right:76px;bottom:18px;color:var(--lcd);font:1rem 'DotGothic16','Latha',monospace;text-shadow:0 1px 3px #000,0 0 6px rgba(255,196,0,.5)}.rli small{display:block;color:#fff;font:.85rem 'Latha','Mukta Malar',sans-serif;margin-top:4px;overflow-wrap:anywhere}
-.rla{position:absolute;right:6px;bottom:24px;display:grid;gap:10px}
-.rla button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(23,18,10,.72);color:var(--lcd);font-size:1.3rem;line-height:1.1;display:grid;place-items:center;align-content:center}.rla button span{font-size:.7rem}.rla .on{color:#ff5a4f}
-.rlcm{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:none;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:5}.rlcm.open{display:flex}
-.rlcl{overflow:auto;flex:1;margin:8px 0}.rlcr{padding:8px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}.rlcr b{font-family:'DotGothic16',monospace;color:var(--ink);font-weight:400;margin-right:6px}
 
 /* empathy characters under posts */
 .kidwrap{display:flex;gap:10px;align-items:center;margin:12px 0 0;padding:10px;border-radius:18px;background:rgba(255,248,228,.7);border:1px dashed var(--gold);perspective:420px;cursor:pointer}
@@ -1414,26 +1327,6 @@ function turn(k){const d=D[k];if(d&&dir&&(d.x!==-dir.x||d.y!==-dir.y))nd=d}
 
 /* ---------- film-roll reel page (opened by the footer film-roll button) ---------- */
 let snd=false,io,cur=null,posts=[];
-async function openReel(focus){$('rlP').classList.add('open');history.replaceState(null,'','#reel');await loadReel(focus)}
-function closeReel(){document.querySelectorAll('#rlS video').forEach(v=>v.pause());$('rlP').classList.remove('open');$('rlCm').classList.remove('open');if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
-async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
- const[p,b,f]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').order('created_at',{ascending:false}).limit(100),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id)]);
- const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!blk.has(x.user_id));
- const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
- posts=v.filter(x=>x.user_id===me.id||!priv.has(x.user_id)||fo.has(x.user_id));
- const recentLikes2=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank2={};(recentLikes2.data||[]).forEach(x=>rank2[x.post_id]=(rank2[x.post_id]||0)+1);posts.sort((a,b)=>(rank2[b.id]||0)-(rank2[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
- if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
- const ids=posts.map(x=>x.id);await regs(posts.map(x=>x.user_id));$('rlHint').textContent=regErr?'⚠️ SQL run பண்ணுங்க':'';
- await Promise.all(posts.map(async x=>{if(String(x.image_url||'').startsWith('yau-media://')){const aid=String(x.image_url).slice(12).replace(/\.mp4$/i,'');try{x._playUrl=(await window.YAU_MEDIA.playSources(aid)).url}catch(_){x._gone=1}}else x._playUrl=x.image_url}));posts=posts.filter(x=>!x._gone);if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
- const[l,c]=await Promise.all([sb.from('likes').select('post_id,user_id').in('post_id',ids),sb.from('comments').select('post_id').in('post_id',ids)]),lk={},cm={},my=new Set();
- (l.data||[]).forEach(x=>{lk[x.post_id]=(lk[x.post_id]||0)+1;if(x.user_id===me.id)my.add(String(x.post_id))});(c.data||[]).forEach(x=>cm[x.post_id]=(cm[x.post_id]||0)+1);
- S.innerHTML=posts.map(x=>{const Lk=my.has(String(x.id)),n=lk[x.id]||0;return '<div class="rlc" data-id="'+x.id+'" data-uid="'+x.user_id+'"><video loop playsinline preload="none" muted src="'+esc(x._playUrl||x.image_url)+'"></video><div class="rli">'+R(REG[x.user_id])+'<small>'+esc((x.body||'').slice(0,120))+'</small></div><div class="rla"><button data-a="like" data-n="'+n+'" class="'+(Lk?'on':'')+'" aria-label="Like"><b>'+(Lk?'❤️':'🤍')+'</b><span>'+(n||'')+'</span></button><button data-a="cmt" data-n="'+(cm[x.id]||0)+'" aria-label="Comments">💬<span>'+(cm[x.id]||'')+'</span></button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
- io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector('video');if(e.isIntersecting){v.dataset.act=1;v.muted=!snd;v.play().catch(()=>{})}else{delete v.dataset.act;v.pause()}}),{root:S,threshold:.65});
- S.querySelectorAll('.rlc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})})});
- if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
-async function openCm(id){cur=posts.find(x=>String(x.id)===String(id));$('rlCm').classList.add('open');$('rlCi').value='';await loadCm()}
-async function loadCm(){await YAUCM.load($('rlCl'),{postId:cur.id,ownerId:cur.user_id,reg:true,onProfile:()=>$('rlX').click()})}
-function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 
 /* ---------- empathy characters ---------- */
 const SEVERE=/(suicide|kill myself|end my life|want to die|தற்கொலை|சாகணும்|சாகப்போறேன்|சாக போறேன்|உயிரை மாய்)/i;
@@ -1673,7 +1566,7 @@ const api=YAU.api={sb:null,me:null,name:'Member',avatar:'',_t:0,
 
 /* ---------------- back (mobile Back button) ---------------- */
 const back=YAU.back={last:0,
- layers:[['#frCm.open',()=>$('frCx').click()],['#yauPM.open',()=>window.__yauPMClose&&window.__yauPMClose()],['#frP.open',()=>$('frX').click()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
+ layers:[['#pvLb.on',el=>el.classList.remove('on')],['#yauPM.open',()=>window.__yauPMClose&&window.__yauPMClose()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
   ['.rm.show',el=>el.classList.remove('show')],['#crPage.open',()=>YAU.create.close()],['.cmp.open',()=>$('cmpX').click()],['.panel.show',el=>el.classList.remove('show')]],
  closeTop(){for(const[s,f]of back.layers){const el=document.querySelector(s);if(el){f(el);return true}}return false},
  init(){const keep=()=>history.pushState({yau:1},'',location.href);keep();
@@ -1711,7 +1604,7 @@ const pop=YAU.pop={
    e.style.setProperty('--dx',Math.cos(a)*r+'px');e.style.setProperty('--dy',(Math.sin(a)*r-30)+'px');e.style.setProperty('--r',(Math.random()*80-40)+'deg');document.body.appendChild(e);setTimeout(()=>e.remove(),1000)}},
  at(el,list,n){const r=el.getBoundingClientRect();pop.burst(r.left+r.width/2,r.top+r.height/2,list,n)},
  init(){const H=['❤️','💖','💘','✨','💛'],watch=(root)=>new MutationObserver(ms=>ms.forEach(m=>{const t=m.target;if(t.matches&&t.matches('.act[data-a="like"].on,.pda [data-a="like"].on,.fra button.on')&&!(m.oldValue||'').split(' ').includes('on'))pop.at(t,H,9)})).observe(root,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
-  watch($('feed'));watch($('frS'));watch(document.body.querySelector('#pdPanel')||$('feed'));
+  watch($('feed'));watch(document.body.querySelector('#pdPanel')||$('feed'));
   const st=$('status');if(st)new MutationObserver(()=>{if(st.textContent==='Posted!')pop.burst(innerWidth/2,innerHeight/3,['🎉','✨','📼','🎊','⭐','💛'],16)}).observe(st,{childList:true,characterData:true,subtree:true})}};
 
 /* ---------------- tokens: [[s:id]] -> animated 80s/90s character ---------------- */
@@ -3553,7 +3446,10 @@ chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()
 #yauPM .ymf-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yauPM .ymf-av{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#14787A;display:grid;place-items:center;flex:none;font-weight:700;border:2px solid #fff}
 #yauPM .ymf-av img{width:100%;height:100%;object-fit:cover;display:block}
-#yauPM .ymf-go{margin-left:auto;flex:none;font-size:.7rem;font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 9px}
+#yauPM .ymf-go{margin-left:auto;flex:none;font-size:1.3rem;line-height:1;opacity:.85;padding:0 4px}
+#yauPM .ymf-fo{margin-left:auto;flex:none;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:3px 11px;font:700 .72rem system-ui,sans-serif;pointer-events:auto}
+#yauPM .ymf-fo.own{pointer-events:none;opacity:.85}
+#yauPM .ymf-fo.on{background:rgba(255,255,255,.25);border-color:transparent}
 #yauPM .ymf-t{margin-top:8px;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;pointer-events:auto}
 #yauPM .ymf-t.open{-webkit-line-clamp:unset;max-height:34dvh;overflow:auto;display:block}
 #yauPM .ymf-d{margin-top:6px;font-size:.72rem;opacity:.85}
@@ -3568,7 +3464,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const META={},NAME={},seen=new Set();let hist=[],fwd=[],curId=null,busy=0,hinted=0,wl=0;
 const sbx=()=>window.__sb;
 const say=m=>{try{window.__yau&&window.__yau.say(m)}catch(_){}};
-async function meta(ids){const need=ids.filter(i=>!META[i]);if(!need.length)return;try{const r=await sbx().from('posts').select('id,user_id,body,created_at').in('id',need);(r.data||[]).forEach(x=>META[String(x.id)]=x)}catch(e){console.warn('meta',e)}}
+async function meta(ids){const need=ids.filter(i=>!META[i]);if(!need.length)return;try{const r=await sbx().from('posts').select('id,user_id,body,created_at,image_url').in('id',need);(r.data||[]).forEach(x=>META[String(x.id)]=x)}catch(e){console.warn('meta',e)}}
 /* next video: same user's videos first (one after another), then other users' videos (new posts included) */
 async function pick(){
  const ids=[...document.querySelectorAll('#feed .yvt[data-yv]')].map(e=>String(e.dataset.yv)).filter((v,i,a)=>a.indexOf(v)===i&&v!==curId&&!seen.has(v));
@@ -3595,9 +3491,28 @@ async function footer(c,id){
  if(uid&&!NAME[uid]){try{const r=await sbx().from('profiles_public').select('id,username,avatar_url').eq('id',uid).maybeSingle();if(r.data)NAME[uid]={n:r.data.username||'Member',a:r.data.avatar_url?'<img src="'+esc(r.data.avatar_url)+'" alt="">':''}}catch(_){}}
  const N=NAME[uid]||{n:'Member',a:''};if(!c.isConnected)return;
  const days=m.created_at?Math.max(1,Math.ceil(15-(Date.now()-new Date(m.created_at))/864e5)):0;
- f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b><span class="ymf-go">Profile ›</span></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleString())+' · ⏳ '+days+' நாள்</div>':'');
- const hd=f.querySelector('.ymf-h');if(hd&&uid){const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
+ f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleString())+' · ⏳ '+days+' நாள்</div>':'');
+ const hd=f.querySelector('.ymf-h');if(hd&&uid){followBtn(hd,uid);const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
  const t=f.querySelector('.ymf-t');if(t)t.onclick=e=>{e.stopPropagation();t.classList.toggle('open')}}
+async function followBtn(hd,uid){
+ const me=window.__yau&&window.__yau.me;if(!me)return;if(uid===me.id){const o=document.createElement('span');o.className='ymf-fo on own';o.textContent='👤 You';hd.appendChild(o);return}let on=false,pend=false;
+ try{const r=await sbx().from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',uid).maybeSingle();on=!!r.data;if(!on){const q=await sbx().from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',uid).maybeSingle();pend=!!q.data}}catch(_){}
+ if(!hd.isConnected)return;const b=document.createElement('button');b.type='button';b.className='ymf-fo';
+ const paint=()=>{b.textContent=on?'Following ✓':pend?'Pending ⏳':'Follow';b.classList.toggle('on',on||pend)};paint();hd.appendChild(b);
+ b.onclick=async e=>{e.stopPropagation();e.preventDefault();if(pend)return;b.disabled=true;
+  const r=on?await sbx().from('follows').delete().eq('follower_id',me.id).eq('following_id',uid):await sbx().rpc('follow_toggle',{p_target:uid});b.disabled=false;
+  if(r.error){say(r.error.message||'Follow ஆகலை');return}
+  if(on)on=false;else if(r.data==='pending'){pend=true;say('Follow request அனுப்பப்பட்டது')}else on=true;
+  paint();document.querySelectorAll('.followpost[data-user="'+uid+'"]').forEach(x=>x.textContent=on?'Following ✓':'Follow')}}
+/* preload the next video so swiping feels instant */
+let PRE={};
+async function prefetch(){
+ try{if(navigator.connection&&navigator.connection.saveData)return;
+  const nid=fwd.length?fwd[fwd.length-1]:await pick();if(!nid||PRE.id===nid)return;await meta([nid]);const m=META[nid],u=m&&m.image_url;if(!u||!/^yau-media:/.test(u)||!window.YAU_MEDIA)return;
+  const q=await YAU_MEDIA.playSources(u.slice(12).replace(/\.mp4$/i,'')),url=q&&(q.url||q.low);if(!url)return;
+  if(PRE.v){try{PRE.v.removeAttribute('src');PRE.v.load()}catch(_){}}
+  const v=document.createElement('video');v.preload='auto';v.muted=true;v.setAttribute('playsinline','');v.src=url;try{v.load()}catch(_){}PRE={id:nid,v};
+  setTimeout(()=>{if(PRE.v===v){try{v.removeAttribute('src');v.load()}catch(_){}PRE={}}},90000)}catch(e){console.warn('prefetch',e)}}
 function bind(pm){
  if(pm._sw)return;pm._sw=1;let sx=0,sy=0,st=0,ok=false;
  pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-h,.ymf-t.open,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
@@ -3614,7 +3529,7 @@ const iv=setInterval(()=>{const o=window.__yauPlayModal;if(!o||!o.__p||o.__f)ret
   if(!c||c===old){curId=prevCur;return false}
   seen.add(id);bind(pm);c.dataset.pid=id;
   if(nav)c.classList.add(nav>0?'ymu':'ymd');
-  footer(c,id).catch(e=>console.warn('footer',e));
+  footer(c,id).catch(e=>console.warn('footer',e));setTimeout(()=>{if(curId===id)prefetch()},1200);
   if(!hinted){hinted=1;say('⬆️ மேல ஸ்வைப் பண்ணா அடுத்த video')}
   return true};
  w.__p=1;w.__f=1;window.__yauPlayModal=w},300);
@@ -3631,6 +3546,19 @@ const iv=setInterval(()=>{const o=window.__yauPlayModal;if(!o||!o.__p||o.__f)ret
 .pvg-btn{position:absolute;left:0;right:0;bottom:0;border:0;background:rgba(0,0,0,.66);color:#fff;font:700 .62rem/1.2 system-ui,sans-serif;padding:6px 2px}
 .pvg-btn.on{background:#ffc400;color:#17120a}
 .pvg-note{font-size:.78rem;color:var(--muted,#666);margin:10px 2px 0}
+.pvg-tabs{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto}
+.pvg-tab{flex:none;border:1.5px solid var(--line,#cfd8d7);background:transparent;color:inherit;border-radius:999px;padding:6px 13px;font:700 .8rem system-ui,sans-serif}
+.pvg-tab.on{background:var(--teal,#14787A);border-color:var(--teal,#14787A);color:#fff}
+.pvg-tab b{opacity:.75;font-weight:600;margin-left:3px}
+.sk{border-radius:8px;background:linear-gradient(110deg,#e3e9e8 30%,#f1f5f4 50%,#e3e9e8 70%);background-size:200% 100%;animation:sksh 1.3s linear infinite}
+.ya-dark .sk{background:linear-gradient(110deg,#1d2b2c 30%,#2a3d3e 50%,#1d2b2c 70%);background-size:200% 100%}
+@keyframes sksh{to{background-position:-200% 0}}
+.sk-h{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0}
+.sk-av{width:84px;height:84px;border-radius:50%}.sk-l{height:14px;width:55%}.sk-l.s{width:35%}
+.sk-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:6px}.sk-st i{height:48px}
+.sk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:10px}.sk-g i{aspect-ratio:1;border-radius:6px}
+.sk-r{height:52px;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
 #pvLb{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;color:#fff}
 #pvLb.on{display:flex}#pvLb img{max-width:100%;max-height:72dvh;object-fit:contain;border-radius:10px}
 #pvLb p{max-width:520px;margin:12px 0 0;overflow-wrap:anywhere;max-height:24dvh;overflow:auto}
@@ -3640,39 +3568,45 @@ const iv=setInterval(()=>{const o=window.__yauPlayModal;if(!o||!o.__p||o.__f)ret
 (()=>{
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V=/\.(mp4|webm|mov|m4v)(\?|$)/i,A=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i,say=m=>{try{window.__yau.say(m)}catch(_){}};
-const sbx=()=>window.__sb;
+const sbx=()=>window.__sb,rp=(n,f)=>Array.from({length:n},f).join('');
+window.__yauSk=k=>k==='grid'?'<div class="sk-g">'+rp(9,()=>'<i class="sk"></i>')+'</div>':k==='rows'?rp(4,()=>'<div class="sk sk-r"></div>'):'<div class="sk-h"><div class="sk sk-av"></div><div class="sk sk-l"></div><div class="sk sk-l s"></div><div class="sk-st"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div><div id="pvList"><div class="sk-g">'+rp(9,()=>'<i class="sk"></i>')+'</div></div>';
 function thumb(x){const u=String(x.image_url||'');
  if(u.startsWith('yau-media://')){const a=u.slice(12).replace(/\.mp4$/i,''),path=x.user_id+'/vt-'+a+'.jpg';let src='';
   try{const c=JSON.parse(localStorage.getItem('yau_th1:'+path)||'null');if(c&&c.e>Date.now())src=c.u}catch(_){}
   if(!src)try{src=sbx().storage.from('post-photos').getPublicUrl(path).data.publicUrl}catch(_){}
   return{k:'v',src,path}}
  if(!u)return{k:'t'};if(V.test(u))return{k:'v',src:''};if(A.test(u))return{k:'a'};return{k:'p',src:u}}
-function html(items,mine){
- const pins=items.filter(x=>x.pinned_at).sort((a,b)=>new Date(b.pinned_at)-new Date(a.pinned_at)).slice(0,3),ps=new Set(pins.map(x=>x.id));
- const rest=items.filter(x=>!ps.has(x.id));
- return (mine?'<div class="pvg-note">📌 Pin பண்ணின posts (அதிகபட்சம் 3) எல்லாருக்கும் profile-ல மேல தெரியும்.</div>':'')+'<div class="pvg">'+pins.concat(rest).map(x=>{const t=thumb(x),pn=ps.has(x.id);
+function html(items,mine,fl){
+ const kind=x=>thumb(x).k,cv=items.filter(x=>kind(x)==='v').length,cp=items.filter(x=>kind(x)==='p').length;
+ const list=fl==='all'?items:items.filter(x=>kind(x)===fl);
+ const pins=list.filter(x=>x.pinned_at).sort((a,b)=>new Date(b.pinned_at)-new Date(a.pinned_at)).slice(0,3),ps=new Set(pins.map(x=>x.id));
+ const rest=list.filter(x=>!ps.has(x.id));
+ const tabs='<div class="pvg-tabs">'+[['all','All',items.length],['v','🎬 Videos',cv],['p','📷 Photos',cp]].map(t=>'<button type="button" class="pvg-tab'+(t[0]===fl?' on':'')+'" data-f="'+t[0]+'">'+t[1]+'<b>'+t[2]+'</b></button>').join('')+'</div>';
+ const grid=list.length?'<div class="pvg">'+pins.concat(rest).map(x=>{const t=thumb(x),pn=ps.has(x.id);
   let inner=t.k==='t'?'<div class="pvg-t">'+esc((x.body||'').slice(0,90))+'</div>':t.k==='a'?'<div class="pvg-t">🎵</div>':t.src?'<img loading="lazy" alt="" src="'+esc(t.src)+'"'+(t.path?' data-path="'+esc(t.path)+'"':'')+'>':'<div class="pvg-t">🎬</div>';
-  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin">📌 Pinned</i>':'')+(mine?'<button type="button" class="pvg-btn'+(pn?' on':'')+'" data-pin="'+esc(x.id)+'">'+(pn?'✖ Unpin':'📌 Pin to Profile')+'</button>':'')+'</div>'}).join('')+'</div>'}
+  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin">📌 Pinned</i>':'')+(mine?'<button type="button" class="pvg-btn'+(pn?' on':'')+'" data-pin="'+esc(x.id)+'">'+(pn?'✖ Unpin':'📌 Pin')+'</button>':'')+'</div>'}).join('')+'</div>':'<div class="empty">இங்க எதுவும் இல்ல</div>';
+ return tabs+(mine?'<div class="pvg-note">📌 Pin பண்ணின posts (அதிகபட்சம் 3) எல்லாருக்கும் profile-ல மேல தெரியும்.</div>':'')+grid}
 function lb(x){let b=document.getElementById('pvLb');if(!b){b=document.createElement('div');b.id='pvLb';b.innerHTML='<button type="button" aria-label="Close">×</button><div id="pvLbC"></div>';document.body.appendChild(b);b.onclick=()=>b.classList.remove('on')}
  document.getElementById('pvLbC').innerHTML=(/^https?:/.test(x.image_url||'')&&!V.test(x.image_url)&&!A.test(x.image_url)?'<img alt="" src="'+esc(x.image_url)+'">':'')+(x.body?'<p>'+esc(x.body)+'</p>':'');b.classList.add('on')}
 window.__yauGrid=function(L,items,P,mine){
  if(!items.length){L.innerHTML='<div class="empty">இன்னும் posts இல்லை</div>';return}
- const draw=()=>{L.innerHTML=html(items,mine)};draw();
- L.onerror=null;
+ let fl='all';const draw=()=>{L.innerHTML=html(items,mine,fl)};draw();
  L.addEventListener('error',async e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.dataset.path||i.dataset.t)return;i.dataset.t=1;try{const r=await sbx().storage.from('post-photos').createSignedUrl(i.dataset.path,3600);if(r.data)i.src=r.data.signedUrl;else i.remove()}catch(_){i.remove()}},true);
  L.onclick=async e=>{
+  const tb=e.target.closest('.pvg-tab');if(tb){fl=tb.dataset.f;draw();return}
   const pb=e.target.closest('.pvg-btn');
   if(pb){e.stopPropagation();const id=pb.dataset.pin,x=items.find(y=>String(y.id)===id);if(!x)return;const on=!!x.pinned_at;
    if(!on&&items.filter(y=>y.pinned_at).length>=3){say('📌 அதிகபட்சம் 3 pin தான். ஒன்னை Unpin பண்ணுங்க');return}
    pb.disabled=true;const v=on?null:new Date().toISOString();
    const r=await sbx().from('posts').update({pinned_at:v}).eq('id',x.id).eq('user_id',x.user_id);pb.disabled=false;
    if(r.error){say(/pinned_at|column/i.test(r.error.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(r.error.message||'Pin ஆகலை'));return}
-   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Profile-ல Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed();return}
+   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed();return}
   const it=e.target.closest('.pvg-i');if(!it)return;const x=items.find(y=>String(y.id)===it.dataset.id);if(!x)return;
   if(it.dataset.k==='v'&&window.__yauPlayModal)window.__yauPlayModal(x.id);else lb(x)};
  L.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('pvg-i'))e.target.click()}};
 })();
 </script>
+
 
 <style id="yauNavProfileCss">.nav .nav-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;margin:0 auto;border:2px solid currentColor;box-sizing:border-box}</style>
 <script id="yauNavProfileJs">

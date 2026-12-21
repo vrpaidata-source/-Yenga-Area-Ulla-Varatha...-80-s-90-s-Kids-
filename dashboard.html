@@ -3496,21 +3496,15 @@ async function footer(c,id){
  if(uid&&nm)NAME[uid]={n:nm,a:av};
  if(uid&&!NAME[uid]){try{const r=await sbx().from('profiles_public').select('id,username,avatar_url').eq('id',uid).maybeSingle();if(r.data)NAME[uid]={n:r.data.username||'Member',a:r.data.avatar_url?'<img src="'+esc(r.data.avatar_url)+'" alt="">':''}}catch(_){}}
  const N=NAME[uid]||{n:'Member',a:''};if(!c.isConnected)return;
- const days=m.created_at?Math.max(1,Math.ceil(15-(Date.now()-new Date(m.created_at))/864e5)):0;
- f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleString())+' · ⏳ '+days+' நாள்</div>':'');
- const hd=f.querySelector('.ymf-h');if(hd&&uid){followBtn(hd,uid,id);const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
- const t=f.querySelector('.ymf-t');if(t)t.onclick=e=>{e.stopPropagation();t.classList.toggle('open')}}
+  f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleDateString('en-GB'))+'</div>':'');
+ const hd=f.querySelector('.ymf-h');if(hd&&uid){await areaStamp(hd,uid);followBtn(hd,uid,id);const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
+ const t=f.querySelector('.ymf-t');if(t)t.onclick=e=>e.stopPropagation()}
+const AREA={};
+async function areaStamp(hd,uid){try{if(!(uid in AREA)){const r=await sbx().from('profiles_public').select('area').eq('id',uid).maybeSingle();if(r.error)return;AREA[uid]=String(r.data&&r.data.area||'').trim()}
+ let a=AREA[uid];if(!a||!hd.isConnected)return;a=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(a)].slice(0,3).map(x=>x.segment).join(''):Array.from(a).slice(0,3).join('');
+ const e=document.createElement('span');e.className='ymf-ar';e.textContent=a.toUpperCase();hd.appendChild(e)}catch(_){}}
 async function followBtn(hd,uid,pid){
- const me=window.__yau&&window.__yau.me;if(!me)return;if(uid===me.id){const o=document.createElement('span');o.className='ymf-fo on own';o.textContent='👤 You';hd.appendChild(o);
-  const pb=document.createElement('button');pb.type='button';pb.className='ymf-fo';pb.style.marginLeft='0';let pinned=false;
-  try{const r=await sbx().from('posts').select('pinned_at').eq('id',pid).maybeSingle();pinned=!!(r.data&&r.data.pinned_at)}catch(_){}
-  if(!hd.isConnected)return;const pp=()=>{pb.textContent=pinned?'✖ Unpin':'📌 Pin';pb.classList.toggle('on',pinned)};pp();hd.appendChild(pb);
-  pb.onclick=async e=>{e.stopPropagation();e.preventDefault();pb.disabled=true;
-   try{if(!pinned){const c=await sbx().from('posts').select('id',{count:'exact',head:true}).eq('user_id',me.id).not('pinned_at','is',null);if((c.count||0)>=3){say('📌 அதிகபட்சம் 3 pin தான். ஒன்னை Unpin பண்ணுங்க');return}}
-    const r=await sbx().from('posts').update({pinned_at:pinned?null:new Date().toISOString()}).eq('id',pid).eq('user_id',me.id);
-    if(r.error){say(/pinned_at|column/i.test(r.error.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(r.error.message||'Pin ஆகலை'));return}
-    pinned=!pinned;pp();say(pinned?'📌 Pin ஆச்சு':'📍 Unpin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
-   finally{pb.disabled=false}};return}let on=false,pend=false;
+ const me=window.__yau&&window.__yau.me;if(!me)return;if(uid===me.id)return;let on=false,pend=false;
  try{const r=await sbx().from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',uid).maybeSingle();on=!!r.data;if(!on){const q=await sbx().from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',uid).maybeSingle();pend=!!q.data}}catch(_){}
  if(!hd.isConnected)return;const b=document.createElement('button');b.type='button';b.className='ymf-fo';
  const paint=()=>{b.textContent=on?'Following ✓':pend?'Pending ⏳':'Follow';b.classList.toggle('on',on||pend)};paint();hd.appendChild(b);
@@ -3530,7 +3524,7 @@ async function prefetch(){
   setTimeout(()=>{if(PRE.v===v){try{v.removeAttribute('src');v.load()}catch(_){}PRE={}}},90000)}catch(e){console.warn('prefetch',e)}}
 function bind(pm){
  if(pm._sw)return;pm._sw=1;let sx=0,sy=0,st=0,ok=false;
- pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-h,.ymf-t.open,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+ pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-h,.ymf-t,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
  pm.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5&&Date.now()-st<900)go(dy<0?1:-1)},{passive:true});
  pm.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<30||wl)return;wl=1;setTimeout(()=>wl=0,700);go(e.deltaY>0?1:-1)},{passive:true})}
 document.addEventListener('keydown',e=>{if(!document.querySelector('#yauPM.open'))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='range')return;if(e.key==='ArrowDown'){e.preventDefault();go(1)}else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}});
@@ -3599,23 +3593,27 @@ function html(items,mine,fl){
  const tabs='<div class="pvg-tabs">'+[['all','All',items.length],['v','🎬 Videos',cv],['p','📷 Photos',cp]].map(t=>'<button type="button" class="pvg-tab'+(t[0]===fl?' on':'')+'" data-f="'+t[0]+'">'+t[1]+'<b>'+t[2]+'</b></button>').join('')+'</div>';
  const grid=list.length?'<div class="pvg">'+pins.concat(rest).map(x=>{const t=thumb(x),pn=ps.has(x.id);
   let inner=t.k==='t'?'<div class="pvg-t">'+esc((x.body||'').slice(0,90))+'</div>':t.k==='a'?'<div class="pvg-t">🎵</div>':t.src?'<img loading="lazy" alt="" src="'+esc(t.src)+'"'+(t.path?' data-path="'+esc(t.path)+'"':'')+'>':'<div class="pvg-t">🎬</div>';
-  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin">📌 Pinned</i>':'')+(mine?'<button type="button" class="pvg-btn'+(pn?' on':'')+'" data-pin="'+esc(x.id)+'">'+(pn?'✖ Unpin':'📌 Pin')+'</button>':'')+'</div>'}).join('')+'</div>':'<div class="empty">இங்க எதுவும் இல்ல</div>';
- return tabs+grid}
+  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin" aria-label="Pinned"></i>':'')+'</div>'}).join('')+'</div>':'<div class="empty">இங்க எதுவும் இல்ல</div>';
+ return tabs+(mine&&list.length?'<p class="pvg-note">அழுத்திப் பிடிச்சா pin / unpin ஆகும்</p>':'')+grid}
 function lb(x){let b=document.getElementById('pvLb');if(!b){b=document.createElement('div');b.id='pvLb';b.innerHTML='<button type="button" aria-label="Close">×</button><div id="pvLbC"></div>';document.body.appendChild(b);b.onclick=()=>b.classList.remove('on')}
  document.getElementById('pvLbC').innerHTML=(/^https?:/.test(x.image_url||'')&&!V.test(x.image_url)&&!A.test(x.image_url)?'<img alt="" src="'+esc(x.image_url)+'">':'')+(x.body?'<p>'+esc(x.body)+'</p>':'');b.classList.add('on')}
 window.__yauGrid=function(L,items,P,mine){
  if(!items.length){L.innerHTML='<div class="empty">இன்னும் posts இல்லை</div>';return}
  let fl='all';const draw=()=>{L.innerHTML=html(items,mine,fl)};draw();
  L.addEventListener('error',async e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.dataset.path||i.dataset.t)return;i.dataset.t=1;try{const r=await sbx().storage.from('post-photos').createSignedUrl(i.dataset.path,3600);if(r.data)i.src=r.data.signedUrl;else i.remove()}catch(_){i.remove()}},true);
- L.onclick=async e=>{
-  const tb=e.target.closest('.pvg-tab');if(tb){fl=tb.dataset.f;draw();return}
-  const pb=e.target.closest('.pvg-btn');
-  if(pb){e.stopPropagation();const id=pb.dataset.pin,x=items.find(y=>String(y.id)===id);if(!x)return;const on=!!x.pinned_at;
+ let tm=0,held=false,px=0,py=0;const stop=()=>clearTimeout(tm);
+  async function pin(id){const x=items.find(y=>String(y.id)===id);if(!x)return;const on=!!x.pinned_at;
    if(!on&&items.filter(y=>y.pinned_at).length>=3){say('📌 அதிகபட்சம் 3 pin தான். ஒன்னை Unpin பண்ணுங்க');return}
-   pb.disabled=true;const v=on?null:new Date().toISOString();
-   const r=await sbx().from('posts').update({pinned_at:v}).eq('id',x.id).eq('user_id',x.user_id);pb.disabled=false;
-   if(r.error){say(/pinned_at|column/i.test(r.error.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(r.error.message||'Pin ஆகலை'));return}
-   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed();return}
+   const v=on?null:new Date().toISOString(),r=await sbx().from('posts').update({pinned_at:v}).eq('id',x.id).eq('user_id',x.user_id);
+   if(r.error){say(r.error.message||'Pin ஆகலை');return}
+   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
+  L.onpointerdown=e=>{held=false;stop();const it=e.target.closest('.pvg-i');if(!mine||!it)return;px=e.clientX;py=e.clientY;tm=setTimeout(()=>{held=true;navigator.vibrate&&navigator.vibrate(30);pin(it.dataset.id)},550)};
+  L.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)stop()};
+  L.onpointerup=L.onpointercancel=L.onpointerleave=stop;
+  L.oncontextmenu=e=>{if(e.target.closest('.pvg-i'))e.preventDefault()};
+  L.onclick=async e=>{
+  const tb=e.target.closest('.pvg-tab');if(tb){fl=tb.dataset.f;draw();return}
+  if(held){held=false;return}
   const it=e.target.closest('.pvg-i');if(!it)return;const x=items.find(y=>String(y.id)===it.dataset.id);if(!x)return;
   if(it.dataset.k==='v'&&window.__yauPlayModal){document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show'));if(/^#profile/.test(location.hash))history.replaceState(null,'','#home');window.__yauPlayModal(x.id)}else lb(x)};
  L.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('pvg-i'))e.target.click()}};
@@ -3629,5 +3627,15 @@ window.__yauGrid=function(L,items,P,mine){
  try{const u=(await window.__sb.auth.getUser()).data.user;if(!u)return;const r=await window.__sb.from('profiles_public').select('avatar_url').eq('id',u.id).maybeSingle(),url=r.data&&r.data.avatar_url;
   if(url){const sv=b.querySelector('svg');if(sv){const im=document.createElement('img');im.className='nav-av';im.alt='';im.src=url;im.onerror=()=>{im.replaceWith(sv)};sv.replaceWith(im)}}}catch(e){console.warn('nav avatar',e)}},400)})();
 </script>
+<style id="yaTicketCss">
+#yauPM .ymf-ar{margin-left:2px;flex:none;border:2px dashed #ffc400;color:#ffc400;border-radius:4px;padding:1px 6px;font:800 .72rem 'Hind Madurai',system-ui,sans-serif;letter-spacing:.06em;transform:rotate(-7deg)}
+#yauPM .ymf-fo{border:0;border-radius:4px;background:#ffc400;color:#17120a;padding:5px 16px;text-shadow:none;-webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+#yauPM .ymf-fo.on{background:#e6efee;color:#0b3b3c}
+#yauPM .ymf-t{display:block;-webkit-line-clamp:unset;max-height:4.4em;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;border-left:3px solid #ffc400;padding-left:9px}
+.pvg{gap:7px}
+.pvg-i{border-radius:4px 18px 4px 18px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pvg-i img{pointer-events:none}
+.pvg-pin{top:0;left:0;width:30px;height:30px;padding:0;border-radius:0;background:#ffc400;clip-path:polygon(0 0,100% 0,0 100%)}
+</style>
 </body>
 </html>

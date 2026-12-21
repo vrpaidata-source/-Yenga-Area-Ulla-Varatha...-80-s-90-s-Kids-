@@ -432,7 +432,7 @@ async function loadCmt(){await YAUCM.load($('cmtList'),{postId:cp.id,ownerId:cp.
 async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
 B.innerHTML='<div class="pvh"><div class="avatar big">'+av(P.avatar_url,P.username)+'</div><h3>'+esc(P.username)+'</h3>'+(ha?'':'<div class="small">📍 '+esc(P.area||'—')+'</div>')+'<p>'+esc(P.bio||'')+'</p><div class="row2">'+(mine?'<button class="btn secondary" id="pvEdit">✏️ Edit profile</button><button class="btn secondary" id="pvSet">⚙️ Privacy</button>':'<button class="btn" id="pvFol">'+(fol?'Following ✓':'Follow')+'</button><button class="btn secondary" id="pvMsg">✉️ Message</button><button class="btn danger" id="pvBlk" aria-label="Block">🚫</button>')+'</div><div class="stats"><button class="stat on" data-t="posts"><b>'+(n.count||0)+'</b>Posts</button><button class="stat" data-t="followers"><b>'+(a.count||0)+'</b>Followers</button><button class="stat" data-t="following"><b>'+(b.count||0)+'</b>Following</button></div></div><div id="pvList"></div>';
 if(!mine&&!fol){const rq=await sb.from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',id).maybeSingle();if(rq.data){const fb=$('pvFol');if(fb)fb.textContent='Request sent'}}
-const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(30);L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
+const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(60);if(window.__yauGrid){window.__yauGrid(L,r.data||[],P,mine);return}L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
 B.querySelectorAll('.stat').forEach(x=>x.onclick=()=>tab(x.dataset.t));tab('posts');
 if(mine){$('pvEdit').onclick=()=>$('openProfile').click();$('pvSet').onclick=openSet}else{$('pvFol').onclick=async e=>{const bt=e.currentTarget,on=bt.textContent.includes('✓');bt.disabled=true;const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.rpc('follow_toggle',{p_target:id});if(r.error){bt.disabled=false;return fail(r.error)}if(!on&&r.data==='pending'){bt.textContent='Request sent';toast('Follow request அனுப்பப்பட்டது');return}openPV(id)};$('pvMsg').onclick=()=>chatWith(P.username);$('pvBlk').onclick=async()=>{if(await blockUser(id,P.username))closeAll()}}}
 function chatWith(name){$('tileMessages').click();const m=$('messageSearch');m.value=name;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=[...document.querySelectorAll('#messagePeople .startchat')].find(x=>x.dataset.name===name);if(b||++n>15){clearInterval(t);if(b)b.click()}},200)}
@@ -3527,7 +3527,7 @@ chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()
  acts.link=function(){var a=curA,id=a&&a.dataset.id;close();var u=location.origin+location.pathname+'#post/'+id;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🔗 Link copy ஆச்சு!')},function(){prompt('Link:',u)});else prompt('Link:',u)};
  acts.hide=function(){var a=curA;close();if(!a)return;hide(a.dataset.id);a.remove();toast('🙈 இனி இந்த post காட்டமாட்டேன்')};
  acts.pin=async function(){var a=curA;close();if(!a)return;var id=a.dataset.id,on=!!a.dataset.pin,c=sb();if(!c)return;
-  try{if(!on){var u=await c.from('posts').update({pinned_at:null}).eq('user_id',a.dataset.uid).not('pinned_at','is',null);}
+  try{if(!on){var cn=await c.from('posts').select('id',{count:'exact',head:true}).eq('user_id',a.dataset.uid).not('pinned_at','is',null);if((cn.count||0)>=3){toast('📌 அதிகபட்சம் 3 pin தான்');return}}
    var r=await c.from('posts').update({pinned_at:on?null:new Date().toISOString()}).eq('id',id).eq('user_id',a.dataset.uid);
    if(r.error)throw r.error;toast(on?'📌 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
   catch(e){toast(/pinned_at|column/i.test(e.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(e.message||'Pin ஆகலை'))}};
@@ -3549,10 +3549,11 @@ chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()
 #yauPM{touch-action:none;overscroll-behavior:contain}
 #yauPM .ymf{position:absolute;left:0;right:68px;bottom:0;z-index:4;padding:56px 14px calc(34px + env(safe-area-inset-bottom,0px));color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8));pointer-events:none;transition:opacity .2s;text-shadow:0 1px 3px #000}
 #yauPM .ymc.yu-on .ymf{opacity:0}
-#yauPM .ymf-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.98rem}
+#yauPM .ymf-h{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:.98rem}
 #yauPM .ymf-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yauPM .ymf-av{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#14787A;display:grid;place-items:center;flex:none;font-weight:700;border:2px solid #fff}
 #yauPM .ymf-av img{width:100%;height:100%;object-fit:cover;display:block}
+#yauPM .ymf-go{margin-left:auto;flex:none;font-size:.7rem;font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 9px}
 #yauPM .ymf-t{margin-top:8px;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;pointer-events:auto}
 #yauPM .ymf-t.open{-webkit-line-clamp:unset;max-height:34dvh;overflow:auto;display:block}
 #yauPM .ymf-d{margin-top:6px;font-size:.72rem;opacity:.85}
@@ -3594,11 +3595,12 @@ async function footer(c,id){
  if(uid&&!NAME[uid]){try{const r=await sbx().from('profiles_public').select('id,username,avatar_url').eq('id',uid).maybeSingle();if(r.data)NAME[uid]={n:r.data.username||'Member',a:r.data.avatar_url?'<img src="'+esc(r.data.avatar_url)+'" alt="">':''}}catch(_){}}
  const N=NAME[uid]||{n:'Member',a:''};if(!c.isConnected)return;
  const days=m.created_at?Math.max(1,Math.ceil(15-(Date.now()-new Date(m.created_at))/864e5)):0;
- f.innerHTML='<div class="ymf-h"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleString())+' · ⏳ '+days+' நாள்</div>':'');
+ f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b><span class="ymf-go">Profile ›</span></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleString())+' · ⏳ '+days+' நாள்</div>':'');
+ const hd=f.querySelector('.ymf-h');if(hd&&uid){const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
  const t=f.querySelector('.ymf-t');if(t)t.onclick=e=>{e.stopPropagation();t.classList.toggle('open')}}
 function bind(pm){
  if(pm._sw)return;pm._sw=1;let sx=0,sy=0,st=0,ok=false;
- pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-t.open,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+ pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-h,.ymf-t.open,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
  pm.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5&&Date.now()-st<900)go(dy<0?1:-1)},{passive:true});
  pm.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<30||wl)return;wl=1;setTimeout(()=>wl=0,700);go(e.deltaY>0?1:-1)},{passive:true})}
 document.addEventListener('keydown',e=>{if(!document.querySelector('#yauPM.open'))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='range')return;if(e.key==='ArrowDown'){e.preventDefault();go(1)}else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}});
@@ -3616,6 +3618,59 @@ const iv=setInterval(()=>{const o=window.__yauPlayModal;if(!o||!o.__p||o.__f)ret
   if(!hinted){hinted=1;say('⬆️ மேல ஸ்வைப் பண்ணா அடுத்த video')}
   return true};
  w.__p=1;w.__f=1;window.__yauPlayModal=w},300);
+})();
+</script>
+
+<style id="yauGridCss">
+.pvg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:10px}
+.pvg-i{position:relative;aspect-ratio:1;background:#0e1b1c;overflow:hidden;border-radius:6px;cursor:pointer;color:#fff}
+.pvg-i img{width:100%;height:100%;object-fit:cover;display:block}
+.pvg-t{position:absolute;inset:0;padding:8px;font-size:.72rem;line-height:1.35;overflow:hidden;overflow-wrap:anywhere;background:linear-gradient(135deg,#0b3b3c,#14787A);display:flex;align-items:center;justify-content:center;text-align:center}
+.pvg-play{position:absolute;top:6px;right:6px;font-style:normal;font-size:.95rem;text-shadow:0 1px 4px #000}
+.pvg-pin{position:absolute;top:6px;left:6px;font-style:normal;background:#ffc400;color:#17120a;border-radius:8px;padding:1px 6px;font-size:.68rem;font-weight:700}
+.pvg-btn{position:absolute;left:0;right:0;bottom:0;border:0;background:rgba(0,0,0,.66);color:#fff;font:700 .62rem/1.2 system-ui,sans-serif;padding:6px 2px}
+.pvg-btn.on{background:#ffc400;color:#17120a}
+.pvg-note{font-size:.78rem;color:var(--muted,#666);margin:10px 2px 0}
+#pvLb{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;color:#fff}
+#pvLb.on{display:flex}#pvLb img{max-width:100%;max-height:72dvh;object-fit:contain;border-radius:10px}
+#pvLb p{max-width:520px;margin:12px 0 0;overflow-wrap:anywhere;max-height:24dvh;overflow:auto}
+#pvLb button{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:1.5rem}
+</style>
+<script id="yauGridJs">
+(()=>{
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V=/\.(mp4|webm|mov|m4v)(\?|$)/i,A=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i,say=m=>{try{window.__yau.say(m)}catch(_){}};
+const sbx=()=>window.__sb;
+function thumb(x){const u=String(x.image_url||'');
+ if(u.startsWith('yau-media://')){const a=u.slice(12).replace(/\.mp4$/i,''),path=x.user_id+'/vt-'+a+'.jpg';let src='';
+  try{const c=JSON.parse(localStorage.getItem('yau_th1:'+path)||'null');if(c&&c.e>Date.now())src=c.u}catch(_){}
+  if(!src)try{src=sbx().storage.from('post-photos').getPublicUrl(path).data.publicUrl}catch(_){}
+  return{k:'v',src,path}}
+ if(!u)return{k:'t'};if(V.test(u))return{k:'v',src:''};if(A.test(u))return{k:'a'};return{k:'p',src:u}}
+function html(items,mine){
+ const pins=items.filter(x=>x.pinned_at).sort((a,b)=>new Date(b.pinned_at)-new Date(a.pinned_at)).slice(0,3),ps=new Set(pins.map(x=>x.id));
+ const rest=items.filter(x=>!ps.has(x.id));
+ return (mine?'<div class="pvg-note">📌 Pin பண்ணின posts (அதிகபட்சம் 3) எல்லாருக்கும் profile-ல மேல தெரியும்.</div>':'')+'<div class="pvg">'+pins.concat(rest).map(x=>{const t=thumb(x),pn=ps.has(x.id);
+  let inner=t.k==='t'?'<div class="pvg-t">'+esc((x.body||'').slice(0,90))+'</div>':t.k==='a'?'<div class="pvg-t">🎵</div>':t.src?'<img loading="lazy" alt="" src="'+esc(t.src)+'"'+(t.path?' data-path="'+esc(t.path)+'"':'')+'>':'<div class="pvg-t">🎬</div>';
+  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin">📌 Pinned</i>':'')+(mine?'<button type="button" class="pvg-btn'+(pn?' on':'')+'" data-pin="'+esc(x.id)+'">'+(pn?'✖ Unpin':'📌 Pin to Profile')+'</button>':'')+'</div>'}).join('')+'</div>'}
+function lb(x){let b=document.getElementById('pvLb');if(!b){b=document.createElement('div');b.id='pvLb';b.innerHTML='<button type="button" aria-label="Close">×</button><div id="pvLbC"></div>';document.body.appendChild(b);b.onclick=()=>b.classList.remove('on')}
+ document.getElementById('pvLbC').innerHTML=(/^https?:/.test(x.image_url||'')&&!V.test(x.image_url)&&!A.test(x.image_url)?'<img alt="" src="'+esc(x.image_url)+'">':'')+(x.body?'<p>'+esc(x.body)+'</p>':'');b.classList.add('on')}
+window.__yauGrid=function(L,items,P,mine){
+ if(!items.length){L.innerHTML='<div class="empty">இன்னும் posts இல்லை</div>';return}
+ const draw=()=>{L.innerHTML=html(items,mine)};draw();
+ L.onerror=null;
+ L.addEventListener('error',async e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.dataset.path||i.dataset.t)return;i.dataset.t=1;try{const r=await sbx().storage.from('post-photos').createSignedUrl(i.dataset.path,3600);if(r.data)i.src=r.data.signedUrl;else i.remove()}catch(_){i.remove()}},true);
+ L.onclick=async e=>{
+  const pb=e.target.closest('.pvg-btn');
+  if(pb){e.stopPropagation();const id=pb.dataset.pin,x=items.find(y=>String(y.id)===id);if(!x)return;const on=!!x.pinned_at;
+   if(!on&&items.filter(y=>y.pinned_at).length>=3){say('📌 அதிகபட்சம் 3 pin தான். ஒன்னை Unpin பண்ணுங்க');return}
+   pb.disabled=true;const v=on?null:new Date().toISOString();
+   const r=await sbx().from('posts').update({pinned_at:v}).eq('id',x.id).eq('user_id',x.user_id);pb.disabled=false;
+   if(r.error){say(/pinned_at|column/i.test(r.error.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(r.error.message||'Pin ஆகலை'));return}
+   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Profile-ல Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed();return}
+  const it=e.target.closest('.pvg-i');if(!it)return;const x=items.find(y=>String(y.id)===it.dataset.id);if(!x)return;
+  if(it.dataset.k==='v'&&window.__yauPlayModal)window.__yauPlayModal(x.id);else lb(x)};
+ L.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('pvg-i'))e.target.click()}};
 })();
 </script>
 </body>

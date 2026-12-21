@@ -2193,28 +2193,31 @@ const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.
 </style>
 <script id="yau-chat-comment-photo">
 (()=>{'use strict';
-const LIMMSG='இன்னைக்கு photo அனுப்பும் limit முடிஞ்சுது. நாளைக்கு மறுபடி அனுப்பலாம்.',MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
+const MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
 const ok=u=>{try{const x=new URL(String(u)),b=new URL(sb().supabaseUrl);return x.protocol==='https:'&&x.origin===b.origin&&x.pathname.startsWith('/storage/v1/object/')&&x.pathname.includes('/post-photos/')}catch(_){return false}};
 function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.82))})}
-async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
- const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',path=u.id+'/c'+Date.now()+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
-const DAILY=10;
-async function imgLeft(){
- try{const lf=await sb().rpc('yau_chat_img_left');if(!lf.error&&typeof lf.data==='number')return lf.data}catch(_){}
- const u=(await sb().auth.getUser()).data.user,d=new Date();d.setHours(0,0,0,0);
- const c=await sb().from('messages').select('id',{count:'exact',head:true}).eq('sender_id',u.id).like('body',MK+'%').gte('created_at',d.toISOString());
- if(c.error)throw Error('Limit check ஆகலை. கொஞ்ச நேரம் கழிச்சு try பண்ணுங்க');
- return DAILY-(c.count||0)}
-function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{i.onchange=null;const f=i.files[0];if(f)cb(f)};i.click()}
+async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error(f.name+' 12MB-க்கு கீழே இருக்கணும்');
+ const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),path=u.id+'/c'+uid+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
+function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif';i.multiple=true;i.onchange=()=>{i.onchange=null;const fs=[...(i.files||[])];if(fs.length)cb(fs)};i.click()}
 
-/* ---- chat: 📷 button, direct send ---- */
+/* ---- chat: up to five photos per send; no daily cap; guarded against double taps ---- */
 const cs=$('sendMessage');
-if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
- let sending=false,lastKey='',lastAt=0;
- $('chatImg').onclick=()=>{if(!sending)pick(async f=>{const to=window.__chatUser,btn=$('chatImg'),key=[to,f.name,f.size,f.lastModified].join('|');if(!to||sending||(key===lastKey&&Date.now()-lastAt<60000))return;sending=true;lastKey=key;lastAt=Date.now();btn.disabled=true;
-  try{const n=await imgLeft();if(n<=0)throw Error(LIMMSG);const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
-   await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat();try{window.__yau.say(n-1>0?'📷 இன்னைக்கு மீதி '+(n-1)+' photo':'📷 இன்னைக்கு கடைசி photo')}catch(_){}}
-  catch(e){lastKey='';alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{sending=false;btn.disabled=false}})}}
+if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="அதிகபட்சம் 5 படங்கள் அனுப்பு">📷</button><span id="chatImgStatus" class="small" aria-live="polite"></span>');
+ let sending=false;
+ $('chatImg').onclick=()=>{if(sending)return;pick(async files=>{const to=window.__chatUser,btn=$('chatImg'),status=$('chatImgStatus');if(!to||sending)return;
+  if(files.length>5){alert('ஒரே நேரத்தில் அதிகபட்சம் 5 படங்கள் மட்டும் தேர்வு செய்யலாம்.');return}
+  /* Ignore duplicate entries within this one selection, but allow intentional later re-sends. */
+  const seen=new Set(),unique=files.filter(f=>{const k=[f.name,f.size,f.lastModified,f.type].join('|');if(seen.has(k))return false;seen.add(k);return true});
+  if(!unique.length)return;sending=true;btn.disabled=true;cs.disabled=true;status.textContent='0/'+unique.length+' uploading…';
+  let sent=0,failed=[];
+  try{const me=(await sb().auth.getUser()).data.user;if(!me)throw Error('Login session கிடைக்கவில்லை');
+   for(let i=0;i<unique.length;i++){const f=unique[i];try{status.textContent=(i+1)+'/'+unique.length+' uploading…';const url=await up(f),r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;sent++}catch(e){failed.push(f.name+': '+(e.message||String(e)))}}
+   if(sent){await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:sent===1?'sent you a photo':'sent you '+sent+' photos'});if(window.__loadChat)await window.__loadChat()}
+   status.textContent=failed.length?sent+' sent · '+failed.length+' failed':'✓ '+sent+' photo'+(sent===1?'':'s')+' sent';
+   if(failed.length)alert('அனுப்பியவை: '+sent+'\nதோல்வி: '+failed.join('\n'));
+  }catch(e){alert(e.message||String(e));status.textContent='Send failed'}
+  finally{sending=false;btn.disabled=false;cs.disabled=false}
+ })}}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
 const INP=['cmtBody','rlCi','pdIn'];

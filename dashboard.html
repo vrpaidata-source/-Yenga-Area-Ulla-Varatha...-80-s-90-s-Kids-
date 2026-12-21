@@ -2146,13 +2146,13 @@ function addButtons(){
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
- const pad=9,d=Math.max(64,Math.round(Math.min(w,h)*.12)),r=d/2,cv=g.canvas,bh=d+pad*2;
+ const pad=12,d=Math.max(100,Math.round(Math.min(w,h)*.19)),r=d/2,cv=g.canvas,bh=d+pad*2;
  cv.__n=(cv.__n||0)+1;
  if(cv.__n%20===1){try{const dt=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dt.length;i+=64){t+=.299*dt[i]+.587*dt[i+1]+.114*dt[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140,col=light?'#0B3B3C':'#FFD23F',txt=light?'#111111':'#FFFFFF',sh=light?'rgba(255,255,255,.75)':'rgba(0,0,0,.7)',cx=pad+r,cy=h-pad-r;
  g.save();g.shadowColor=sh;g.shadowBlur=2;g.strokeStyle=col;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  /* seal: double ring, VRPAIData on the arc, VR in centre, 3 dots at the bottom (background transparent) */
- g.globalAlpha=.88;g.lineWidth=Math.max(1,d*.035);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
+ g.globalAlpha=1;g.save();g.shadowBlur=0;g.fillStyle=light?'rgba(255,255,255,.82)':'rgba(0,0,0,.6)';g.beginPath();g.arc(cx,cy,r,0,6.2832);g.fill();g.restore();g.lineWidth=Math.max(1.5,d*.045);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
  g.lineWidth=Math.max(.7,d*.022);g.beginPath();g.arc(cx,cy,r*.66,0,6.2832);g.stroke();
  const fs=Math.max(6,Math.round(d*.15)),word='VRPAIData',rr=r*.83,step=fs*.9/rr;g.font='700 '+fs+'px sans-serif';
  for(let i=0;i<word.length;i++){const a=(i-(word.length-1)/2)*step;g.save();g.translate(cx+rr*Math.sin(a),cy-rr*Math.cos(a));g.rotate(a);g.fillText(word[i],0,0);g.restore()}
@@ -2192,6 +2192,13 @@ async function download(btn){const post=btn.closest('.rlc,article.post'),host=po
   const text=row.dcode+(date?' · '+date:''),name=row.dcode;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
+window.__yauDownloadPost=async id=>{try{say('⏳ தயாராகுது…');const q=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let src=q.data&&q.data.image_url;if(!src)throw Error('File கிடைக்கல');
+ const isV=src.startsWith('yau-media://')||VID.test(src);if(src.startsWith('yau-media://'))src=await window.YAU_MEDIA.playUrl(src.slice(12).replace(/\.mp4$/i,''));
+ else{const p=/\/post-photos\/([^?]+)/.exec(src);if(p){const g=await sb.storage.from('post-photos').createSignedUrl(decodeURIComponent(p[1]),600);if(g.data)src=g.data.signedUrl}}
+ const res=await fetch(src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
+ const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw c.error;const row=Array.isArray(c.data)?c.data[0]:c.data;if(!row||!row.dcode)throw Error('Download code கிடைக்கல');
+ const ud=String(row.upload_date||'').split('-'),text=row.dcode+(ud.length===3?' · '+ud[2]+'-'+ud[1]+'-'+ud[0]:'');counted.delete(String(id));counts();
+ await(isV?video(blob,text,row.dcode):image(blob,text,row.dcode))}catch(e){alert(e.message)}};
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);
 
 /* ===== boot ===== */
@@ -2863,7 +2870,7 @@ $('yaSg').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b||!cur)ret
  if(k==='copy'){try{await navigator.clipboard.writeText(url)}catch(_){prompt('Link:',url)}toast('🔗 Link copy ஆச்சு!');bump&&bump();shut();return}
  if(k==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');bump&&bump();shut();return}
  if(k==='fb'){window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');bump&&bump();shut();return}
- if(k==='dl'){msg('Download ஆகுது…');try{const f=await toFile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg('');shut()}catch(_){window.open(mediaUrl.src,'_blank','noopener');msg('')}return}
+ if(k==='dl'){shut();if(window.__yauDownloadPost)window.__yauDownloadPost(cur.id);return}
  if(k==='story'){msg('Story-க்கு தயார் பண்றேன்…');try{const f=await toFile(),add=$('storyAdd');if(!add)throw Error('story');shut();add.click();const dt=new DataTransfer();dt.items.add(f);const inp=$('storyFile');inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));const c=$('storyCaption');if(c)c.value='';bump&&bump();toast('Upload Story அழுத்துங்க')}catch(_){msg('இந்த media-வை Story-ல் சேர்க்க முடியல. Download பண்ணி சேருங்க.')}return}};
 
 /* 6. Language inside the Me menu (+ Fun corner shortcut) */

@@ -2157,7 +2157,7 @@ function mark(g,w,h,text){
  const fs=Math.max(6,Math.round(d*.15)),word='VRPAIData',rr=r*.83,step=fs*.9/rr;g.font='700 '+fs+'px sans-serif';
  for(let i=0;i<word.length;i++){const a=(i-(word.length-1)/2)*step;g.save();g.translate(cx+rr*Math.sin(a),cy-rr*Math.cos(a));g.rotate(a);g.fillText(word[i],0,0);g.restore()}
  [-.34,0,.34].forEach(a=>{g.beginPath();g.arc(cx+rr*Math.sin(Math.PI+a),cy-rr*Math.cos(Math.PI+a),Math.max(.7,d*.018),0,6.2832);g.fill()});
- g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('VR',cx,cy+d*.01);
+ g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('YAU',cx,cy+d*.01);
  /* right side: YAU-00000-D1 · upload date */
  let ts=Math.max(14,Math.round(Math.min(w,h)*.034));g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
  g.font='700 '+ts+'px sans-serif';g.textAlign='right';g.fillStyle=txt;g.globalAlpha=.85;g.fillText(text,w-pad,cy);

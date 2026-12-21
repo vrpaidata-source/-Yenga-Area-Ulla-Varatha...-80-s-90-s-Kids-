@@ -376,6 +376,7 @@ async function loadFeed(){
  let visible=posts;
  let svS=new Set();try{const sv=await svP;svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
  visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
+{let pc=0;visible.forEach(p=>{p._pin=!!p.pinned_at&&(p.user_id===user.id||followed.has(p.user_id))&&pc++<3});visible.sort((a,b)=>(b._pin?1:0)-(a._pin?1:0))}
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -387,7 +388,7 @@ visible=visible.slice(0,window.__FN||15);
  visible.filter(p=>p._assetId).forEach(p=>{const path=p.user_id+'/vt-'+p._assetId+'.jpg';let c=null;try{c=JSON.parse(localStorage.getItem(TKC+path)||'null')}catch(_){}if(c&&c.e>nowT)thumbUrls[p.id]=c.u;else missT.push([p,path])});
  if(missT.length){let okB=false;try{const rs=await sb.storage.from('post-photos').createSignedUrls(missT.map(m=>m[1]),3600);if(!rs.error){okB=true;(rs.data||[]).forEach((x,i)=>{const m=missT.find(q=>q[1]===x.path)||missT[i];if(m&&x&&x.signedUrl&&!x.error){thumbUrls[m[0].id]=x.signedUrl;try{localStorage.setItem(TKC+m[1],JSON.stringify({u:x.signedUrl,e:nowT+50*60*1000}))}catch(_){}}})}}catch(_){}
   if(!okB)missT.forEach(m=>{try{thumbUrls[m[0].id]=sb.storage.from('post-photos').getPublicUrl(m[1]).data.publicUrl}catch(_){}})}
- $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post"'+(p._pin?' data-pin="1"':'')+' data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
@@ -3508,6 +3509,59 @@ async function sig(){try{const r=await fetch(url,{method:'HEAD',cache:'no-store'
 async function chk(){const s=await sig();if(!s)return;if(base===null){base=s;return}if(s!==base)$('yauUpd').classList.add('on')}
 $('yauUpdGo').onclick=()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)};
 chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+})();
+</script>
+<style>
+#feed .posthead .edit,#feed .posthead .del,#feed .postactions,#feed .act[data-a="more"]{display:none!important}
+.y3d{margin-left:auto;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#4a6567;font-size:1.5rem;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+.y3d:hover,.y3d:focus-visible{background:#e6efee}
+#feed article.post[data-pin]{border-color:#ffc400;box-shadow:0 0 0 1px #ffc40066}
+#feed article.post[data-pin]::before{content:"📌 Pinned";display:block;font:700 .75rem 'Hind Madurai',system-ui,sans-serif;color:#8a5a00;margin:0 0 6px}
+#y3dBd{position:fixed;inset:0;background:rgba(7,32,33,.5);z-index:89;display:none}
+#y3dBd.on{display:block}
+#y3d{position:fixed;left:0;right:0;bottom:0;z-index:90;max-width:520px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+#y3d.on{transform:none}
+#y3d .gr{width:40px;height:4px;border-radius:2px;background:#cfdcdb;margin:4px auto 8px}
+#y3d button{width:100%;min-height:50px;display:flex;align-items:center;gap:14px;border:0;background:none;border-radius:12px;padding:0 14px;font:600 1rem 'Hind Madurai',system-ui,sans-serif;color:#0b2a2b;text-align:left;cursor:pointer}
+#y3d button:hover,#y3d button:focus-visible{background:#eef5f4}
+#y3d button i{font-style:normal;width:26px;text-align:center;font-size:1.2rem}
+#y3d button.dg{color:#b3261e}
+#y3d hr{border:0;height:1px;background:#e3ecec;margin:4px 12px}
+@media(prefers-reduced-motion:reduce){#y3d{transition:none}}
+</style>
+<script id="yau3dot">
+(function(){
+ var feed=document.getElementById('feed');if(!feed)return;
+ var HK='yau_hide1',sb=function(){return window.__sb};
+ function hid(){try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(_){return[]}}
+ function hide(id){var a=hid();if(a.indexOf(String(id))<0){a.push(String(id));try{localStorage.setItem(HK,JSON.stringify(a.slice(-300)))}catch(_){}}}
+ function toast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show','on');setTimeout(function(){t.classList.remove('show','on')},2200)}
+ document.body.insertAdjacentHTML('beforeend','<div id="y3dBd"></div><div id="y3d" role="dialog" aria-label="Post options"><div class="gr"></div><div id="y3dL"></div></div>');
+ var bd=document.getElementById('y3dBd'),sh=document.getElementById('y3d'),L=document.getElementById('y3dL'),curA=null;
+ function close(){sh.classList.remove('on');bd.classList.remove('on');curA=null}
+ bd.onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('on'))close()});
+ function proxy(sel){return function(){var a=curA;close();var b=a&&a.querySelector(sel);if(b)b.click()}}
+ function item(ic,t,fn,cls){return '<button type="button"'+(cls?' class="'+cls+'"':'')+' data-i="'+fn+'"><i>'+ic+'</i>'+t+'</button>'}
+ var acts={};
+ acts.sv=proxy('[data-a="sv"]');acts.shr=proxy('[data-a="shr"]');acts.edit=proxy('.edit');acts.del=proxy('.del');acts.rep=proxy('[data-a="more"]');acts.fol=proxy('.followpost');
+ acts.link=function(){var a=curA,id=a&&a.dataset.id;close();var u=location.origin+location.pathname+'#post/'+id;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🔗 Link copy ஆச்சு!')},function(){prompt('Link:',u)});else prompt('Link:',u)};
+ acts.hide=function(){var a=curA;close();if(!a)return;hide(a.dataset.id);a.remove();toast('🙈 இனி இந்த post காட்டமாட்டேன்')};
+ acts.pin=async function(){var a=curA;close();if(!a)return;var id=a.dataset.id,on=!!a.dataset.pin,c=sb();if(!c)return;
+  try{if(!on){var u=await c.from('posts').update({pinned_at:null}).eq('user_id',a.dataset.uid).not('pinned_at','is',null);}
+   var r=await c.from('posts').update({pinned_at:on?null:new Date().toISOString()}).eq('id',id).eq('user_id',a.dataset.uid);
+   if(r.error)throw r.error;toast(on?'📌 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
+  catch(e){toast(/pinned_at|column/i.test(e.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(e.message||'Pin ஆகலை'))}};
+ L.addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(b&&acts[b.dataset.i])acts[b.dataset.i]()});
+ function open(a){curA=a;var own=!!a.querySelector('.del'),sv=a.querySelector('[data-a="sv"]'),saved=sv&&sv.classList.contains('on'),fb=a.querySelector('.followpost'),fol=fb&&/✓|Following/.test(fb.textContent),h='';
+  if(own){h+=item('📌',a.dataset.pin?'Unpin':'Pin to top','pin')+item('✏️','Edit','edit')+item('↗️','Share','shr')+item('🔗','Copy link','link')+'<hr>'+item('🗑️','Delete','del','dg')}
+  else{h+=item(saved?'🔖':'📑',saved?'Saved-ல் இருந்து நீக்கு':'Save','sv')+item('↗️','Share','shr')+item('🔗','Copy link','link');
+   if(fb&&!fb.disabled)h+=item('👤',fol?'Unfollow':'Follow','fol');
+   h+='<hr>'+item('🙈','Not interested','hide')+item('🚩','Report / Block','rep','dg')}
+  L.innerHTML=h;bd.classList.add('on');sh.classList.add('on');var f=L.querySelector('button');f&&f.focus()}
+ feed.addEventListener('click',function(e){var b=e.target.closest('.y3d');if(!b)return;e.stopPropagation();open(b.closest('article.post'))});
+ function scan(){var hs=hid();feed.querySelectorAll('article.post').forEach(function(a){if(hs.indexOf(a.dataset.id)>=0&&!a.querySelector('.del')){a.remove();return}
+  if(a.dataset.y3)return;var h=a.querySelector('.posthead');if(!h)return;a.dataset.y3=1;h.insertAdjacentHTML('beforeend','<button type="button" class="y3d" aria-label="More options" aria-haspopup="dialog">⋯</button>')})}
+ new MutationObserver(function(){clearTimeout(scan._t);scan._t=setTimeout(scan,80)}).observe(feed,{childList:true});scan();
 })();
 </script>
 </body>

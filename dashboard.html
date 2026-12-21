@@ -360,20 +360,21 @@ async function savePostVideoThumbnail(file,assetId){
 async function uploadPostPhoto(f){if(!f)return null;if(/^video\//i.test(f.type)){const m=await window.YAU_MEDIA.uploadVideo(f,'post');if(m&&m.asset_id)await savePostVideoThumbnail(f,m.asset_id);return m.post_image_url}f=await yauSqueeze(f,1080,.72);if(f.size>8*1024*1024)throw Error('Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}let yauMyState=null,yauAllStates=false,yauStateMap={};
 $('feedStateToggle')?.addEventListener('click',()=>{yauAllStates=!yauAllStates;$('feedStateToggle').textContent=yauAllStates?'Show My State':'Explore All States';$('feedStateLabel').textContent=yauAllStates?'All States · Explore':'Same State · Default';window.__FN=15;loadFeed()});
 async function loadFeed(){
- let own=await sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle();
+ const ownP=sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle(),frP=sb.from('follows').select('following_id').eq('follower_id',user.id),svP=Promise.resolve(sb.from('saves').select('post_id').eq('user_id',user.id)).catch(()=>({data:[]})),rP=sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
+ let own=await ownP;
  // If the optional signup-details migration has not been installed, keep the existing global feed working.
  yauMyState=own.data?.state||null;
- let r=await sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
+ let r=await rP;
  if(r.error){$('feed').innerHTML='<div class="empty">Feed load failed. '+esc(r.error.message)+'</div>';return}
  let posts=r.data||[];
  if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
  let ids=[...new Set(posts.map(p=>p.user_id))];
- let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id));
- let pr=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
- let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
+ let fr=await frP,followed=new Set((fr.data||[]).map(x=>x.following_id));
+ const srP=sb.from('yau_member_states').select('user_id,state').in('user_id',ids);let pr=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
+ let sr=await srP;yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=posts;
- let svS=new Set();try{const sv=await sb.from('saves').select('post_id').eq('user_id',user.id);svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
+ let svS=new Set();try{const sv=await svP;svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
  visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
@@ -382,8 +383,10 @@ visible=visible.slice(0,window.__FN||15);
  // Keep text-only, photo and video posts. A video post may legitimately have no caption.
  visible=visible.map(p=>{const raw=String(p.image_url||'');if(raw.startsWith('yau-media://'))return {...p,_assetId:raw.slice('yau-media://'.length).replace(/\.mp4$/i,'')};return {...p,_photoUrl:raw.startsWith(URL+'/')?raw:null}});
  // Prefer a signed thumbnail URL so previews work whether the Storage bucket is public or private.
- const thumbUrls={};
- await Promise.all(visible.filter(p=>p._assetId).map(async p=>{const path=p.user_id+'/vt-'+p._assetId+'.jpg';try{const signed=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!signed.error&&signed.data?.signedUrl){thumbUrls[p.id]=signed.data.signedUrl;return}}catch(_){}try{thumbUrls[p.id]=sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}catch(_){thumbUrls[p.id]=''}}));
+ const thumbUrls={},TKC='yau_th1:',nowT=Date.now(),missT=[];
+ visible.filter(p=>p._assetId).forEach(p=>{const path=p.user_id+'/vt-'+p._assetId+'.jpg';let c=null;try{c=JSON.parse(localStorage.getItem(TKC+path)||'null')}catch(_){}if(c&&c.e>nowT)thumbUrls[p.id]=c.u;else missT.push([p,path])});
+ if(missT.length){let okB=false;try{const rs=await sb.storage.from('post-photos').createSignedUrls(missT.map(m=>m[1]),3600);if(!rs.error){okB=true;(rs.data||[]).forEach((x,i)=>{const m=missT.find(q=>q[1]===x.path)||missT[i];if(m&&x&&x.signedUrl&&!x.error){thumbUrls[m[0].id]=x.signedUrl;try{localStorage.setItem(TKC+m[1],JSON.stringify({u:x.signedUrl,e:nowT+50*60*1000}))}catch(_){}}})}}catch(_){}
+  if(!okB)missT.forEach(m=>{try{thumbUrls[m[0].id]=sb.storage.from('post-photos').getPublicUrl(m[1]).data.publicUrl}catch(_){}})}
  $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
@@ -3259,13 +3262,14 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
 
 </script>
 <style>
-.yvt0{background:#000}.yvt0 .yvth{object-fit:contain}
+.yvt0{background:linear-gradient(110deg,#1a2b2c 30%,#27403f 50%,#1a2b2c 70%);background-size:200% 100%;animation:yvsh 1.3s linear infinite}@keyframes yvsh{to{background-position:-200% 0}}.yvt0.yvok{animation:none;background:#000}.yvt0 .yvth{object-fit:contain}
 .yvt0.yvok{display:block;min-height:0;max-height:560px}
 .yvt0.yvok .yvth{position:absolute;inset:0}
 #yauPM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
 #yauPM.open{display:flex}
 #yauPM .ymc{position:relative;width:min(100vw,520px);height:min(100dvh,900px);padding:0;display:block;scroll-snap-align:none}
 #yauPM .ymc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:0}
+#yauPM .ymr{position:absolute;right:8px;bottom:120px;z-index:8;display:flex;flex-direction:column;gap:14px;align-items:center}#yauPM .ymr-b{border:0;background:rgba(0,0,0,.5);color:#fff;border-radius:50%;width:50px;height:50px;display:grid;place-items:center;align-content:center;padding:0;font-size:1.3rem;line-height:1}#yauPM .ymr-b i{font-style:normal}#yauPM .ymr-b small{font:700 .62rem system-ui}#yauPM .ymr-b.on{background:rgba(255,196,0,.92);color:#17120a}body.yau-pm-open .panel.show,body.yau-pm-open .rm.show{z-index:100001!important}body.yau-pm-open #toast{z-index:100002!important}
 #yauPM .ymx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:10;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:1.5rem;line-height:1}
 </style>
 <script>
@@ -3276,25 +3280,34 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
  function go(t){run++;var done=0;function fin(){if(done)return;done=1;run--;next()}
   var im=t.querySelector('img.yvth'),m=im&&(im.dataset.vt||'').match(/vt-(.+)\.jpg/);
   if(!m||!window.YAU_MEDIA||!YAU_MEDIA.playSources){fin();return}
+  var ck='yau_tf1:'+m[1],cd=null;try{cd=localStorage.getItem(ck)}catch(_){}
+  if(cd){im.onload=function(){var r=Math.max(.6,Math.min(1.78,im.naturalWidth/im.naturalHeight));t.style.aspectRatio=r;t.classList.add('yvok');fin()};im.onerror=function(){try{localStorage.removeItem(ck)}catch(_){}fin()};im.style.display='';im.src=cd;return}
   Promise.resolve(YAU_MEDIA.playSources(m[1])).then(function(s){
    var u=s&&(s.low||s.url);if(!u){fin();return}
    var v=document.createElement('video');v.className='yvth';v.muted=true;v.setAttribute('playsinline','');v.preload='metadata';v.style.pointerEvents='none';
    v.addEventListener('loadedmetadata',function(){try{v.currentTime=Math.min(0.6,(v.duration||1)/2)}catch(_){}
     if(v.videoWidth){var r=Math.max(.6,Math.min(1.78,v.videoWidth/v.videoHeight));t.style.aspectRatio=r;t.classList.add('yvok')}});
-   v.addEventListener('seeked',function(){fin()});v.addEventListener('error',function(){v.remove();fin()});
+   v.addEventListener('seeked',function(){try{var k=Math.min(1,360/Math.max(v.videoWidth,v.videoHeight,1)),cv=document.createElement('canvas');cv.width=Math.max(2,Math.round(v.videoWidth*k));cv.height=Math.max(2,Math.round(v.videoHeight*k));cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);var du=cv.toDataURL('image/jpeg',.6);if(du.length>1000){var ix=[];try{ix=JSON.parse(localStorage.getItem('yau_tf1:idx')||'[]')}catch(_){}ix=ix.filter(function(x){return x!==ck});ix.push(ck);while(ix.length>40){try{localStorage.removeItem(ix.shift())}catch(_){}}localStorage.setItem(ck,du);localStorage.setItem('yau_tf1:idx',JSON.stringify(ix))}}catch(_){}fin()});v.addEventListener('error',function(){v.remove();fin()});
    setTimeout(fin,8000);
    if(im){im.style.display='none'}t.insertBefore(v,t.firstChild);v.src=u},function(){fin()})}
  function okImg(im){return im&&im.complete&&im.naturalWidth>0&&!im.classList.contains('nomedia')&&im.style.display!=='none'&&im.dataset.bad!=='1'}
  var io=window.IntersectionObserver?new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var t=e.target;io.unobserve(t);
-   setTimeout(function(){var im=t.querySelector('img.yvth');if(t.querySelector('video.yvth'))return;
+   setTimeout(function(){var im=t.querySelector('img.yvth');if(t._yq||t.querySelector('video.yvth'))return;
     if(okImg(im)){var r=im.naturalWidth/im.naturalHeight;t.style.aspectRatio=Math.max(.6,Math.min(1.78,r));t.classList.add('yvok');return}
-    q.push(t);next()},2500)})},{rootMargin:'300px'}):null;
- function scan(){document.querySelectorAll('.yvt[data-yv]:not([data-ytk])').forEach(function(t){t.dataset.ytk=1;if(io)io.observe(t)})}
+    t._yq=1;q.push(t);next()},(function(){var i=t.querySelector('img.yvth');return i&&i.getAttribute('src')&&!i.complete?1500:0})())})},{rootMargin:'300px'}):null;
+ function scan(){document.querySelectorAll('.yvt[data-yv]:not([data-ytk])').forEach(function(t){t.dataset.ytk=1;var im=t.querySelector('img.yvth');if(im&&im.getAttribute('src')&&!im.complete)im.addEventListener('error',function(){if(!t._yq&&!t.querySelector('video.yvth')){t._yq=1;q.push(t);next()}},{once:true});if(io)io.observe(t)})}
  new MutationObserver(function(){clearTimeout(scan._t);scan._t=setTimeout(scan,200)}).observe(document.body,{childList:true,subtree:true});scan();
  /* advanced modal player for feed videos */
  var pm=null,cur=null;
   function gone(){if(!cur)return;var a=document.querySelector('#feed article.post[data-id="'+cur+'"]');cur=null;if(!a||a.querySelector('.del')||a.querySelector('[data-a="sv"].on'))return;a.remove()}
- function close(){if(!pm)return;gone();var v=pm.querySelector('video');if(v){try{v.pause()}catch(_){}v.removeAttribute('src');v.load()}pm.classList.remove('open');var c=pm.querySelector('.ymc');if(c)c.remove()}
+ function close(){if(!pm)return;document.body.classList.remove('yau-pm-open');gone();var v=pm.querySelector('video');if(v){try{v.pause()}catch(_){}v.removeAttribute('src');v.load()}pm.classList.remove('open');var c=pm.querySelector('.ymc');if(c)c.remove()}
+ function rail(c,id){var A='#feed article.post[data-id="'+id+'"] ';if(!document.querySelector(A))return;
+  var R=document.createElement('div');R.className='ymr';
+  [['like'],['cmt'],['sv'],['shr']].forEach(function(d){var k=d[0],get=function(){return document.querySelector(A+'[data-a="'+k+'"]')};if(!get())return;
+   var b=document.createElement('button');b.className='ymr-b';b.setAttribute('aria-label',get().getAttribute('aria-label')||k);R.appendChild(b);
+   var sync=function(){var s=get();if(!s)return;var ic=s.querySelector('b'),n=s.querySelector('span');b.innerHTML='<i>'+(ic?ic.textContent:(s.firstChild?s.firstChild.textContent:''))+'</i>'+(n&&n.textContent?'<small>'+n.textContent+'</small>':'');b.classList.toggle('on',s.classList.contains('on'))};
+   sync();b.onclick=function(e){e.stopPropagation();var s=get();if(s)s.click();setTimeout(sync,350);setTimeout(sync,1100)}});
+  c.appendChild(R);document.body.classList.add('yau-pm-open')}
  window.__yauPMClose=close;
  window.__yauPlayModal=async function(id){
   if(!pm){pm=document.createElement('div');pm.id='yauPM';document.body.appendChild(pm);
@@ -3312,7 +3325,7 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
    pm.appendChild(c);pm.classList.add('open');
    var v=c.querySelector('video');if(s&&s.low)v.dataset.low=s.low;v.src=src;
    c.querySelector('.ymx').onclick=close;
-   window.yauUltra&&window.yauUltra(c);
+   window.yauUltra&&window.yauUltra(c);rail(c,id);
    v.play().catch(function(){v.muted=true;v.play().catch(function(){})});
   }catch(e){console.warn(e);if(e&&(e.code==='VIDEO_EXPIRED'||e.code==='ASSET_NOT_FOUND')){cur=String(id);var a=document.querySelector('#feed article.post[data-id="'+id+'"]');if(a)a.remove();cur=null}}};
 })();

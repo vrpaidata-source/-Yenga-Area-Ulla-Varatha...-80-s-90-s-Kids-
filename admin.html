@@ -1,142 +1,118 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B3B3C"><title>Admin · Yenga Area</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Hind+Madurai:wght@400;600;700&display=swap" rel="stylesheet">
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081321">
+<title>Yenga Area — Admin Content Control</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#0B3B3C;--teal:#14787A;--mint:#E3EFED;--gold:#F5A524;--red:#C8312B;--bg:#EEF3F2;--text:#14272A;--muted:#5B6F72;--line:#D9E4E2;--disp:'Bricolage Grotesque','Hind Madurai',system-ui,sans-serif;box-sizing:border-box}
-*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 'Hind Madurai',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
-header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 14px 10px;display:flex;align-items:center;gap:10px}
-header b{font-family:var(--disp);font-size:1.15rem;flex:1}header button{background:var(--mint);color:var(--ink)}
-main{max-width:820px;margin:0 auto;padding:14px 12px 40px}
-.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 8px 24px -14px rgba(11,59,60,.3)}
-h1,h2{font-family:var(--disp);color:var(--ink);margin:0 0 8px}h1{font-size:1.5rem}h2{font-size:1.1rem}
-input,select{width:100%;min-height:46px;margin:6px 0;font:inherit;font-size:16px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:#f6faf9}
-input:focus,select:focus{outline:3px solid #14787a40;border-color:var(--teal)}
-button{min-height:44px;border:0;border-radius:12px;padding:0 14px;font:700 .9rem inherit;cursor:pointer;background:var(--gold);color:var(--ink)}
-button.s{background:var(--mint)}button.d{background:#fbe4e2;color:#9b1c17}button:disabled{opacity:.5}button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{background:#fff;border:1px solid var(--line);white-space:nowrap}.tabs button.on{background:var(--ink);color:#fff}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.small{font-size:.82rem;color:var(--muted)}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--mint);color:var(--ink)}.pill.hi{background:var(--red);color:#fff}.pill.warn{background:#fff1c9}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6faf9;border-radius:12px;padding:10px;margin:8px 0}
-img.pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-top:6px}
-#msg{min-height:1.4em;font-weight:700;color:var(--red)}#msg.ok{color:var(--teal)}.hidden{display:none!important}.center{text-align:center}
-.qr{display:block;margin:8px auto;width:180px;height:180px;background:#fff;padding:6px;border-radius:12px}code{word-break:break-all;font-size:.8rem}
+:root{color-scheme:dark;--bg:#081321;--panel:#10243a;--line:#25435e;--text:#edf5ff;--muted:#9fb2c8;--gold:#f4c76a;--red:#ff7272;--green:#72d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#183553 0,transparent 36%),var(--bg);color:var(--text);font:15px system-ui,"Noto Sans Tamil",sans-serif;padding:18px}
+main{max-width:920px;margin:20px auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:clamp(22px,4vw,30px);margin:0;color:var(--gold)}h2{font-size:19px;margin:0 0 14px}.sub,.muted{color:var(--muted);line-height:1.55}.panel{background:linear-gradient(145deg,#122a42,#0e1e31);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0004}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}label{display:block;font-weight:650;margin:10px 0 6px}input,textarea,select,button{font:inherit;border-radius:10px;padding:12px;width:100%}input,textarea,select{background:#071525;border:1px solid #34536e;color:var(--text)}textarea{min-height:90px;resize:vertical}button{border:0;background:var(--gold);color:#211704;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{background:#203b56;color:var(--text)}.danger{background:#7e2932;color:white}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.status{padding:11px 13px;background:#071525;border:1px solid var(--line);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}.item{padding:14px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#091a2b}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#29415b;color:#dbeafe;font-size:12px}.active{color:var(--green)}.off{color:var(--red)}.hidden{display:none!important}.small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}#records{margin-top:12px}.notice{border-left:3px solid var(--gold);padding:10px 12px;background:#17283a;border-radius:8px;color:#d8e5f3;line-height:1.55}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script></head>
-<body><header><b>🛡️ Yenga Area Admin</b><button id="out" class="hidden">Sign out</button></header>
+</head>
+<body>
 <main>
-<p id="msg" role="status" aria-live="polite"></p>
-<section id="vLogin" class="card hidden"><h1>Admin sign in</h1><form id="fLogin"><input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div id="ts"></div><button style="width:100%;margin-top:8px">Sign in</button></form></section>
-<section id="vEnroll" class="card hidden center"><h1>Set up 2-step verification</h1><p class="small">Authenticator app-ல் (Google Authenticator / Authy) இந்த QR scan பண்ணுங்க.</p><img id="qr" class="qr" alt="QR code"><p class="small">Scan ஆகலைன்னா key: <code id="sec"></code></p><input id="enCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="enGo" style="width:100%">Verify &amp; continue</button></section>
-<section id="vMfa" class="card hidden center"><h1>2-step verification</h1><p class="small">Authenticator app-ல் உள்ள 6-digit code போடுங்க.</p><input id="mfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="mfGo" style="width:100%">Verify</button></section>
-<section id="vApp" class="hidden">
-<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="vol">🤝 Volunteers</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button></div>
-<div id="list"></div></section>
+<header class="top"><div><h1>🛡️ Yenga Area Admin</h1><div class="sub">Global misinformation control · Admin verified content</div></div><div class="row" style="max-width:260px"><button id="refresh" class="secondary hidden">Refresh</button><button id="logout" class="danger hidden">Logout</button></div></header>
+
+<section id="loginPanel" class="panel">
+<h2>Admin Login</h2>
+<p class="sub">Yenga Area Supabase account மூலம் உள்நுழையுங்கள். Admin அனுமதி இல்லாத கணக்கிற்கு இந்தப் பக்கம் தரவை காட்டாது.</p>
+<div class="grid"><div><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div><div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div></div>
+<button id="login">Login</button>
+</section>
+
+<section id="app" class="hidden">
+<div class="panel">
+<h2>🚫 Confirmed False Information — Block List</h2>
+<div class="notice">Admin ஆதாரத்துடன் உறுதிப்படுத்திய உள்ளடக்கத்தை மட்டும் இங்கே சேர்க்கவும். சாதாரண ஒரே மாதிரியான மீடியாவை தவறுதலாக block செய்ய வேண்டாம்.</div>
+<label for="kind">Content type</label>
+<select id="kind"><option value="image">Image</option><option value="video">Video</option><option value="text">Text post</option></select>
+<label for="mediaFile">Original image / video file (text post என்றால் தேவையில்லை)</label>
+<input id="mediaFile" type="file" accept="image/*,video/*">
+<label for="textContent">Text post / exact text (Text type-க்கு)</label>
+<textarea id="textContent" placeholder="Admin உறுதிப்படுத்திய தவறான தகவல் உரையை இங்கே paste செய்யவும்"></textarea>
+<label for="reason">Admin verification reason</label>
+<textarea id="reason" placeholder="ஏன் இது தவறான தகவல் என்று உறுதிப்படுத்தப்பட்டது? ஆதாரம் / விளக்கம்..." required></textarea>
+<label for="message">User-க்கு காட்ட வேண்டிய செய்தி</label>
+<textarea id="message">இந்த உள்ளடக்கம் தவறான தகவல் என Admin உறுதிப்படுத்தியதால் நீக்கப்பட்டுள்ளது. இதை மீண்டும் பதிவேற்ற அனுமதி இல்லை.</textarea>
+<div class="row"><button id="blockBtn">Confirm & Add to Block List</button><button id="clearBtn" class="secondary" type="button">Clear</button></div>
+<p id="formStatus" class="status" role="status" aria-live="polite">Admin login செய்த பிறகு பதிவு செய்யலாம்.</p>
+</div>
+<div class="panel">
+<div class="row" style="align-items:center"><h2 style="margin:0;flex:2">📋 Blocked Content Records</h2><span id="count" class="pill">0 records</span></div>
+<div id="records"><p class="muted">Loading…</p></div>
+</div>
+</section>
+<p id="globalStatus" class="status" role="status" aria-live="polite">Login செய்யவும்.</p>
 </main>
 <script>
-(()=>{
-const sb=supabase.createClient('https://geinocdanrtpjbscfxhn.supabase.co','sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8');
-const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const V=['vLogin','vEnroll','vMfa','vApp'];let tab='stats',idle;
-function view(v){V.forEach(x=>$(x).classList.toggle('hidden',x!==v));$('out').classList.toggle('hidden',v==='vLogin');if(v==='vApp')bump()}
-function say(t,ok){$('msg').textContent=t||'';$('msg').className=ok?'ok':''}
-function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signOut();say('Inactive — signed out.');view('vLogin')},15*60*1000)}
-['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{if(!$('vApp').classList.contains('hidden'))bump()},{passive:true}));
-async function gate(){say('');
-  const s=(await sb.auth.getSession()).data.session;if(!s)return view('vLogin');
-  const a=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data;
-  if(a?.currentLevel==='aal2')return check();
-  const f=(await sb.auth.mfa.listFactors()).data||{},ver=(f.totp||[]).find(x=>x.status==='verified');
-  if(ver){$('vMfa').dataset.f=ver.id;view('vMfa');return}
-  for(const x of (f.all||[]).filter(x=>x.factor_type==='totp'&&x.status!=='verified'))await sb.auth.mfa.unenroll({factorId:x.id});
-  const e=await sb.auth.mfa.enroll({factorType:'totp'});if(e.error)return say(e.error.message);
-  $('vEnroll').dataset.f=e.data.id;$('qr').src=e.data.totp.qr_code;$('sec').textContent=e.data.totp.secret;view('vEnroll')}
-async function check(){const r=await sb.rpc('is_admin');if(r.error||!r.data){view('vLogin');await sb.auth.signOut();return say('இந்த account admin இல்லை.')}view('vApp');load()}
-async function verify(box,input){const fid=$(box).dataset.f,code=$(input).value.trim();if(!/^\d{6}$/.test(code))return say('6 digits போடுங்க.');
-  const c=await sb.auth.mfa.challenge({factorId:fid});if(c.error)return say(c.error.message);
-  const v=await sb.auth.mfa.verify({factorId:fid,challengeId:c.data.id,code});if(v.error)return say('Code தவறு. மீண்டும் முயற்சிக்கவும்.');$(input).value='';gate()}
-$('enGo').onclick=()=>verify('vEnroll','enCode');$('mfGo').onclick=()=>verify('vMfa','mfCode');
-$('fLogin').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;if(TS_KEY&&!tsTok){b.disabled=false;return say('Human check முடிக்கவும்.')}const r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value,options:{captchaToken:tsTok||undefined}});tsTok='';if(window.turnstile&&tsId!==null){try{turnstile.reset(tsId)}catch(_){}}b.disabled=false;if(r.error)return say('Email / password தவறு.');$('pw').value='';gate()};
-$('out').onclick=async()=>{await sb.auth.signOut();view('vLogin')};
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));load()};
-const ago=d=>new Date(d).toLocaleString();
-async function act(args,ask){if(ask&&!confirm(ask))return;let note=null;if(args.p_kind!=='dismiss'&&args.p_kind!=='restore'&&args.p_kind!=='unban'){note=prompt('Note (காரணம்):','');if(note===null)return}
-  const r=await sb.rpc('admin_act',{...args,p_note:note});if(r.error)return say(r.error.message);say('Done ✓',1);load()}
-async function books(){const L=$('list');
-  const r=await sb.from('yau_books').select('*').order('created_at',{ascending:false});if(r.error)return say(r.error.message);
-  const cn={story:'கதை',novel:'நாவல்',tnpsc:'TNPSC',cartoon:'கார்ட்டூன்'},pc={pending:'warn',approved:'',rejected:'hi'};
-  L.innerHTML=`<div class="card"><h2>📚 புதிய புத்தகம் Upload</h2><input id="bT" placeholder="தலைப்பு" aria-label="Title"><input id="bA" placeholder="ஆசிரியர்" aria-label="Author"><select id="bC" aria-label="Category"><option value="story">கதைப் புத்தகம்</option><option value="novel">நாவல்</option><option value="tnpsc">TNPSC</option><option value="cartoon">கார்ட்டூன்</option></select><p class="small">PDF (அதிகபட்சம் 50MB)</p><input id="bP" type="file" accept="application/pdf"><p class="small">அட்டைப்படம் (விருப்பம்)</p><input id="bI" type="file" accept="image/jpeg,image/png,image/webp"><button id="bGo">⬆ Upload (Pending-ஆக சேரும்)</button></div>`+
-  (r.data||[]).map(x=>`<div class="card"><b>${esc(x.title)}</b> <span class="pill ${pc[x.status]}">${x.status}</span> <span class="pill">${cn[x.category]}</span><p class="small">${esc(x.author||'')} · ${ago(x.created_at)}</p><div class="row" data-b="${x.id}" data-p="${esc(x.pdf_path)}" data-c="${esc(x.cover_path||'')}"><button data-k="pv" class="s">👁 PDF பார்</button>${x.status!=='approved'?'<button data-k="approved">✅ Approve</button>':''}${x.status!=='rejected'?'<button data-k="rejected" class="s">⛔ Reject</button>':''}<button data-k="del" class="d">🗑 Delete</button></div></div>`).join('');
-  $('bGo').onclick=async()=>{const f=$('bP').files[0],t=$('bT').value.trim();if(!t||!f)return say('தலைப்பும் PDF-ம் தேவை.');if(f.type!=='application/pdf'||f.size>52428800)return say('PDF மட்டும், 50MB-க்குள்.');
-    $('bGo').disabled=true;say('Upload ஆகுது…',1);const id=crypto.randomUUID(),pp=`books/${id}.pdf`;let cp=null;
-    let u=await sb.storage.from('library').upload(pp,f,{contentType:'application/pdf'});if(u.error){$('bGo').disabled=false;return say(u.error.message)}
-    const im=$('bI').files[0];if(im){cp=`covers/${id}.${im.type.split('/')[1]}`;const c=await sb.storage.from('library').upload(cp,im,{contentType:im.type});if(c.error)cp=null}
-    const i=await sb.from('yau_books').insert({id,title:t,author:$('bA').value.trim()||null,category:$('bC').value,pdf_path:pp,cover_path:cp});
-    if(i.error){await sb.storage.from('library').remove([pp]);$('bGo').disabled=false;return say(i.error.message)}say('Upload ஆச்சு — இப்போ Approve செய்யுங்க ✓',1);books()};
-  L.querySelectorAll('[data-b]').forEach(row=>row.onclick=async e=>{const k=e.target.dataset.k;if(!k)return;const id=row.dataset.b,p=row.dataset.p,c=row.dataset.c;
-    if(k==='pv'){const u=await sb.storage.from('library').createSignedUrl(p,300);return u.error?say(u.error.message):window.open(u.data.signedUrl,'_blank','noopener')}
-    if(k==='del'){if(!confirm('இந்த புத்தகத்தை நிரந்தரமாக நீக்கவா?'))return;const d=await sb.from('yau_books').delete().eq('id',id);if(d.error)return say(d.error.message);await sb.storage.from('library').remove([p,c].filter(Boolean));say('நீக்கப்பட்டது ✓',1);return books()}
-    let why=null;if(k==='rejected'){why=prompt('காரணம்:','');if(why===null)return}
-    const q=await sb.rpc('lib_set_status',{p_id:id,p_status:k,p_reason:why});if(q.error)return say(q.error.message);say('Done ✓',1);books()})}
-let volSt='pending';
-async function volunteers(){const L=$('list');
-  const [v,h]=await Promise.all([sb.rpc('yau_admin_volunteers',{p_status:volSt}),sb.rpc('yau_help_admin_matches')]);
-  if(v.error)return say(v.error.message.includes('function')?'SQL run பண்ணலை: yau_help_volunteer.sql':v.error.message);
-  const tabs=['pending','approved','revoked'].map(k=>`<button data-vs="${k}" class="${k===volSt?'':'s'}">${k==='pending'?'⏳ Pending':k==='approved'?'✅ Approved':'⛔ Rejected'}</button>`).join('');
-  const rows=(v.data||[]).map(x=>`<div class="card"><b>${esc(x.username||'Member')}</b> <span class="pill">${esc(x.area||'-')}</span><p class="small">Apply: ${ago(x.created_at)}</p><div class="row" data-u="${x.user_id}">${volSt!=='approved'?'<button data-vk="1">Approve</button>':''}${volSt!=='revoked'?'<button data-vk="0" class="s">'+(volSt==='approved'?'Remove':'Reject')+'</button>':''}</div></div>`).join('')||'<div class="card small center">இங்கே யாரும் இல்லை</div>';
-  const hl=h.error?'':'<h2 style="margin:16px 2px 8px">🆘 Help matches</h2>'+((h.data||[]).map(x=>`<div class="card"><b>${esc(x.snippet||'')}</b><p class="small">Poster: ${esc(x.poster||'-')} · Volunteer: ${esc(x.helper||'-')} · ${esc(x.status)} · 💬 ${x.msgs}${x.flags?' · 🚩 '+x.flags+' flag':''}</p><div class="row" data-p="${x.post_id}"><button data-ha="view" class="s">💬 Messages</button><button data-ha="stop" class="s">⏹ Stop</button><button data-ha="revoke_badge" class="s">Badge remove</button><button data-ha="block_helper" class="s">Block volunteer</button>${x.flags?'<button data-ha="resolve" class="s">✓ Flag ok</button>':''}</div></div>`).join('')||'<div class="card small center">Help posts இல்லை</div>');
-  L.innerHTML='<div class="row" id="vsTabs" style="margin:0 0 10px">'+tabs+'</div>'+rows+hl;
-  L.querySelectorAll('[data-vs]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();volSt=b.dataset.vs;volunteers()}));
-  L.querySelectorAll('[data-vk]').forEach(b=>b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;const r=await sb.rpc('yau_admin_volunteer_review',{p_user:b.parentNode.dataset.u,p_approve:b.dataset.vk==='1'});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);volunteers()}));
-  L.querySelectorAll('[data-ha]').forEach(b=>b.addEventListener('click',async e=>{e.stopPropagation();if(b.dataset.ha==='view'){const card=b.closest('.card');let bx=card.querySelector('.msgs');if(bx){bx.remove();return}const r=await sb.rpc('yau_help_admin_msgs',{p_post:Number(b.parentNode.dataset.p)});bx=document.createElement('div');bx.className='msgs';bx.innerHTML=r.error?esc(r.error.message):((r.data||[]).map(m=>`<p class="small"><b>${esc(m.actor_name||'-')}</b> · ${ago(m.created_at)}<br>${esc(m.kind==='accepted'?'✅ Accept: '+(m.body||''):m.kind==='closed'?'⏹ முடிந்தது':(m.body||''))}</p>`).join('')||'<p class="small">இல்ல</p>');card.appendChild(bx);return}
-if(b.dataset.ha==='block_helper'&&!confirm('Volunteer-ஐ block பண்ணவா?'))return;b.disabled=true;const r=await sb.rpc('yau_help_admin_act',{p_post:Number(b.parentNode.dataset.p),p_action:b.dataset.ha});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);volunteers()}))}
-async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');
-  if(tab==='reports'||tab==='handled'){const r=await sb.rpc('admin_reports',{p_status:tab==='reports'?'open':'actioned'});if(r.error)return say(r.error.message);
-    L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill ${x.priority===1?'hi':''}">${x.priority===1?'URGENT':'Normal'}</span> <span class="pill">${esc(x.reason)}</span> ${x.post_hidden?'<span class="pill warn">Hidden</span>':''}${x.banned?' <span class="pill hi">Banned</span>':''}
-    <p class="small">${x.report_count} report(s) · reported by ${esc(x.reporter_name||'?')} · ${ago(x.created_at)}</p><b>${esc(x.reported_name||'Member')}</b>
-    <div class="body">${esc(x.post_body||'[post not found]')}</div>${x.post_image?`<img class="pv" loading="lazy" src="${esc(x.post_image)}" alt="">`:''}${x.admin_note?`<p class="small">Note: ${esc(x.admin_note)}</p>`:''}
-    ${tab==='reports'?`<div class="row" data-r="${x.id}" data-p="${x.post_id||''}" data-u="${x.reported_id||''}"><button data-k="hide" class="s">Hide post</button><button data-k="remove" class="d">Remove</button><button data-k="dismiss" class="s">Dismiss</button><button data-k="suspend" class="s">Suspend 7d</button><button data-k="ban" class="d">Ban user</button></div>`:`<div class="row" data-p="${x.post_id||''}"><button data-k="restore" class="s">Restore post</button></div>`}</div>`).join('')||'<div class="card small center">எதுவும் இல்லை ✓</div>';signImgs();return}
-  if(tab==='books')return books();
-  if(tab==='songs')return songs();
-  if(tab==='approve'){const r=await sb.rpc('admin_pending_posts');if(r.error)return say(r.error.message);
-    L.innerHTML=(r.data||[]).map(x=>{const u=esc(x.image_url||''),v=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(x.image_url||''),a=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(x.image_url||'');
-    return `<div class="card"><b>${esc(x.username||'Member')}</b> <span class="pill warn">Pending</span> <span class="pill ${x.has_child?'':'hi'}">${x.has_child?'அவரே சொன்னார்: குழந்தை':'Report / flagged user'}</span><p class="small">${ago(x.created_at)}</p><div class="body">${esc(x.body||'')}</div>${v?`<video class="pv" controls playsinline preload="metadata" src="${u}" style="max-width:100%;max-height:300px"></video>`:a?`<audio class="pv" controls src="${u}"></audio>`:`<img class="pv" src="${u}" alt="">`}<p class="small">⚠️ School dress / குழந்தைகள், ஆபாசம், phone number இருக்கான்னு பாருங்க.</p><div class="row" data-id="${esc(x.id)}"><button data-rv="1">Approve</button><button data-rv="0" class="d">Reject</button>${x.has_child?'':'<button data-rv="f" class="d">🚩 பொய் சொன்னார்</button>'}</div></div>`}).join('')||'<div class="card small center">Approve பண்ண எதுவும் இல்லை ✓</div>';signImgs();return}
-  if(tab==='gender'){const r=await sb.rpc('admin_gender_corrections');if(r.error)return say(r.error.message);
-    L.innerHTML=(r.data||[]).map(x=>`<div class="card"><b>${esc(x.username||'Member')}</b><p class="small">${esc(x.current_gender)} → <b>${esc(x.requested_gender)}</b> · ${ago(x.created_at)}</p><div class="body">${esc(x.reason||'—')}</div><div class="row" data-g="${x.id}"><button data-k="gok">Approve</button><button data-k="gno" class="s">Reject</button></div></div>`).join('')||'<div class="card small center">Pending requests இல்லை</div>';return}
-  if(tab==='vol')return volunteers();
-  if(tab==='users'){L.innerHTML='<div class="card"><input id="uq" placeholder="Username தேடு" aria-label="Search username"><div id="ur"></div></div>';let t;$('uq').oninput=()=>{clearTimeout(t);t=setTimeout(users,300)};users();return}
-  if(tab==='stats'){const [r,live]=await Promise.all([sb.rpc('admin_daily_stats',{p_days:14}),sb.rpc('admin_yau_usage_stats')]);if(r.error)return say(r.error.message);if(live.error)return say('Usage stats: '+live.error.message);const U=live.data||{},D=r.data||[],t=D[0]||{},n=v=>Number(v||0);
-    const box=(l,v,c)=>`<div class="card center" style="margin:0"><div class="small">${l}</div><div style="font:800 1.8rem var(--disp);color:${c}">${n(v)}</div></div>`;
-    L.innerHTML=`<div class="card"><h2>Live Usage</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${box('🟢 Online',U.online_users,'var(--teal)')}${box('📱 PWA',U.pwa_users,'var(--ink)')}${box('🤖 Native APK',U.native_users,'var(--gold)')}${box('🌐 Web',U.web_users,'var(--red)')}${box('⏱️ Usage today (min)',U.usage_minutes_today,'var(--teal)')}${box('👥 Registered',U.registered_users,'var(--ink)')}</div><p class="small">Online = activity within last 2 minutes. Usage duration is session heartbeat-based.</p></div><div class="card"><h2>இன்று (${esc(t.day||'')})</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${box('📝 Posts',t.posts,'var(--teal)')}${box('🆕 Sign up',t.signups,'var(--ink)')}${box('🔑 Sign in',t.logins,'var(--gold)')}${box('🗑️ Deleted',t.deletions,'var(--red)')}</div><p class="small">Sign in: ${n(t.login_users)} தனித்தனி users</p></div>
-    <div class="card" style="overflow-x:auto"><h2>கடைசி 14 நாள்</h2><table style="width:100%;border-collapse:collapse;font-size:.9rem"><tr class="small"><th align="left">Date</th><th>Posts</th><th>Signup</th><th>Signin</th><th>Delete</th></tr>${D.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.day)}</td><td align="center">${n(x.posts)}</td><td align="center">${n(x.signups)}</td><td align="center">${n(x.logins)}</td><td align="center">${n(x.deletions)}</td></tr>`).join('')}</table></div><button class="s" id="stRef" style="width:100%">🔄 Refresh</button>`;$('stRef').onclick=load;return}
-  const r=await sb.rpc('admin_log');if(r.error)return say(r.error.message);
-  L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill">${esc(x.action)}</span> <b>${esc(x.target_name||'')}</b><p class="small">by ${esc(x.admin_name||'admin')} · ${ago(x.created_at)}</p>${x.note?`<div class="body">${esc(x.note)}</div>`:''}</div>`).join('')||'<div class="card small center">Log காலி</div>'}
-async function signImgs(){const RX=/\/storage\/v1\/object\/public\/(post-photos|profile-photos)\/([^?#]+)/;
-  for(const im of document.querySelectorAll('.pv')){const m=RX.exec(im.getAttribute('src')||'');if(!m)continue;const r=await sb.storage.from(m[1]).createSignedUrl(decodeURIComponent(m[2]),3600);if(r.data?.signedUrl)im.src=r.data.signedUrl;else im.alt='(photo unavailable)'}}
-async function users(){const r=await sb.rpc('admin_users',{p_q:$('uq').value.trim()});if(r.error)return say(r.error.message);
-  $('ur').innerHTML=(r.data||[]).map(x=>`<div class="card"><b>${esc(x.username||'Member')}</b> ${x.banned?'<span class="pill hi">Banned</span>':''}<div class="small">${esc(x.area||'')}</div><div class="row" data-u="${x.id}">${x.banned?'<button data-k="unban" class="s">Unban</button>':'<button data-k="suspend" class="s">Suspend 7d</button><button data-k="ban" class="d">Ban</button>'}</div></div>`).join('')||'<div class="small">யாரும் இல்லை</div>'}
-$('list').onclick=async e=>{const rv=e.target.closest('button[data-rv]');if(rv){rv.disabled=true;const r=await sb.rpc('admin_review_post',{p_id:rv.closest('[data-id]').dataset.id,p_ok:rv.dataset.rv==='1',...(rv.dataset.rv==='f'?{p_flag:true}:{})});if(r.error){rv.disabled=false;return say(r.error.message)}say('Done ✓',1);return load()}
-  const b=e.target.closest('button[data-k]');if(!b)return;const w=b.closest('[data-r],[data-u],[data-p],[data-g]'),k=b.dataset.k;
-  if(k==='gok'||k==='gno'){if(!confirm(k==='gok'?'Gender மாற்ற approve பண்ணவா?':'Reject பண்ணவா?'))return;const r=await sb.rpc('admin_review_gender_correction',{p_id:w.dataset.g,p_approve:k==='gok'});if(r.error)return say(r.error.message);say('Done ✓',1);return load()}
-  const d=w.dataset,args={p_kind:k,p_report:d.r||null,p_user:d.u||null,p_post:d.p||null,p_days:7};
-  const ask={ban:'இந்த user-ஐ permanent ban பண்ணவா?',remove:'Post-ஐ நிரந்தரமா remove பண்ணவா?',suspend:'7 நாள் suspend பண்ணவா?'}[k];
-  await act(args,ask);if(tab==='users')users()};
-async function songs(){const L=$('list'),C='id,title,movie,music_director,year,audio_url,audio_path,uploader_name,status,confirmed_at';
-  const[p,ap]=await Promise.all([sb.from('yau_songs').select(C).eq('status','pending').order('created_at').limit(50),sb.from('yau_songs').select(C).eq('status','approved').order('created_at',{ascending:false}).limit(30)]);
-  if(p.error)return say(p.error.message);
-  const signSongs=async a=>Promise.all((a||[]).map(async x=>{if(x.audio_path){const z=await sb.storage.from('songs').createSignedUrl(x.audio_path,3600);x.audio_url=!z.error&&z.data?.signedUrl?z.data.signedUrl:''}return x}));const pending=await signSongs(p.data),approved=await signSongs(ap.data);
-  const ids=[...pending,...approved].map(x=>x.id),rc={};
-  if(ids.length){const q=await sb.from('song_reports').select('song_id').in('song_id',ids);(q.data||[]).forEach(x=>rc[x.song_id]=(rc[x.song_id]||0)+1)}
-  const card=(x,pend)=>`<div class="card"><b>${esc(x.title)}</b> <span class="pill ${pend?'warn':''}">${pend?'Pending':'Approved'}</span>${rc[x.id]?` <span class="pill hi">⚠ ${rc[x.id]} report(s)</span>`:''}
-  <p class="small">${esc([x.movie,x.music_director,x.year].filter(Boolean).join(' · '))}<br>Uploaded by ${esc(x.uploader_name||'Member')}<br>✔ "Original copy" tick: ${x.confirmed_at?ago(x.confirmed_at):'-'}</p>
-  ${/^https:\/\//.test(x.audio_url||'')?`<audio class="pv" controls preload="none" src="${esc(x.audio_url)}"></audio>`:''}
-  <div class="row" data-sid="${x.id}">${pend?'<button data-sg="approve">Approve</button><button data-sg="reject" class="d">Reject</button>':'<button data-sg="remove" class="d">Remove</button>'}</div></div>`;
-  L.innerHTML='<h3>Pending ('+pending.length+')</h3>'+(pending.map(x=>card(x,1)).join('')||'<div class="card small center">Approve panna song illa ✓</div>')+'<h3>Approved (latest 30)</h3>'+(approved.map(x=>card(x,0)).join('')||'<div class="card small center">-</div>')}
-$('list').addEventListener('click',async e=>{const b=e.target.closest('button[data-sg]');if(!b)return;const a=b.dataset.sg,id=b.closest('[data-sid]').dataset.sid;let reason=null;
-  if(a!=='approve'){reason=prompt(a==='reject'?'Reject reason (user-ku theriyum):':'Remove reason:','');if(reason===null)return}
-  b.disabled=true;const r=await sb.rpc('admin_review_song',{p_id:id,p_action:a,p_reason:reason});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);load()});
-/* Cloudflare Turnstile SITE key (same one as index.html). Empty = skipped. */
-var TS_KEY='0x4AAAAAAGVs25dPw_NjOuxG';var tsTok='',tsId=null;
-if(TS_KEY){window.onTs=function(){tsId=turnstile.render('#ts',{sitekey:TS_KEY,appearance:'interaction-only',callback:function(t){tsTok=t},'expired-callback':function(){tsTok=''},'error-callback':function(){tsTok=''}})};var s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTs';s.async=true;document.head.appendChild(s)}
-gate();
+(()=> {
+'use strict';
+const SUPABASE_URL='https://geinocdanrtpjbscfxhn.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8';
+const TABLE='yau_global_content_blocks';
+const $=id=>document.getElementById(id);
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function sha256(buf){const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function imagePHash(file){
+ let bitmap;
+ if(file.type.startsWith('image/')) bitmap=await createImageBitmap(file);
+ else {
+  const url=URL.createObjectURL(file);
+  try { bitmap=await new Promise((resolve,reject)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);resolve(c)}catch(e){reject(e)}};v.onerror=()=>reject(Error('Video frame read failed'));v.src=url;}); }
+  finally {URL.revokeObjectURL(url)}
+ }
+ const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bitmap,0,0,9,8);if(bitmap.close)bitmap.close();
+ const d=g.getImageData(0,0,9,8).data,gray=i=>.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];let bits='';
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++)bits+=gray(y*9+x)>gray(y*9+x+1)?'1':'0';
+ return BigInt('0b'+bits).toString(10);
+}
+async function normalizedTextHash(s){const normalized=s.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();if(!normalized)throw Error('Text content தேவை');return sha256(new TextEncoder().encode(normalized))}
+async function ensureAdmin(){
+ const {data,error}=await sb.from(TABLE).select('id').limit(1);
+ if(error)throw Error(error.message.includes('permission')||error.code==='42501'?'இந்த கணக்கிற்கு Admin அனுமதி இல்லை.':error.message);
+ return true;
+}
+async function loadRecords(){
+ $('records').innerHTML='<p class="muted">பதிவுகள் ஏற்றப்படுகின்றன…</p>';
+ const {data,error}=await sb.from(TABLE).select('id,content_kind,sha256_hex,perceptual_hash,normalized_text_hash,admin_message,admin_reason,is_active,created_at').order('created_at',{ascending:false}).limit(200);
+ if(error)throw error;
+ $('count').textContent=(data?.length||0)+' records';
+ if(!data?.length){$('records').innerHTML='<p class="muted">Block records இல்லை.</p>';return}
+ $('records').innerHTML=data.map(x=>`<article class="item"><div class="row"><b>${esc(x.content_kind.toUpperCase())} · #${x.id}</b><span class="pill ${x.is_active?'active':'off'}">${x.is_active?'ACTIVE':'INACTIVE'}</span></div><p>${esc(x.admin_reason)}</p><div class="small">SHA-256: ${esc(x.sha256_hex||'—')}<br>Perceptual hash: ${esc(x.perceptual_hash??'—')}<br>Text hash: ${esc(x.normalized_text_hash||'—')}<br>${new Date(x.created_at).toLocaleString()}</div><p class="small">${esc(x.admin_message)}</p><button class="${x.is_active?'danger':'secondary'}" data-toggle="${x.id}" data-active="${x.is_active}">${x.is_active?'Disable block record':'Enable block record'}</button></article>`).join('');
+ $('records').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const next=b.dataset.active!=='true';const {error}=await sb.from(TABLE).update({is_active:next}).eq('id',Number(b.dataset.toggle));if(error)throw error;await loadRecords()}catch(e){$('globalStatus').textContent='Update failed: '+e.message}finally{b.disabled=false}});
+}
+$('login').onclick=async()=>{
+ $('login').disabled=true;$('globalStatus').textContent='Login சரிபார்க்கப்படுகிறது…';
+ try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;currentUser=data.user;await ensureAdmin();$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('refresh').classList.remove('hidden');$('logout').classList.remove('hidden');$('globalStatus').textContent='Admin login வெற்றி.';await loadRecords()}
+ catch(e){await sb.auth.signOut();currentUser=null;$('globalStatus').textContent='Login தோல்வி: '+e.message}
+ finally{$('login').disabled=false}
+};
+$('refresh').onclick=()=>loadRecords().catch(e=>$('globalStatus').textContent=e.message);
+$('logout').onclick=async()=>{await sb.auth.signOut();currentUser=null;$('app').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('refresh').classList.add('hidden');$('logout').classList.add('hidden');$('password').value='';$('globalStatus').textContent='Logout செய்துவிட்டீர்கள்.'};
+$('clearBtn').onclick=()=>{$('mediaFile').value='';$('textContent').value='';$('reason').value='';$('formStatus').textContent='Form clear செய்யப்பட்டது.'};
+$('blockBtn').onclick=async()=>{
+ const btn=$('blockBtn');btn.disabled=true;$('formStatus').textContent='Fingerprint உருவாக்கப்படுகிறது…';
+ try{
+  if(!currentUser)throw Error('முதலில் Admin login செய்யவும்');
+  const content_kind=$('kind').value,reason=$('reason').value.trim(),admin_message=$('message').value.trim();
+  if(!reason)throw Error('Admin verification reason எழுதவும்');
+  let sha256_hex=null,perceptual_hash=null,normalized_text_hash=null;
+  if(content_kind==='text') normalized_text_hash=await normalizedTextHash($('textContent').value);
+  else {const f=$('mediaFile').files[0];if(!f)throw Error('Original image / video file தேர்வு செய்யவும்');if(content_kind==='image'&&!f.type.startsWith('image/'))throw Error('Image file தேர்வு செய்யவும்');if(content_kind==='video'&&!f.type.startsWith('video/'))throw Error('Video file தேர்வு செய்யவும்');sha256_hex=await sha256(await f.arrayBuffer());perceptual_hash=await imagePHash(f)}
+  const row={content_kind,sha256_hex,perceptual_hash,normalized_text_hash,admin_reason:reason,admin_message,is_active:true,created_by:currentUser.id};
+  const {error}=await sb.from(TABLE).insert(row);if(error)throw error;
+  $('formStatus').textContent='Block List-ல் fingerprint சேர்க்கப்பட்டது. Upload enforcement மற்றும் பழைய Feed removal இன்னும் இணைக்கப்பட வேண்டும்.';
+  $('mediaFile').value='';$('textContent').value='';$('reason').value='';await loadRecords();
+ }catch(e){$('formStatus').textContent='சேமிக்க முடியவில்லை: '+e.message}
+ finally{btn.disabled=false}
+};
+sb.auth.getSession().then(async({data})=>{if(data.session){currentUser=data.session.user;try{await ensureAdmin();$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('refresh').classList.remove('hidden');$('logout').classList.remove('hidden');$('globalStatus').textContent='Admin session active';await loadRecords()}catch(e){await sb.auth.signOut();currentUser=null;$('globalStatus').textContent=e.message}}});
 })();
-</script></body></html>
+</script>
+</body>
+</html>

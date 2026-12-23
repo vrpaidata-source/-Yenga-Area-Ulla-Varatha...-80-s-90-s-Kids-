@@ -29,7 +29,7 @@ img.pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-t
 <section id="vEnroll" class="card hidden center"><h1>Set up 2-step verification</h1><p class="small">Authenticator app-ல் (Google Authenticator / Authy) இந்த QR scan பண்ணுங்க.</p><img id="qr" class="qr" alt="QR code"><p class="small">Scan ஆகலைன்னா key: <code id="sec"></code></p><input id="enCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="enGo" style="width:100%">Verify &amp; continue</button></section>
 <section id="vMfa" class="card hidden center"><h1>2-step verification</h1><p class="small">Authenticator app-ல் உள்ள 6-digit code போடுங்க.</p><input id="mfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="mfGo" style="width:100%">Verify</button></section>
 <section id="vApp" class="hidden">
-<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="vol">🤝 Volunteers</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button><button data-t="falseinfo">🚫 False Info</button></div>
+<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="vol">🤝 Volunteers</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button><button data-t="falseinfo">🚫 False Info</button><button data-t="mediareview">🎞 Media Review</button></div>
 <div id="list"></div></section>
 </main>
 <script>
@@ -111,7 +111,19 @@ async function falseInfo(){const L=$('list');
  }catch(e){say('Save failed: '+e.message)}finally{b.disabled=false}};
  L.querySelectorAll('[data-fi-toggle]').forEach(b=>b.onclick=async()=>{b.disabled=true;const q=await sb.from('yau_global_content_blocks').update({is_active:b.dataset.active!=='true'}).eq('id',b.dataset.fiToggle);if(q.error)say(q.error.message);else load()})
 }
-async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');if(tab==='falseinfo')return falseInfo();
+
+async function mediaReview(){
+ const L=$('list');
+ const r=await sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds,post_type,visibility,review_status,hidden,is_hidden').eq('post_type','video').order('created_at',{ascending:false}).limit(100);
+ if(r.error)return say('Video list: '+r.error.message);
+ const rows=r.data||[];
+ L.innerHTML=`<div class="card"><h2>🎞 Video Media Review</h2><p class="small">கடைசி 100 video posts. Duration மற்றும் upload நேரம் காட்டப்படும். Match %, views, shares, comments ஆகியவற்றை நம்பகமாகக் காட்ட backend review RPC தேவை; அவை இங்கே ஊகித்து காட்டப்படாது.</p><p class="small">குறிப்பு: இந்தப் பட்டியல் தற்போது read-only. Approve / Reject / Global Remove செயல்கள் backend policy இணைக்கப்பட்ட பிறகே செயல்படும்.</p></div>`+
+ (rows.map(x=>`<div class="card"><b>Post #${esc(x.id)}</b> <span class="pill">${esc(x.review_status||x.visibility||'—')}</span>${(x.hidden||x.is_hidden)?' <span class="pill hi">Hidden</span>':''}
+ <p class="small">User: ${esc(x.user_id)}<br>Uploaded: ${ago(x.created_at)}<br>Duration: ${x.media_duration_seconds==null?'—':esc(x.media_duration_seconds+' sec')}<br>Match: Backend fingerprint pending<br>Views / Shares / Comments: Backend admin metrics pending</p>
+ ${x.image_url?`<video class="pv" controls playsinline preload="metadata" src="${esc(x.image_url)}"></video>`:''}
+ <div class="body">${esc(x.body||'')}</div></div>`).join('')||'<div class="card small center">Video posts இல்லை.</div>');
+}
+async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');if(tab==='falseinfo')return falseInfo();if(tab==='mediareview')return mediaReview();
   if(tab==='reports'||tab==='handled'){const r=await sb.rpc('admin_reports',{p_status:tab==='reports'?'open':'actioned'});if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill ${x.priority===1?'hi':''}">${x.priority===1?'URGENT':'Normal'}</span> <span class="pill">${esc(x.reason)}</span> ${x.post_hidden?'<span class="pill warn">Hidden</span>':''}${x.banned?' <span class="pill hi">Banned</span>':''}
     <p class="small">${x.report_count} report(s) · reported by ${esc(x.reporter_name||'?')} · ${ago(x.created_at)}</p><b>${esc(x.reported_name||'Member')}</b>

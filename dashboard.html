@@ -35,6 +35,17 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
 .photo{display:block;margin:12px 0 0;color:var(--muted);font-size:.9rem}
 .small{font-size:.8rem;color:var(--muted)}.status{color:var(--muted);min-height:1.3em;margin:8px 0 0;font-size:.9rem}
 .post{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+
+/* OG link preview cards */
+.ya-og-card{display:flex;gap:12px;margin:10px 0 4px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;color:inherit;text-decoration:none;min-height:104px}
+.ya-og-card .ya-og-img{width:116px;min-width:116px;min-height:104px;object-fit:cover;background:var(--mint)}
+.ya-og-card .ya-og-copy{padding:10px 12px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.ya-og-card .ya-og-title{font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ya-og-card .ya-og-desc{font-size:.86rem;color:var(--muted,#64748b);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ya-og-card .ya-og-host{font-size:.75rem;color:var(--teal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ya-og-loading{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:14px;color:var(--muted,#64748b);font-size:.82rem}
+@media(max-width:420px){.ya-og-card .ya-og-img{width:96px;min-width:96px}}
+
 .posthead{display:flex;gap:10px;align-items:center}.posthead .meta{flex:1;min-width:0;line-height:1.3}.posthead .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .posthead .btn{padding:7px 12px;font-size:.8rem;border-radius:11px}
 .bodytext{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:1.04rem}
@@ -359,6 +370,45 @@ async function savePostVideoThumbnail(file,assetId){
 }
 async function uploadPostPhoto(f){if(!f)return null;if(/^video\//i.test(f.type)){const m=await window.YAU_MEDIA.uploadVideo(f,'post');if(m&&m.asset_id)await savePostVideoThumbnail(f,m.asset_id);return m.post_image_url}f=await yauSqueeze(f,1080,.72);if(f.size>8*1024*1024)throw Error('Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}let yauMyState=null,yauAllStates=false,yauStateMap={};
 $('feedStateToggle')?.addEventListener('click',()=>{yauAllStates=!yauAllStates;$('feedStateToggle').textContent=yauAllStates?'Show My State':'Explore All States';$('feedStateLabel').textContent=yauAllStates?'All States · Explore':'Same State · Default';window.__FN=15;loadFeed()});
+
+function yauExtractLinks(text){
+ const found=[],rx=/https?:\/\/[^\s<>"']+/gi;let m;
+ while((m=rx.exec(String(text||'')))&&found.length<2){
+  let raw=m[0].replace(/[),.!?;:]+$/,'');
+  try{const u=new URL(raw);if((u.protocol==='https:'||u.protocol==='http:')&&!found.includes(u.href))found.push(u.href)}catch(_){}
+ }
+ return found;
+}
+function yauPreviewCard(d){
+ const href=String(d.url||''),img=String(d.image||'');
+ let safeImg='';try{const u=new URL(img);if(u.protocol==='https:')safeImg=u.href}catch(_){}
+ let host='';try{host=new URL(href).hostname.replace(/^www\./,'')}catch(_){}
+ return '<a class="ya-og-card" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(safeImg?'<img class="ya-og-img" src="'+esc(safeImg)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="ya-og-copy"><span class="ya-og-title">'+esc(d.title||host||'Open link')+'</span>'+(d.description?'<span class="ya-og-desc">'+esc(d.description)+'</span>':'')+'<span class="ya-og-host">'+esc(host)+'</span></span></a>';
+}
+async function yauLoadPostLinkPreviews(posts){
+ const jobs=[];
+ for(const p of posts){
+  const urls=yauExtractLinks(p.body);if(!urls.length)continue;
+  const card=document.querySelector('#feed .post[data-id="'+CSS.escape(String(p.id))+'"]');if(!card)continue;
+  for(const url of urls){
+   const slot=document.createElement('div');slot.className='ya-og-slot';card.querySelector('.bodytext')?.after(slot);
+   jobs.push((async()=>{
+    const key='yau_og_v1:'+url;let data=null;
+    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
+    if(!data){
+     const result=await sb.functions.invoke('link-preview',{body:{url}});
+     if(result.error)throw result.error;
+     data=result.data;
+     if(!data||!data.url)throw Error('No preview');
+     try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}
+    }
+    if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
+   })().catch(err=>{if(slot.isConnected)slot.remove();console.warn('OG preview unavailable:',url,err)}));
+  }
+ }
+ await Promise.allSettled(jobs);
+}
+
 async function loadFeed(){
  const ownP=sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle(),frP=sb.from('follows').select('following_id').eq('follower_id',user.id),svP=Promise.resolve(sb.from('saves').select('post_id').eq('user_id',user.id)).catch(()=>({data:[]})),rP=sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
  let own=await ownP;
@@ -389,6 +439,7 @@ visible=visible.slice(0,window.__FN||15);
  if(missT.length){let okB=false;try{const rs=await sb.storage.from('post-photos').createSignedUrls(missT.map(m=>m[1]),3600);if(!rs.error){okB=true;(rs.data||[]).forEach((x,i)=>{const m=missT.find(q=>q[1]===x.path)||missT[i];if(m&&x&&x.signedUrl&&!x.error){thumbUrls[m[0].id]=x.signedUrl;try{localStorage.setItem(TKC+m[1],JSON.stringify({u:x.signedUrl,e:nowT+50*60*1000}))}catch(_){}}})}}catch(_){}
   if(!okB)missT.forEach(m=>{try{thumbUrls[m[0].id]=sb.storage.from('post-photos').getPublicUrl(m[1]).data.publicUrl}catch(_){}})}
  $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post"'+(p._pin?' data-pin="1"':'')+' data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ yauLoadPostLinkPreviews(visible);
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});

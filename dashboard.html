@@ -375,14 +375,14 @@ function yauExtractLinks(text){
  const found=[],rx=/https?:\/\/[^\s<>"']+/gi;let m;
  while((m=rx.exec(String(text||'')))&&found.length<2){
   let raw=m[0].replace(/[),.!?;:]+$/,'');
-  try{const u=new URL(raw);if((u.protocol==='https:'||u.protocol==='http:')&&!found.includes(u.href))found.push(u.href)}catch(_){}
+  try{const u=new window.URL(raw);if((u.protocol==='https:'||u.protocol==='http:')&&!found.includes(u.href))found.push(u.href)}catch(_){}
  }
  return found;
 }
 function yauPreviewCard(d){
  const href=String(d.url||''),img=String(d.image||'');
- let safeImg='';try{const u=new URL(img);if(u.protocol==='https:')safeImg=u.href}catch(_){}
- let host='';try{host=new URL(href).hostname.replace(/^www\./,'')}catch(_){}
+ let safeImg='';try{const u=new window.URL(img);if(u.protocol==='https:')safeImg=u.href}catch(_){}
+ let host='';try{host=new window.URL(href).hostname.replace(/^www\./,'')}catch(_){}
  return '<a class="ya-og-card" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(safeImg?'<img class="ya-og-img" src="'+esc(safeImg)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="ya-og-copy"><span class="ya-og-title">'+esc(d.title||host||'Open link')+'</span>'+(d.description?'<span class="ya-og-desc">'+esc(d.description)+'</span>':'')+'<span class="ya-og-host">'+esc(host)+'</span></span></a>';
 }
 async function yauRenderPreviewInDetail(text, target){
@@ -423,6 +423,7 @@ async function yauLoadPostLinkPreviews(posts){
  await Promise.allSettled(jobs);
 }
 
+window.yauRenderPreviewInDetail=yauRenderPreviewInDetail;
 async function loadFeed(){
  const ownP=sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle(),frP=sb.from('follows').select('following_id').eq('follower_id',user.id),svP=Promise.resolve(sb.from('saves').select('post_id').eq('user_id',user.id)).catch(()=>({data:[]})),rP=sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
  let own=await ownP;

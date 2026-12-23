@@ -385,6 +385,20 @@ function yauPreviewCard(d){
  let host='';try{host=new URL(href).hostname.replace(/^www\./,'')}catch(_){}
  return '<a class="ya-og-card" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(safeImg?'<img class="ya-og-img" src="'+esc(safeImg)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="ya-og-copy"><span class="ya-og-title">'+esc(d.title||host||'Open link')+'</span>'+(d.description?'<span class="ya-og-desc">'+esc(d.description)+'</span>':'')+'<span class="ya-og-host">'+esc(host)+'</span></span></a>';
 }
+async function yauRenderPreviewInDetail(text, target){
+ if(!target)return;
+ const urls=yauExtractLinks(text);if(!urls.length)return;
+ for(const url of urls){
+  const slot=document.createElement('div');slot.className='ya-og-slot';target.after(slot);
+  try{
+   const key='yau_og_v1:'+url;let data=null;
+   try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
+   if(!data){const result=await sb.functions.invoke('link-preview',{body:{url}});if(result.error)throw result.error;data=result.data;if(!data||!data.url)throw Error('No preview');try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}}
+   if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
+  }catch(err){slot.remove();console.warn('OG detail preview unavailable:',url,err)}
+ }
+}
+
 async function yauLoadPostLinkPreviews(posts){
  const jobs=[];
  for(const p of posts){
@@ -1740,6 +1754,7 @@ const detail=YAU.detail={id:null,
     +'<div class="pda"><button data-a="like" class="'+(my?'on':'')+'"><b>'+(my?'❤️':'🤍')+'</b> <span>'+detail.cnt.l+'</span></button><button data-a="shr">↗️ <span>'+detail.cnt.s+'</span></button></div>'
     +'<div id="pdCm"></div>'
     +'<div class="composer" style="margin-top:10px"><input id="pdIn" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" data-a="send">Send</button></div>';
+   await yauRenderPreviewInDetail(P.body||'',B.querySelector('.pdb'));
    await YAUCM.load($('pdCm'),{postId:P.id,ownerId:P.user_id})}
   catch(e){B.innerHTML='<div class="empty">'+esc(api.hint(e))+'</div>'}},
  async click(e){const b=e.target.closest('[data-a]');if(!b||!detail.P)return;const P=detail.P,k=b.dataset.a;

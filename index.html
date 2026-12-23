@@ -2,8 +2,8 @@
 <html lang="en-IN">
 <head>
  <link rel="manifest" href="./manifest.json">
-<script>/* Restore only the auth session belonging to this runtime: web, installed PWA, or native APK. */
-(function(){try{var p=(window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true?'pwa':'web');var k='yau-'+p+'-auth-v2';if(localStorage.getItem(k)){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500)}}catch(_){}})();
+<script>/* saved login found -> keep the login form hidden while the session is restored (Facebook/Instagram style) */
+(function(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){document.documentElement.className+=' restoring';setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(' restoring','')},4500);break}}}catch(_){}})();
 </script>
 <style>html.restoring body>*{visibility:hidden}html.restoring body{background:#06278f}
 /* Investor information and enquiry */
@@ -164,8 +164,6 @@ h2{margin:6px 0 2px;text-align:center;font-size:1.5rem}
 .f>svg{position:absolute;left:16px;top:50%;translate:0 -50%;color:#fff;opacity:.95}
 .f input{width:100%;min-height:48px;font:inherit;font-size:1rem;color:#fff;background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:12px 46px 12px 46px}
 .f input::placeholder{color:#e9f0ff;opacity:.9}
-.f select{width:100%;min-height:48px;font:inherit;font-size:1rem;color:#fff;background:var(--field);border:1.5px solid var(--line);border-radius:999px;padding:12px 18px 12px 46px;appearance:auto}
-.f select option{color:#142044;background:#fff}
 .f input[type=date]{color-scheme:dark}
 .f input:focus{outline:3px solid #ffd21f66;border-color:var(--y)}
 .eye{position:absolute;right:8px;top:50%;translate:0 -50%;border:0;background:none;color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
@@ -192,11 +190,11 @@ nav a{font-size:1.05em;padding:.2em .1em}
 .hero{flex:1;min-height:0;width:100%;padding:0 12px;gap:.7em;align-content:center;
  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy guards" "card card"}
 .copy{text-align:left;min-width:0}
-.copy h1{font-size:1.75em;margin:.1em 0 0;line-height:1.05}
+.copy h1{font-size:1.4em;margin:.1em 0 0;line-height:1.05}
 .swoosh{height:.5em;width:70%;margin:.2em 0 .7em}
 .badge{padding:.6em 1em .5em;border-width:3px;outline-width:2px;outline-offset:-6px;border-radius:12px}
-.badge b{font-size:1.4em}
-.badge i{font-size:1.05em;margin-top:.3em}
+.badge b{font-size:1.12em}
+.badge i{font-size:.84em;margin-top:.3em}
 .feats{justify-content:flex-start;margin-top:.8em}
 .feats div{display:flex;align-items:center;gap:.3em;padding:0 .6em;font-size:.8em}
 .feats div:first-child{padding-left:0}
@@ -224,7 +222,7 @@ h2{font-size:1.3em;margin:.1em 0}
  :root{--u:clamp(9px,min(1.95dvh,1.5vw),19px)}
  .hero{max-width:1280px;margin:0 auto;grid-template-columns:1.1fr 1fr .9fr;grid-template-areas:"guards copy card"}
  .copy{font-size:1.3em}
- .copy h1{font-size:2.2em}
+ .copy h1{font-size:1.76em}
  .guards{justify-self:center}
  .stage{height:calc(var(--u)*34)}
  .bub{left:50%;right:auto;translate:-50% 0;width:min(98vw,320px)}
@@ -329,7 +327,7 @@ html.fit body{position:fixed;left:0;top:0;transform-origin:0 0;background:none;o
 html.fit .hero{max-width:none;margin:0;padding:0 3%;gap:2%;align-content:center;
  grid-template-columns:1.05fr 1fr .9fr;grid-template-areas:"guards copy card"}
 html.fit .copy{font-size:1.3em;text-align:left}
-html.fit .copy h1{font-size:2.2em}
+html.fit .copy h1{font-size:1.76em}
 html.fit .guards{width:100%;justify-self:center}
 html.fit .stage{width:min(100%,calc(var(--u)*26));height:auto;aspect-ratio:7/6;overflow:visible}
 html.fit .bub{top:-4%;left:50%;right:auto;margin:0;translate:-50% 0;width:100%}
@@ -534,7 +532,7 @@ window.YAV=(function(){
 <nav aria-label="Main">
 <a class="on" href="index.html"><svg class="i"><use href="#home"/></svg>Home</a>
 <a href="about.html"><svg class="i"><use href="#ppl"/></svg>About</a>
-<a href="https://vrpaidata-source.github.io/AI-next-level-/" target="_blank" rel="noopener"><svg class="i"><use href="#star"/></svg>Features</a>
+<a href="https://vrpaidata.in/" target="_blank" rel="noopener"><svg class="i"><use href="#star"/></svg>Features</a>
 <a href="terms.html#contact"><svg class="i"><use href="#help"/></svg>Help</a>
 </nav>
 
@@ -546,7 +544,7 @@ window.YAV=(function(){
 <div class="feats">
 <div id="dlApp" role="button" tabindex="0" style="cursor:pointer" aria-label="Download Yenga Area Android app"><span aria-hidden="true" style="font-size:1.4em;line-height:1">🤖</span><span>Download App</span></div>
 <div><svg class="i"><use href="#horn"/></svg>Awareness</div>
-<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor"><span class="investor-icon" aria-hidden="true">🤝</span><span>Investors</span></button>
+<div><svg class="i"><use href="#ppl"/></svg>Social Hub</div><button type="button" class="investor-cta" id="openInvestor"><span class="investor-icon" aria-hidden="true">🤝</span><span>Enquiry</span></button>
 </div>
 </section>
 
@@ -572,8 +570,6 @@ window.YAV=(function(){
 <div class="f"><svg class="i"><use href="#usr"/></svg><input id="up-name" type="text" autocomplete="name" placeholder="Full Name" aria-label="Full name"></div>
 <div class="f"><svg class="i"><use href="#mail"/></svg><input id="up-email" type="email" autocomplete="email" placeholder="Email Address" aria-label="Email address"></div>
 <div class="f"><svg class="i"><use href="#tel"/></svg><input id="up-mob" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile Number" aria-label="Mobile number"></div>
-<div class="f"><svg class="i"><use href="#usr"/></svg><select id="up-state" aria-label="State" required><option value="">Select your State</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option></select></div>
-<div class="f"><svg class="i"><use href="#usr"/></svg><select id="up-language" aria-label="Preferred language"><option value="ta">தமிழ்</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option><option value="pa">ਪੰਜਾਬੀ</option></select></div>
 <div class="f"><svg class="i"><use href="#cal"/></svg><input id="up-dob" type="date" min="1980-01-01" max="1999-12-31" aria-label="Date of birth (1980 to 1999 only)" title="Date of birth (1980 to 1999 only)"></div>
 <div class="f"><svg class="i"><use href="#lock"/></svg><input id="up-pass" type="password" autocomplete="new-password" placeholder="Create Password" aria-label="Create password"><button type="button" class="eye" aria-label="Show password"><svg class="i"><use href="#eye"/></svg></button></div>
 <div class="pw-bar" id="pwBar" aria-hidden="true"><i></i></div>
@@ -701,7 +697,7 @@ async function claimPendingReferral(){
 function referralEmailRedirect(){var code=readReferralCode();return APP_BASE+'index.html'+(code?'?ref='+encodeURIComponent(code):'')}
 function initSb(){
  if(sb)return sb;
- try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'yau-'+yauPlatform()+'-auth-v2',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
+ try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
  catch(x){console.error('Supabase init failed:',x)}
  return sb}
 initSb();
@@ -717,7 +713,7 @@ async function checkExistingSession(){
    var c=initSb();if(!c)return false;
    var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var p=yauPlatform(),tk=localStorage.getItem('yau_device_token_'+p)||sessionStorage.getItem('yau_device_token_'+p);if(!tk){if(p==='web'){try{await c.auth.signOut({scope:'local'})}catch(_){}try{localStorage.removeItem('yau-web-auth-v2');localStorage.removeItem('yau_device_token_web')}catch(_){}}return false}var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk,p_platform:p})}catch(e){ok={error:e}}
+   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(e){ok={error:e}}
    // A verification/network error must NOT destroy a saved login.
    if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}
    else if(ok&&ok.data===true){
@@ -728,10 +724,11 @@ async function checkExistingSession(){
     location.replace(AUTH_REDIRECT);
     return true;
    }else{
-    // Server explicitly rejected this mode's token: clear only this mode's saved auth/token.
-    try{await c.auth.signOut({scope:'local'})}catch(_){}
-    try{localStorage.removeItem('yau_device_token_'+p);sessionStorage.removeItem('yau_device_token_'+p)}catch(_){}
-    return false;
+    // Server explicitly says this saved token is no longer the active session.
+    existingSessionRedirecting=true;
+    await claimPendingReferral();
+    location.replace(AUTH_REDIRECT);
+    return true;
    }
   }catch(e){console.warn('Existing session check skipped:',e)}
   finally{existingSessionCheck=null}
@@ -746,22 +743,18 @@ window.addEventListener('pageshow',function(e){if(e.persisted)checkExistingSessi
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkExistingSession()});
 /* ask the browser not to evict the saved login */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
-function deviceToken(){var p=yauPlatform(),k='yau_device_token_'+p,t=null;try{t=localStorage.getItem(k)||sessionStorage.getItem(k)}catch(_){}if(!t)t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));try{localStorage.setItem(k,t);sessionStorage.setItem(k,t)}catch(_){}return t}
+function deviceToken(){var k='yau_device_token',t=null;
+ try{t=localStorage.getItem(k)}catch(_){}
+ if(!t){try{t=(document.cookie.match(/(?:^|; )yau_device_token=([^;]+)/)||[])[1]||null}catch(_){}}
+ if(!t){try{t=sessionStorage.getItem(k)}catch(_){}}            // migrate the old per-tab token
+ if(!t)t=(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2));
+ try{localStorage.setItem(k,t);localStorage.setItem('yau_pwa_device_token',t)}catch(_){}
+ try{sessionStorage.setItem(k,t)}catch(_){}                    // dashboard.html still reads this one
+ try{document.cookie=k+'='+t+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}
+ return t}
 function yauPlatform(){return (window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web')}
-function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)),p=yauPlatform(),k='yau_device_token_'+p;try{localStorage.setItem(k,t);sessionStorage.setItem(k,t)}catch(_){}return t}
-function clearWebSessionForPwa(userId){
- // Same-origin localStorage is shared by the installed PWA and browser tab.
- // Remove WEB credentials only when they belong to this same user; never log out Email B.
- try{
-  var raw=localStorage.getItem('yau-web-auth-v2'),saved=raw?JSON.parse(raw):null;
-  var webUserId=saved&&(saved.user&&saved.user.id||saved.currentSession&&saved.currentSession.user&&saved.currentSession.user.id);
-  if(userId&&webUserId===userId){
-   localStorage.removeItem('yau-web-auth-v2');localStorage.removeItem('yau_device_token_web');
-   try{sessionStorage.removeItem('yau_device_token_web');sessionStorage.removeItem('yau_web_session_token')}catch(_){}
-  }
- }catch(_){}
-}
-async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error(p==='web'?'இந்த Email தற்போது PWA App-ல் பயன்படுத்தப்படுகிறது. Website Login அனுமதி இல்லை.':'புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p;if(p==='pwa'){var ss=await sb.auth.getSession();var uid=ss&&ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.id;clearWebSessionForPwa(uid)}}
+function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));var p=yauPlatform();try{sessionStorage.setItem('yau_device_token',t);if(p!=='web'){localStorage.setItem('yau_device_token',t);localStorage.setItem('yau_pwa_device_token',t)}else{sessionStorage.setItem('yau_web_session_token',t)}}catch(_){}return t}
+async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error('புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p}
 
 
 $('up-dob').addEventListener('input',function(){var d=this.value;if(d.length===10&&dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');cuffs(d.slice(0,4))}});
@@ -783,7 +776,6 @@ if(TS_KEY){window.onTsLoad=function(){inSync();if(F.up.classList.contains('on'))
 F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-dob');
  if(!v('up-name')||!em.test(v('up-email')))return fail(F.up,'Enter your name and a valid email.','Name or email is missing.');
  if(!/^\+?[0-9 ]{7,15}$/.test(v('up-mob')))return fail(F.up,'Enter a valid mobile number.','Mobile number looks invalid.');
- if(!$('up-state').value)return fail(F.up,'Please select your State.','State is required.');
  if(!d)return fail(F.up,'Date of birth please. The guards need to check!','Date of birth missing.');
  if(dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');return cuffs(d.slice(0,4))}
  if($('up-pass').value.length<8)return fail(F.up,'Password needs at least 8 characters.','Password too short. Minimum eight characters.');
@@ -793,7 +785,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  if(!initSb())return fail(F.up,LIB_ERR,'Sign up library failed to load. Refresh the page.');
  var btn=F.up.querySelector('.btn'),old=btn.innerHTML;btn.disabled=true;btn.textContent='Creating account…';
  try{
-  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),state:$('up-state').value,preferred_language:$('up-language').value,date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
+  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
   var claimed=false;if(r.data.session){await claimDeviceLock();claimed=await claimPendingReferral();}
   msg(F.up,r.data.session?(claimed?'Account created! Referral connected.':'Account created!'):'Account created. Check your email to confirm it.','ok');
@@ -1057,7 +1049,43 @@ start();
 (function(){var i=document.getElementById('up-pass'),b=document.getElementById('pwBar');if(!i||!b)return;
 i.addEventListener('input',function(){var v=i.value,n=0;if(v.length>=8)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;b.className='pw-bar'+(n?' s'+n:'');});})();
 </script>
-<script src="./yau-update.js"></script>
+<script>
+/* ===== SERVICE WORKER UPDATE CHECK (preserves existing page/video logic) ===== */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+
+  var reloadOnce = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (reloadOnce) return;
+    reloadOnce = true;
+    window.location.reload();
+  });
+
+  function updateWorker() {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then(function (registration) {
+        console.log("Yenga Area PWA Ready", registration.scope);
+        return registration.update();
+      })
+      .catch(function (err) {
+        console.error("SW Error:", err);
+      });
+  }
+
+  if (document.readyState === "complete") updateWorker();
+  else window.addEventListener("load", updateWorker, { once: true });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      navigator.serviceWorker.getRegistration()
+        .then(function (registration) {
+          if (registration) return registration.update();
+        })
+        .catch(function () {});
+    }
+  });
+})();
+</script>
 <script id="yau-nolink-script">
 /* Links open by JS (no href) -> no URL preview/"copy link" on long-press, no URL in the status bar on hover */
 (function(){
@@ -1142,76 +1170,5 @@ b.addEventListener('click',dl);b.addEventListener('keydown',function(e){if(e.key
 })();
 </script>
 
-
-<style id="yau-lang-css">
-#yauLang{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:900;font-family:system-ui,sans-serif}
-#yauLangBtn{width:28px;height:28px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(6,39,143,.88);color:#fff;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px #0006;-webkit-tap-highlight-color:transparent}
-#yauLangMenu{display:none;position:absolute;left:0;bottom:34px;width:128px;max-height:62vh;overflow:auto;background:#071a4f;border:1px solid #8eb9ff;border-radius:10px;padding:4px;box-shadow:0 8px 24px #0008}
-#yauLang.open #yauLangMenu{display:block}
-#yauLangMenu button{display:block;width:100%;text-align:left;padding:7px 8px;border:0;border-radius:7px;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-#yauLangMenu button.on{background:#ffd21f;color:#071a4f}
-#google_translate_element{display:none}
-.skiptranslate>iframe,.goog-te-banner-frame,#goog-gt-tt,.goog-tooltip,.goog-te-balloon-frame{display:none!important}
-body{top:0!important}
-.goog-text-highlight{background:none!important;box-shadow:none!important}
-</style>
-<div id="yauLang" class="notranslate" translate="no">
- <button id="yauLangBtn" type="button" aria-label="Choose language" aria-haspopup="true" aria-expanded="false">🌐</button>
- <div id="yauLangMenu" role="menu"></div>
-</div>
-<div id="google_translate_element"></div>
-<script id="yau-lang-script">
-(function(){
-var LANGS=[['en','English'],['ta','தமிழ்'],['hi','हिन्दी'],['te','తెలుగు'],['ml','മലയാളം'],['kn','ಕನ್ನಡ'],['mr','मराठी'],['bn','বাংলা'],['gu','ગુજરાતી'],['pa','ਪੰਜਾਬੀ'],['or','ଓଡ଼ିଆ'],['as','অসমীয়া'],['ur','اردو']];
-var KEY='yau-lang',loading=false;
-var root=document.getElementById('yauLang'),btn=document.getElementById('yauLangBtn'),menu=document.getElementById('yauLangMenu');
-function saved(){try{return localStorage.getItem(KEY)||'en'}catch(e){return 'en'}}
-function save(l){try{localStorage.setItem(KEY,l)}catch(e){}}
-function cookie(l){
-  var exp='; expires=Thu, 01 Jan 1970 00:00:00 GMT',v=l==='en'?'':'/en/'+l,h=location.hostname;
-  var base='googtrans='+v+'; path=/';
-  document.cookie=base+(l==='en'?exp:'');
-  if(h&&h.indexOf('.')>-1)document.cookie=base+'; domain='+h+(l==='en'?exp:'');
-}
-/* Keep brand slogan and language dropdown in their original text */
-['h1','#up-language'].forEach(function(s){var e=document.querySelector(s);if(e)e.setAttribute('translate','no')});
-window.googleTranslateElementInit=function(){
-  new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:LANGS.slice(1).map(function(x){return x[0]}).join(','),autoDisplay:false},'google_translate_element');
-  var n=0,t=setInterval(function(){
-    var c=document.querySelector('select.goog-te-combo');
-    if(c||++n>40){clearInterval(t);if(c)pick(c,saved())}
-  },150);
-};
-function pick(c,l){if(l==='en'||c.value===l)return;c.value=l;c.dispatchEvent(new Event('change'))}
-function load(){
-  if(loading)return;loading=true;
-  var s=document.createElement('script');
-  s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-  s.async=true;document.head.appendChild(s);
-}
-function mark(l){
-  [].forEach.call(menu.children,function(b){b.classList.toggle('on',b.dataset.l===l)});
-}
-function apply(l){
-  save(l);cookie(l);mark(l);
-  if(l==='en'){
-    if(/translated-/.test(document.documentElement.className))location.reload();
-    return;
-  }
-  var c=document.querySelector('select.goog-te-combo');
-  if(c)pick(c,l);else load();
-}
-LANGS.forEach(function(x){
-  var b=document.createElement('button');
-  b.type='button';b.dataset.l=x[0];b.textContent=x[1];b.setAttribute('role','menuitem');
-  b.addEventListener('click',function(){root.classList.remove('open');btn.setAttribute('aria-expanded','false');apply(x[0])});
-  menu.appendChild(b);
-});
-btn.addEventListener('click',function(e){e.stopPropagation();var o=root.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
-document.addEventListener('click',function(e){if(!root.contains(e.target)){root.classList.remove('open');btn.setAttribute('aria-expanded','false')}});
-var s=saved();mark(s);
-if(s!=='en'){cookie(s);load()}
-})();
-</script>
 </body>
 </html>

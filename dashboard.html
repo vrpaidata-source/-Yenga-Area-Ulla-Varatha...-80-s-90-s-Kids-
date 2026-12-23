@@ -395,7 +395,7 @@ async function yauRenderPreviewInDetail(text, target){
    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
    if(!data){const result=await sb.functions.invoke('link-preview',{body:{url}});if(result.error)throw result.error;data=result.data;if(!data||!data.url)throw Error('No preview');try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}}
    if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
-  }catch(err){slot.remove();console.warn('OG detail preview unavailable:',url,err)}
+  }catch(err){if(slot.isConnected)slot.innerHTML=yauPreviewCard({url});console.warn('OG detail preview unavailable:',url,err)}
  }
 }
 
@@ -417,7 +417,7 @@ async function yauLoadPostLinkPreviews(posts){
      try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}
     }
     if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
-   })().catch(err=>{if(slot.isConnected)slot.remove();console.warn('OG preview unavailable:',url,err)}));
+   })().catch(err=>{if(slot.isConnected)slot.innerHTML=yauPreviewCard({url});console.warn('OG preview unavailable:',url,err)}));
   }
  }
  await Promise.allSettled(jobs);

@@ -8,6 +8,10 @@ st.textContent=`
 #storyViewerBody{position:relative;overflow-x:hidden}
 #storyViewerPanel .story-media{position:relative;z-index:1;flex:0 0 auto;height:calc(100dvh - 186px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;width:100%;object-fit:contain;background:transparent}
 .ybg{position:absolute;top:0;left:0;right:0;height:calc(100dvh - 186px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:center/cover;filter:blur(24px) brightness(.45);transform:scale(1.1);clip-path:inset(5%);pointer-events:none}
+#storyViewerPanel .ysv{flex:0 0 auto;height:100%;z-index:1;border-radius:0;background:transparent}
+#storyViewerBody:has(.story-reactions) .ysv{height:calc(100% - 76px)}
+#storyViewerPanel .ysv .story-media{height:100%;min-height:0}
+#storyViewerPanel .ybg{height:100%}
 #storyViewerPanel .story-reactions{background:none;margin:0;flex:0 0 auto}
 #ysBtn{margin:6px 14px;padding:10px;border-radius:99px;border:1px solid #fff6;background:none;color:#fff;flex:0 0 auto}
 #ysSheet{position:absolute;left:0;right:0;bottom:0;max-height:60%;z-index:5;background:#fff;color:#123;border-radius:20px 20px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}

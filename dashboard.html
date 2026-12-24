@@ -497,7 +497,7 @@ async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;
  const bottom=cm.scrollHeight-cm.scrollTop-cm.clientHeight<80||!cm.querySelector('[data-mid]'),pend=[...cm.querySelectorAll('.pend')];let day='';chatMap={};
  cm.innerHTML=rows.map(m=>{chatMap[m.id]=m;const d=new Date(m.created_at),k=d.toLocaleDateString(),mine=m.sender_id===user.id,sep=k===day?'':'<div class="daysep">'+(day=k)+'</div>';
   if(m.body==='[[yau:shot]]')return sep+'<div class="feeditem shot-note" data-mid="'+esc(m.id)+'">📸 '+(mine?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+d.toLocaleString()+'</div></div>';
-  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+chatBodyHTML(m.body)+'<div class="small">'+d.toLocaleString()+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
+  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+chatBodyHTML(m.body)+'<div class="small">'+d.toLocaleString()+(m.edited_at?' · edited':'')+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
  pend.forEach(p=>{if(p.dataset.to===other)cm.appendChild(p)});if(bottom)cm.scrollTop=cm.scrollHeight;
  if(rows.some(m=>m.receiver_id===user.id&&!m.read_at))sb.rpc('mark_chat_read',{p_other:other}).then(()=>{},()=>{})}
 $('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.trim(),to=chatUser;if(!body||!to)return;const cm=$('chatMessages'),p=document.createElement('div');p.className='feeditem pend';p.dataset.to=to;p.style.textAlign='right';p.innerHTML=esc(body)+'<div class="small">🕓</div>';cm.appendChild(p);cm.scrollTop=cm.scrollHeight;inp.value='';inp.focus();
@@ -2485,6 +2485,10 @@ async function openRoom(id){cur=id;await Y.regs([id]).catch(()=>{});await Y.iden
 function head(id){$('yRa').innerHTML=Y.RA(id);$('yRn').textContent=dn(id);const ar=Y.IDN[id]&&Y.IDN[id].ar;$('yRs').textContent=Y.R(id)+(ar?' · 📍'+ar:'')}
 document.addEventListener('yau:chat-open',async e=>{if(!Y)return;const id=e.detail.id;cur=id;goRTab(0);head(id);
  let ok=false;try{ok=localStorage.getItem(ck(id))==='1'}catch(_){}
+ if(!ok){const C=$('chatConsent');C.classList.add('hidden');
+  const h=await sb.from('messages').select('id').or('and(sender_id.eq.'+me.id+',receiver_id.eq.'+id+'),and(sender_id.eq.'+id+',receiver_id.eq.'+me.id+')').limit(1);
+  if(cur!==id)return;ok=!!(h.data&&h.data.length);
+  if(ok){try{localStorage.setItem(ck(id),'1')}catch(_){}}else C.classList.remove('hidden')}
  if(ok){$('chatConsentOne').checked=true;$('chatConsentTwo').checked=true;$('chatConsentOne').dispatchEvent(new Event('change'));$('chatConsentContinue').click()}
  await Y.regs([id]).catch(()=>{});await Y.idents([id]).catch(()=>{});head(id);renderInfo(id,true)});
 function closeRoom(){$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true;cur=null;goRTab(0);loadChats()}
@@ -3828,7 +3832,7 @@ body.querySelector('.sec').insertAdjacentHTML('afterend','<div class="sec"><h3>�
 sel=document.getElementById('sState');btn=document.getElementById('sStateSave');out=document.getElementById('sStateMsg');btn.onclick=save;load()}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="./yau-chat-extra.js"></script>
-<script src="./yau-story-extra.js"></script>
+<script src="./yau-chat-extra.js?v=11"></script>
+<script src="./yau-story-extra.js?v=10"></script>
 </body>
 </html>

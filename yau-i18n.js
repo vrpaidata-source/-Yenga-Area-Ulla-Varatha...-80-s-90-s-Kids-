@@ -75,3 +75,40 @@ const poll=setInterval(async()=>{ const sb=window.__sb; if(!sb)return;
 window.YAU_I18N={set,get:()=>cur,dict:D,langs:L};
 if(document.readyState!=='loading')apply(); else document.addEventListener('DOMContentLoaded',apply);
 })();
+
+/* Google Translate fallback: translates everything the dictionary above does not cover */
+(function(){
+  const api=window.YAU_I18N; if(!api)return;
+  const dictSet=api.set; let timer=null;
+  function cookie(l){
+    const v='googtrans=/auto/'+l+';path=/';
+    document.cookie=v; document.cookie=v+';domain=.'+location.hostname;
+  }
+  function push(l,tries){
+    clearTimeout(timer);
+    const c=document.querySelector('.goog-te-combo');
+    if(c&&c.options.length){ c.value=l; c.dispatchEvent(new Event('change')); return; }
+    if(tries<40) timer=setTimeout(()=>push(l,tries+1),250);
+  }
+  api.set=function(l){
+    if(!api.langs.includes(l))return;
+    const changed=l!==api.get();
+    cookie(l); dictSet(l); if(changed)push(l,0);
+  };
+  window.yauGoogleInit=function(){
+    new google.translate.TranslateElement({pageLanguage:'auto',includedLanguages:api.langs.join(','),autoDisplay:false},'yauGoogle');
+    push(api.get(),0);
+  };
+  function start(){
+    cookie(api.get());
+    const box=document.createElement('div'); box.id='yauGoogle'; box.style.display='none';
+    document.body.appendChild(box);
+    const st=document.createElement('style');
+    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}';
+    document.head.appendChild(st);
+    const s=document.createElement('script');
+    s.src='https://translate.google.com/translate_a/element.js?cb=yauGoogleInit';
+    document.body.appendChild(s);
+  }
+  if(document.readyState!=='loading')start(); else document.addEventListener('DOMContentLoaded',start);
+})();

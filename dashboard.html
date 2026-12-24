@@ -2005,6 +2005,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      const reactionBar=owner
        ?'<div class="story-caption-emoji">'+Object.entries(reactionCounts).map(([e,n])=>e+' '+n).join('　')+'</div>'
        :'<div class="story-reactions" aria-label="Story reactions">'+['❤️','😊','😢','😡'].map(e=>'<button class="story-reaction '+(myReaction===e?'active':'')+'" data-story-emoji="'+e+'" aria-label="React '+e+'">'+e+'</button>').join('')+'</div><div class="story-caption-emoji" id="storyEmojiCaption">'+(myReaction||'')+'</div>';
+     body.dataset.storyId=story.id;body.dataset.owner=story.user_id;
      body.innerHTML=media+reactionBar+
        '<div class="story-meta"><span class="small">'+new Date(story.created_at).toLocaleString()+'</span><span class="small">'+(owner?((views.count||0)+' views'):'')+'</span></div>'+
        (owner?'<div class="story-viewers"><b>👀 Seen by</b>'+(views.data||[]).map(x=>'<div class="feeditem">'+esc(names[x.viewer_id]?.username||'Member')+' <span class="small">'+new Date(x.viewed_at).toLocaleString()+'</span></div>').join('')+'</div>':'')+
@@ -3827,5 +3828,7 @@ body.querySelector('.sec').insertAdjacentHTML('afterend','<div class="sec"><h3>�
 sel=document.getElementById('sState');btn=document.getElementById('sStateSave');out=document.getElementById('sStateMsg');btn.onclick=save;load()}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script src="./yau-chat-extra.js"></script>
+<script src="./yau-story-extra.js"></script>
 </body>
 </html>

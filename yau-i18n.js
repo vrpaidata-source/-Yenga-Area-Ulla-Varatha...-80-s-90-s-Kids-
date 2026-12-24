@@ -1,8 +1,10 @@
 /* Yenga Area - UI language layer. Usage: YAU_I18N.set('ml') */
 (function(){
-const L=['ta','en','hi','te','ml','kn','mr','bn','gu','pa'];
+const L=['ta','en','hi','te','ml','kn','mr','bn','gu','pa','ur','or','as','ne','sa','gom','mai','doi','mni-Mtei','sd'];
 // key = text exactly as in the app (trimmed). value = [ta,en,hi,te,ml,kn,mr,bn,gu,pa]
 const D={
+'Following ✓':['பின்தொடர்கிறீர்கள் ✓', 'Following ✓', 'फ़ॉलो कर रहे हैं ✓', 'ఫాలో అవుతున్నారు ✓', 'ഫോളോ ചെയ്യുന്നു ✓', 'ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ ✓', 'फॉलो करत आहात ✓', 'ফলো করছেন ✓', 'ફોલો કરો છો ✓', 'ਫਾਲੋ ਕਰ ਰਹੇ ਹੋ ✓'],
+'⏳ Pending':['⏳ நிலுவையில்', '⏳ Pending', '⏳ लंबित', '⏳ పెండింగ్', '⏳ തീർപ്പാക്കാനുണ്ട്', '⏳ ಬಾಕಿಯಿದೆ', '⏳ प्रलंबित', '⏳ অপেক্ষমাণ', '⏳ બાકી', '⏳ ਬਕਾਇਆ'],
 'முகப்பு':['முகப்பு','Home','होम','హోమ్','ഹോം','ಮುಖಪುಟ','मुख्यपृष्ठ','হোম','હોમ','ਹੋਮ'],
 'தேடு':['தேடு','Search','खोजें','వెతకండి','തിരയുക','ಹುಡುಕಿ','शोधा','অনুসন্ধান','શોધો','ਖੋਜੋ'],
 'உருவாக்கு':['உருவாக்கு','Create','बनाएँ','సృష్టించు','സൃഷ്ടിക്കുക','ರಚಿಸಿ','तयार करा','তৈরি করুন','બનાવો','ਬਣਾਓ'],
@@ -50,7 +52,7 @@ const D={
 };
 const ATTR=['placeholder','title','aria-label','alt'];
 const orig=new WeakMap(); let cur=localStorage.getItem('yau_lang')||'ta', busy=false;
-const tr=(s,l)=>{const r=D[s.trim()];return r?r[L.indexOf(l)]:null};
+const tr=(s,l)=>{const r=D[s.trim()];return r?r[L.indexOf(l)]??null:null};
 function node(n,l){
   if(n.nodeType===3){
     if(!orig.has(n)) orig.set(n,{t:n.nodeValue,s:null});
@@ -104,11 +106,19 @@ if(document.readyState!=='loading')apply(); else document.addEventListener('DOMC
     const box=document.createElement('div'); box.id='yauGoogle'; box.style.display='none';
     document.body.appendChild(box);
     const st=document.createElement('style');
-    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}';
+    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}[class*="VIpgJd-ZVi9od"],.goog-te-spinner-pos{display:none!important}';
     document.head.appendChild(st);
     const s=document.createElement('script');
     s.src='https://translate.google.com/translate_a/element.js?cb=yauGoogleInit';
     document.body.appendChild(s);
   }
   if(document.readyState!=='loading')start(); else document.addEventListener('DOMContentLoaded',start);
+})();
+
+/* Keep usernames and the language list exactly as written */
+(function(){
+  const S='#languageChoices,#profileLang,.meta>b,.feeditem b,.nt>b,.pvh h3';
+  const mark=()=>document.querySelectorAll(S).forEach(e=>{if(e.getAttribute('translate')!=='no'){e.setAttribute('translate','no');e.classList.add('notranslate')}});
+  new MutationObserver(mark).observe(document.documentElement,{childList:true,subtree:true});
+  mark(); document.addEventListener('DOMContentLoaded',mark);
 })();

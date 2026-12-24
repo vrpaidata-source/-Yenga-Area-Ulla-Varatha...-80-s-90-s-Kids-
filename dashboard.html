@@ -35,17 +35,6 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
 .photo{display:block;margin:12px 0 0;color:var(--muted);font-size:.9rem}
 .small{font-size:.8rem;color:var(--muted)}.status{color:var(--muted);min-height:1.3em;margin:8px 0 0;font-size:.9rem}
 .post{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
-
-/* OG link preview cards */
-.ya-og-card{display:flex;gap:12px;margin:10px 0 4px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;color:inherit;text-decoration:none;min-height:104px}
-.ya-og-card .ya-og-img{width:116px;min-width:116px;min-height:104px;object-fit:cover;background:var(--mint)}
-.ya-og-card .ya-og-copy{padding:10px 12px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
-.ya-og-card .ya-og-title{font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ya-og-card .ya-og-desc{font-size:.86rem;color:var(--muted,#64748b);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ya-og-card .ya-og-host{font-size:.75rem;color:var(--teal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ya-og-loading{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:14px;color:var(--muted,#64748b);font-size:.82rem}
-@media(max-width:420px){.ya-og-card .ya-og-img{width:96px;min-width:96px}}
-
 .posthead{display:flex;gap:10px;align-items:center}.posthead .meta{flex:1;min-width:0;line-height:1.3}.posthead .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .posthead .btn{padding:7px 12px;font-size:.8rem;border-radius:11px}
 .bodytext{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:1.04rem}
@@ -238,7 +227,7 @@ const skip=n=>{n=n&&n.nodeType===1?n:(n&&n.parentElement);return !!(n&&n.closest
 new MutationObserver(rs=>{for(const r of rs){if(!skip(r.target)){last=Date.now();return}}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 const ok=()=>{const a=$('app'),h=$('hdName'),st=$('storiesStrip'),f=$('feed');
  if(!a||a.classList.contains('hidden')||!h||!h.textContent.trim()||!st||!f)return false;
- const nv=document.querySelector('nav.bottom');if(!nv)return false;
+ const nv=document.querySelector('nav.bottom');if(!nv||!/Reel/i.test(nv.textContent))return false;
  if(/Loading|load ஆகிறது|ஏற்று/.test(st.textContent))return false;
  if(f.querySelector('article.post'))return !f.querySelector('article.post:not([data-p7])');
  return !!f.querySelector('.empty')};
@@ -253,7 +242,7 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
 <header><div class="top"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#0B3B3C"/><g fill="#F5A524"><circle cx="17" cy="7" r="2.4"/><circle cx="7" cy="17" r="2.4"/><circle cx="27" cy="17" r="2.4"/><circle cx="17" cy="27" r="2.4"/></g><circle cx="17" cy="17" r="3.4" fill="#FFC857"/></svg><div>Yenga Area<small>இது நம்ம ஏரியா., நம்ம இடம்</small></div></div><div class="actions"><button type="button" class="ya-ib" id="yaS" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4"/></svg></button><button type="button" class="ya-ib" id="yaN" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1112 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 004 0"/></svg><b class="ya-b hidden" id="yaNB"></b></button><button id="openProfile" class="avatar" aria-label="My profile">Y</button><button class="logout" id="hdProfile">Profile</button></div></div></header>
 <div id="loading" class="card" style="max-width:420px;margin:14vh auto;text-align:center"><div class="spin"></div>Checking your gate pass…<p id="loadmsg" class="status">Please wait</p></div>
 <main id="app" class="shell hidden">
-<nav class="bottom" aria-label="Main"><button class="nav active" data-section="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></button><button class="nav" data-section="profile" aria-label="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.2a6.5 6.5 0 0111.6 0"/></svg><span>Profile</span></button><button class="nav" data-section="create"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Create</span></button><button class="nav" data-section="chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><b class="ya-b hidden" id="yaCB"></b><span>Chats</span></button><button class="nav" data-section="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg><span>Me</span></button><button class="nav" data-section="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span></button><button class="nav" data-section="logout" id="logout"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Log out</span></button></nav>
+<nav class="bottom" aria-label="Main"><button class="nav active" data-section="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></button><button class="nav" data-section="alerts"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1112 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 004 0"/></svg><span>Alerts</span></button><button class="nav" data-section="create"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Create</span></button><button class="nav" data-section="chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><b class="ya-b hidden" id="yaCB"></b><span>Chats</span></button><button class="nav" data-section="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg><span>Me</span></button><button class="nav" data-section="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span></button><button class="nav" data-section="logout" id="logout"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Log out</span></button></nav>
 <div class="center"><section class="welcome"><h1 id="welcome">Welcome!</h1><p>வாங்க… நம்ம ஏரியாவுக்குள்! 👋</p></section>
 <section class="ya-where" id="yaWhere" aria-label="Location"><div class="ya-pin"><span aria-hidden="true">📍</span><b id="yaLoc">இடம் தேடுகிறது…</b><button type="button" class="ya-gps" id="yaGps">GPS</button></div><div class="ya-scope" id="yaScope" role="group" aria-label="Distance"><button type="button" data-r="s">தெரு</button><button type="button" data-r="a">ஏரியா</button><button type="button" data-r="c" class="on">ஊர்</button></div><div class="ya-areas" id="yaAreas"></div></section>
 <section class="card" id="storiesCard" aria-label="Stories">
@@ -266,7 +255,7 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
 <div class="row2 hidden" style="align-items:center;justify-content:space-between;margin:8px 0 12px"><span id="feedStateLabel" class="small">Same State · Default</span><button id="feedStateToggle" type="button" class="btn secondary">Explore All States</button></div><div id="feed"></div></div>
 <aside class="rail"><div class="card"><h2>Explore</h2><input id="search" class="search" placeholder="Search people by username / area"><div id="people"></div></div><div class="card memory"><h2>📼 இன்றைய நினைவு</h2><p id="memText"></p><button class="btn secondary" id="memBtn">இதைப் பற்றி post போடு</button></div><div class="card ya-hide"><h2>My space</h2><div class="tilelist"><button class="tile" id="tileProfile">👤<b>Profile</b></button><button class="tile" id="tileAlerts">🔔<b>Notifications</b></button><button class="tile" id="tileMessages">💬<b>Messages</b></button><button class="tile" id="tileExplore">🔍<b>Search</b></button><button class="tile" id="tileSaved">🔖<b>Saved</b></button><button class="tile" id="tileSettings">⚙️<b>Privacy</b></button><button class="tile" id="tileReferral">🎁<b>Invite friends</b></button></div></div></aside>
 </main>
-<div class="panel" id="yaMe"><div class="box"><div class="head"><h2>நான் · Me</h2><button class="close" id="yaMeX" aria-label="Close">×</button></div><div class="ya-menu"><button type="button" data-p="tileSaved">🔖 Saved</button><button type="button" data-p="tileSettings">⚙️ Privacy &amp; settings</button><button type="button" data-p="tileReferral">🎁 Invite friends</button><button type="button" data-p="logout" class="out">↪ Log out</button></div></div></div>
+<div class="panel" id="yaMe"><div class="box"><div class="head"><h2>நான் · Me</h2><button class="close" id="yaMeX" aria-label="Close">×</button></div><div class="ya-menu"><button type="button" data-p="tileProfile">👤 Profile</button><button type="button" data-p="tileSaved">🔖 Saved</button><button type="button" data-p="tileSettings">⚙️ Privacy &amp; settings</button><button type="button" data-p="tileReferral">🎁 Invite friends</button><button type="button" data-p="logout" class="out">↪ Log out</button></div></div></div>
 <div class="panel" id="profilePanel"><div class="box"><div class="head"><h2>My profile</h2><button class="close" data-close aria-label="Close">×</button></div><div style="padding:6px 0 16px"><div class="avatar big" id="profilePhoto">Y</div></div><div class="fields"><label>Username<input id="username" maxlength="24"></label><label>Bio<textarea id="bio" maxlength="160"></textarea></label><label>Area<input id="area" maxlength="60"></label><label>🌐 Language<select id="profileLang" aria-label="Language" style="width:100%;border:1.5px solid var(--line);background:#f6faf9;border-radius:14px;padding:12px 14px;font-size:16px"><option value="ta">தமிழ் (Tamil)</option><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="te">తెలుగు (Telugu)</option><option value="ml">മലയാളം (Malayalam)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="mr">मराठी (Marathi)</option><option value="bn">বাংলা (Bengali)</option><option value="gu">ગુજરાતી (Gujarati)</option><option value="pa">ਪੰਜਾਬੀ (Punjabi)</option></select></label><label>Profile photo<input id="profileFile" type="file" accept="image/*"></label><button id="saveProfile" class="btn">Save profile</button><p id="profileMsg" class="status"></p></div></div></div>
 <div class="panel" id="referralPanel"><div class="box"><div class="head"><h2>🎁 Invite friends</h2><button class="close" data-close aria-label="Close">×</button></div><div class="fields"><p class="small">உங்கள் Referral link-ஐ நண்பர்களுடன் பகிருங்கள். அவர்கள் email verify செய்து join ஆனதும் உங்கள் எண்ணிக்கையில் சேரும்.</p><label>Your referral code<input id="yauRefCode" readonly value="Loading…"></label><label>Your referral link<input id="yauRefLink" readonly value="Loading…"></label><div class="row2"><button class="btn" id="yauRefCopy">Copy link</button><button class="btn secondary" id="yauRefWhatsApp">Share WhatsApp</button></div><div class="feeditem" style="margin-top:12px"><b id="yauRefCount">Successful referrals: …</b><div class="small">Cash reward இல்லை — Recognition மட்டும். Referral limit இல்லை.</div></div><p id="yauRefStatus" class="status" aria-live="polite"></p><h3 style="margin:14px 0 2px;text-align:center">நம்ம ஏரியா நம்ம இடம்</h3><div class="small" style="text-align:center;margin-bottom:6px">புதிய உறுப்பினர்களை வரவேற்றவர்கள்...!!!</div><div id="yauRefBoard" class="small">…</div><h3 style="margin:14px 0 4px">🎉 Welcome</h3><div id="yauRefNew" class="small">…</div></div></div></div>
 <div class="panel" id="alertsPanel"><div class="box"><div class="head"><h2>Notifications</h2><button class="close" data-close aria-label="Close">×</button></div><div id="alerts"></div></div></div>
@@ -340,13 +329,13 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script><script src="yau-media.js?v=4"></script><script>
 (()=>{const URL='https://geinocdanrtpjbscfxhn.supabase.co',KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8',$=id=>document.getElementById(id),PLATFORM=(window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web'),AUTH_KEY='yau-'+PLATFORM+'-auth-v2',TK='yau_device_token_'+PLATFORM,sb=window.__sb=window.supabase?.createClient(URL,KEY,{auth:{storageKey:AUTH_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});let user=null,profile=null,chatUser=null,timeout;const INACTIVE=10*60*1000,PWA=PLATFORM!=='web';let token=null;try{token=localStorage.getItem(TK)||sessionStorage.getItem(TK);if(token)sessionStorage.setItem(TK,token)}catch(_){};function goLogin(){if(PLATFORM==='web'){try{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(TK);sessionStorage.removeItem(TK);sessionStorage.removeItem('yau_web_session_token')}catch(_){}}location.replace('index.html')}window.addEventListener('storage',e=>{if(PLATFORM==='web'&&(e.key===AUTH_KEY||e.key===TK)&&e.newValue===null)goLogin()});document.addEventListener('visibilitychange',()=>{if(PLATFORM==='web'&&document.visibilityState==='visible')rpc('yau_verify_session',{p_token:token||'',p_platform:PLATFORM}).then(ok=>{if(ok!==true)goLogin()}).catch(()=>{})});function net(){ $('net').classList.toggle('on',!navigator.onLine)}addEventListener('online',net);addEventListener('offline',net);net();function reset(){clearTimeout(timeout);if(PWA)return;timeout=setTimeout(async()=>{await logout(true)},INACTIVE)}['pointerdown','keydown','touchstart','scroll'].forEach(e=>document.addEventListener(e,reset,{passive:true}));async function rpc(name,args){let r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data}function show(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));$(id).classList.add('show')}function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'))}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);document.querySelectorAll('.panel').forEach(p=>p.onclick=e=>{if(e.target===p)closePanels()});function avatarHTML(url,name){url=String(url||'').startsWith(URL+'/')?url:'';return url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':(name||'Y').slice(0,1).toUpperCase()}async function init(){try{if(!sb){$('loadmsg').textContent='Supabase library unavailable';return}let s=await sb.auth.getSession();if(!s.data.session)return goLogin();let v=await sb.auth.getUser();if(v.error||!v.data.user)return goLogin();user=v.data.user;if(!token)return goLogin();let locked=await rpc('yau_verify_session',{p_token:token,p_platform:PLATFORM});if(!locked)return goLogin();let n=user.user_metadata?.full_name||user.email||'Member';$('welcome').textContent='Welcome, '+n+'!';$('avatar')&&($('avatar').textContent=n[0]);$('composerAvatar').textContent=n[0];$('loading').classList.add('hidden');$('app').classList.remove('hidden');reset();setInterval(async()=>{try{if(token){let ok=await rpc('yau_session_heartbeat',{p_token:token,p_platform:PLATFORM});if(ok!==true)throw Error('Session replaced or expired')}window.__hb=0}catch(e){console.warn('Session heartbeat failed',e);if(PWA&&!navigator.onLine)return;window.__hb=(window.__hb||0)+1;if(window.__hb>=(PWA?8:3))goLogin()}},45000);await loadProfile();await loadFeed();await loadPeople();await loadAlerts();await loadMessagePeople();sb.channel('dashboard-live').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).subscribe();sb.channel('follow-live').on('postgres_changes',{event:'*',schema:'public',table:'follows'},()=>loadPeople($('search').value)).subscribe();sb.auth.onAuthStateChange((ev,s)=>{if(!s)goLogin()})}catch(e){$('loadmsg').textContent='Dashboard setup failed: '+e.message;console.error(e)}}async function loadProfile(){let r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(r.error)throw r.error;profile=r.data||{};$('username').value=profile.username||user.email.split('@')[0];$('bio').value=profile.bio||'';$('area').value=profile.area||'';let url=profile.avatar_url;$('profilePhoto').innerHTML=avatarHTML(url,profile.username);$('openProfile').innerHTML=avatarHTML(url,profile.username);$('composerAvatar').innerHTML=avatarHTML(url,profile.username)}$('openProfile').onclick=$('tileProfile').onclick=()=>show('profilePanel');$('saveProfile').onclick=async()=>{let b=$('saveProfile');b.disabled=true;try{let avatar_url=profile.avatar_url||null,f=$('profileFile').files[0];if(f){f=await yauSqueeze(f,400,.78);if(f.size>5*1024*1024)throw Error('Profile photo 5MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let u=await sb.storage.from('profile-photos').upload(path,f,{upsert:true,cacheControl:'31536000',contentType:f.type});if(u.error)throw u.error;avatar_url=sb.storage.from('profile-photos').getPublicUrl(path).data.publicUrl}let row={id:user.id,username:$('username').value.trim(),bio:$('bio').value.trim(),area:$('area').value.trim(),avatar_url,updated_at:new Date().toISOString()};if(!row.username)throw Error('Username தேவை');let r=await sb.from('profiles').upsert(row,{onConflict:'id'});if(r.error)throw r.error;profile=row;$('profileMsg').textContent='Saved!';await loadProfile()}catch(e){$('profileMsg').textContent=e.message}finally{b.disabled=false}};
 async function yauHash(f){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);return hx}
-function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=window.URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;window.URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
+function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
 async function yauRegUpload(f){try{if(!f)return;let h=null;if(/^image/.test(f.type))h=await yauHash(f);else if(/^video/.test(f.type))h=await yauVideoHash(f).catch(()=>null);const q=await sb.from('posts').select('id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;await sb.rpc('register_upload',{p_post:id,p_hash:h})}catch(e){console.warn('reg upload',e)}}
 async function makePostVideoThumbnail(file){
  // Create a lightweight JPEG preview from the uploaded video itself.
  let url=null,video=null;
  try{
-  url=window.URL.createObjectURL(file);video=document.createElement('video');
+  url=URL.createObjectURL(file);video=document.createElement('video');
   video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.preload='metadata';video.src=url;
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('thumbnail timeout')),12000);video.onloadedmetadata=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('video metadata unavailable'))}});
   const target=Math.min(0.7,Math.max(0.05,(video.duration||1)*0.08));
@@ -357,7 +346,7 @@ async function makePostVideoThumbnail(file){
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
   if(!blob||blob.size<500)throw new Error('thumbnail encode failed');
   return new File([blob],'video-thumbnail.jpg',{type:'image/jpeg'});
- }finally{if(video){video.removeAttribute('src');video.load();video.remove()}if(url)window.URL.revokeObjectURL(url)}
+ }finally{if(video){video.removeAttribute('src');video.load();video.remove()}if(url)URL.revokeObjectURL(url)}
 }
 async function savePostVideoThumbnail(file,assetId){
  if(!assetId)return false;
@@ -370,78 +359,22 @@ async function savePostVideoThumbnail(file,assetId){
 }
 async function uploadPostPhoto(f){if(!f)return null;if(/^video\//i.test(f.type)){const m=await window.YAU_MEDIA.uploadVideo(f,'post');if(m&&m.asset_id)await savePostVideoThumbnail(f,m.asset_id);return m.post_image_url}f=await yauSqueeze(f,1080,.72);if(f.size>8*1024*1024)throw Error('Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}let yauMyState=null,yauAllStates=false,yauStateMap={};
 $('feedStateToggle')?.addEventListener('click',()=>{yauAllStates=!yauAllStates;$('feedStateToggle').textContent=yauAllStates?'Show My State':'Explore All States';$('feedStateLabel').textContent=yauAllStates?'All States · Explore':'Same State · Default';window.__FN=15;loadFeed()});
-
-function yauExtractLinks(text){
- const found=[],rx=/https?:\/\/[^\s<>"']+/gi;let m;
- while((m=rx.exec(String(text||'')))&&found.length<2){
-  let raw=m[0].replace(/[),.!?;:]+$/,'');
-  try{const u=new window.URL(raw);if((u.protocol==='https:'||u.protocol==='http:')&&!found.includes(u.href))found.push(u.href)}catch(_){}
- }
- return found;
-}
-function yauPreviewCard(d){
- const href=String(d.url||''),img=String(d.image||'');
- let safeImg='';try{const u=new window.URL(img);if(u.protocol==='https:')safeImg=u.href}catch(_){}
- let host='';try{host=new window.URL(href).hostname.replace(/^www\./,'')}catch(_){}
- return '<a class="ya-og-card" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(safeImg?'<img class="ya-og-img" src="'+esc(safeImg)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="ya-og-copy"><span class="ya-og-title">'+esc(d.title||host||'Open link')+'</span>'+(d.description?'<span class="ya-og-desc">'+esc(d.description)+'</span>':'')+'<span class="ya-og-host">'+esc(host)+'</span></span></a>';
-}
-async function yauRenderPreviewInDetail(text, target){
- if(!target)return;
- const urls=yauExtractLinks(text);if(!urls.length)return;
- for(const url of urls){
-  const slot=document.createElement('div');slot.className='ya-og-slot';target.after(slot);
-  try{
-   const key='yau_og_v1:'+url;let data=null;
-   try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
-   if(!data){const result=await sb.functions.invoke('link-preview',{body:{url}});if(result.error)throw result.error;data=result.data;if(!data||!data.url)throw Error('No preview');try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}}
-   if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
-  }catch(err){if(slot.isConnected)slot.innerHTML=yauPreviewCard({url});console.warn('OG detail preview unavailable:',url,err)}
- }
-}
-
-async function yauLoadPostLinkPreviews(posts){
- const jobs=[];
- for(const p of posts){
-  const urls=yauExtractLinks(p.body);if(!urls.length)continue;
-  const card=document.querySelector('#feed .post[data-id="'+CSS.escape(String(p.id))+'"]');if(!card)continue;
-  for(const url of urls){
-   const slot=document.createElement('div');slot.className='ya-og-slot';card.querySelector('.bodytext')?.after(slot);
-   jobs.push((async()=>{
-    const key='yau_og_v1:'+url;let data=null;
-    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
-    if(!data){
-     const result=await sb.functions.invoke('link-preview',{body:{url}});
-     if(result.error)throw result.error;
-     data=result.data;
-     if(!data||!data.url)throw Error('No preview');
-     try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}
-    }
-    if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
-   })().catch(err=>{if(slot.isConnected)slot.innerHTML=yauPreviewCard({url});console.warn('OG preview unavailable:',url,err)}));
-  }
- }
- await Promise.allSettled(jobs);
-}
-
-window.yauRenderPreviewInDetail=yauRenderPreviewInDetail;
 async function loadFeed(){
- const ownP=sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle(),frP=sb.from('follows').select('following_id').eq('follower_id',user.id),svP=Promise.resolve(sb.from('saves').select('post_id').eq('user_id',user.id)).catch(()=>({data:[]})),rP=sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
- let own=await ownP;
+ let own=await sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle();
  // If the optional signup-details migration has not been installed, keep the existing global feed working.
  yauMyState=own.data?.state||null;
- let r=await rP;
+ let r=await sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
  if(r.error){$('feed').innerHTML='<div class="empty">Feed load failed. '+esc(r.error.message)+'</div>';return}
  let posts=r.data||[];
  if(!posts.length){$('feed').innerHTML='<div class="empty">இன்னும் posts இல்லை. முதல் post நீங்களே போடுங்கள்! ✨</div>';return}
  let ids=[...new Set(posts.map(p=>p.user_id))];
- let fr=await frP,followed=new Set((fr.data||[]).map(x=>x.following_id));
- const srP=sb.from('yau_member_states').select('user_id,state').in('user_id',ids);let pr=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
- let sr=await srP;yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
+ let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),followed=new Set((fr.data||[]).map(x=>x.following_id));
+ let pr=await sb.from('profiles_public').select('id,username,avatar_url,area').in('id',ids),map={};(pr.data||[]).forEach(x=>map[x.id]=x);
+ let sr=await sb.from('yau_member_states').select('user_id,state').in('user_id',ids);yauStateMap={};(sr.data||[]).forEach(x=>yauStateMap[x.user_id]=x.state);
  // Same-state default: keep same-state posts and legacy members whose state is not yet recorded.
  let visible=posts;
- let svS=new Set();try{const sv=await svP;svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
+ let svS=new Set();try{const sv=await sb.from('saves').select('post_id').eq('user_id',user.id);svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
  visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
-{let pc=0;visible.forEach(p=>{p._pin=!!p.pinned_at&&(p.user_id===user.id||followed.has(p.user_id))&&pc++<3});visible.sort((a,b)=>(b._pin?1:0)-(a._pin?1:0))}
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -449,12 +382,9 @@ visible=visible.slice(0,window.__FN||15);
  // Keep text-only, photo and video posts. A video post may legitimately have no caption.
  visible=visible.map(p=>{const raw=String(p.image_url||'');if(raw.startsWith('yau-media://'))return {...p,_assetId:raw.slice('yau-media://'.length).replace(/\.mp4$/i,'')};return {...p,_photoUrl:raw.startsWith(URL+'/')?raw:null}});
  // Prefer a signed thumbnail URL so previews work whether the Storage bucket is public or private.
- const thumbUrls={},TKC='yau_th1:',nowT=Date.now(),missT=[];
- visible.filter(p=>p._assetId).forEach(p=>{const path=p.user_id+'/vt-'+p._assetId+'.jpg';let c=null;try{c=JSON.parse(localStorage.getItem(TKC+path)||'null')}catch(_){}if(c&&c.e>nowT)thumbUrls[p.id]=c.u;else missT.push([p,path])});
- if(missT.length){let okB=false;try{const rs=await sb.storage.from('post-photos').createSignedUrls(missT.map(m=>m[1]),3600);if(!rs.error){okB=true;(rs.data||[]).forEach((x,i)=>{const m=missT.find(q=>q[1]===x.path)||missT[i];if(m&&x&&x.signedUrl&&!x.error){thumbUrls[m[0].id]=x.signedUrl;try{localStorage.setItem(TKC+m[1],JSON.stringify({u:x.signedUrl,e:nowT+50*60*1000}))}catch(_){}}})}}catch(_){}
-  if(!okB)missT.forEach(m=>{try{thumbUrls[m[0].id]=sb.storage.from('post-photos').getPublicUrl(m[1]).data.publicUrl}catch(_){}})}
- $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post"'+(p._pin?' data-pin="1"':'')+' data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
- yauLoadPostLinkPreviews(visible);
+ const thumbUrls={};
+ await Promise.all(visible.filter(p=>p._assetId).map(async p=>{const path=p.user_id+'/vt-'+p._assetId+'.jpg';try{const signed=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!signed.error&&signed.data?.signedUrl){thumbUrls[p.id]=signed.data.signedUrl;return}}catch(_){}try{thumbUrls[p.id]=sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}catch(_){thumbUrls[p.id]=''}}));
+ $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post" data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
@@ -463,52 +393,8 @@ visible=visible.slice(0,window.__FN||15);
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} window.__yauLoadFeed=()=>loadFeed();$('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost'),assetId=null,postId=null,assetLinked=false;b.disabled=true;$('status').textContent='Posting…';window.__yauPendingMediaAssetId=null;window.__yauPendingMediaDuration=null;try{let image_url=await uploadPostPhoto(f);assetId=window.__yauPendingMediaAssetId||null;const payload={user_id:user.id,body,image_url,...(assetId?{media_duration_seconds:Math.floor(Number(window.__yauPendingMediaDuration)||0)}:{}),...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{}),...(window.__songId?{song_id:window.__songId,song_start:window.__songStart||0,song_len:window.__songLen||20}:{})};let r=await sb.from('posts').insert(payload).select('id').single();if(r.error&&payload.media_duration_seconds!=null){console.warn('insert with duration failed',r.error);delete payload.media_duration_seconds;r=await sb.from('posts').insert(payload).select('id').single()}if(r.error)throw r.error;postId=r.data.id;if(window.__yauAfterPost)await window.__yauAfterPost(postId);if(assetId){await window.YAU_MEDIA.linkAsset(assetId,{post_id:postId}).catch(linkError=>console.warn('Media link will be repaired by worker',linkError));assetLinked=true}window.__yauPendingMediaAssetId=null;yauRegUpload(f);window.yauSongClear&&window.yauSongClear();$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){if(assetId&&!assetLinked){if(postId)await sb.from('posts').delete().eq('id',postId).eq('user_id',user.id);await window.YAU_MEDIA.cancelAsset(assetId,true).catch(()=>{});}window.__yauPendingMediaAssetId=null;$('status').textContent=e.message}finally{b.disabled=false}};
 async function loadPeople(q=''){let r=await sb.from('profiles_public').select('id,username,area,bio,avatar_url').neq('id',user.id).limit(60);if(r.error)return;let list=(r.data||[]).filter(x=>!q||[x.username,x.area,x.bio].join(' ').toLowerCase().includes(q.toLowerCase()));let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),rr=await sb.from('follow_requests').select('target_id').eq('requester_id',user.id);let followed=new Set((fr.data||[]).map(x=>x.following_id)),requested=new Set((rr.data||[]).map(x=>x.target_id));$('people').innerHTML=list.map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b><div class="small">'+esc(x.area||'')+'</div><button class="btn follow" data-id="'+x.id+'">'+(followed.has(x.id)?'Following ✓':requested.has(x.id)?'Requested':'Follow')+'</button></div>').join('')||'<div class="empty">No people found</div>';document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>follow(b.dataset.id,b))}async function follow(id,button=null){if(button)button.disabled=true;try{let check=await sb.from('follows').select('follower_id,following_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();if(check.error)throw check.error;if(check.data){let x=await sb.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(x.error)throw x.error;if(button)button.textContent='Follow'}else{let x=await sb.rpc('follow_toggle',{p_target:id});if(x.error)throw x.error;if(button)button.textContent=x.data==='pending'?'Requested':'Follow'}await loadPeople($('search').value);await loadFeed()}catch(e){alert(e.message)}finally{if(button)button.disabled=false}}$('search').oninput=()=>loadPeople($('search').value);
-async function loadAlerts(){let r=await sb.from('notifications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);if(r.error){$('alerts').innerHTML='<div class="empty">Notification setup issue</div>';return}let rows=r.data||[];$('alerts').innerHTML=rows.map(x=>'<div class="feeditem"><span class="badge">'+esc(x.kind)+'</span> '+esc(x.content)+'<div class="small">'+new Date(x.created_at).toLocaleString()+'</div>'+(x.read?'':'<button class="btn secondary mark" data-id="'+x.id+'">Mark read</button>')+'</div>').join('')||'<div class="empty">No notifications yet</div>';document.querySelectorAll('.mark').forEach(b=>b.onclick=async()=>{await sb.from('notifications').update({read:true}).eq('id',b.dataset.id);loadAlerts()})}$('tileAlerts').onclick=async()=>{show('alertsPanel');await loadAlerts()};
-async function loadMessagePeople(q=''){let r=await sb.from('profiles_public').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;window.__chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;document.dispatchEvent(new CustomEvent('yau:chat-open',{detail:{id:id,name:name}}));await Promise.resolve()}window.__openChat=openChat;$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};function chatBodyHTML(body){
- const raw=String(body||'').trim();
- const m=/^\[\[yau:img\]\]\s*(https:\/\/\S+)/.exec(raw);
- if(!m)return esc(raw);
- try{
-  const u=new window.URL(m[1].replace(/[),.;]+$/,''));
-  const base=new window.URL(URL);
-  const allowedPath=/^\/storage\/v1\/object\/(public|sign)\/post-photos\//.test(u.pathname);
-  if(u.protocol!=='https:'||u.origin!==base.origin||!allowedPath)return '📷 Photo';
-  return '<img class="yimg" loading="lazy" decoding="async" alt="Photo" src="'+esc(u.href)+'" onerror="this.replaceWith(document.createTextNode(\'📷 Photo (படம் ஏற்ற முடியவில்லை)\'))">';
- }catch(_){return '📷 Photo'}
-}
-let chatSeq=0,chatMap={},chatShown=null;
-async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;const other=chatUser,seq=++chatSeq,cm=$('chatMessages');if(!other)return;if(chatShown!==other){chatShown=other;cm.innerHTML='<div class="small">Loading…</div>'}
- const r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+other+'),and(sender_id.eq.'+other+',receiver_id.eq.'+user.id+')').order('created_at',{ascending:false}).limit(200);
- if(seq!==chatSeq)return;if(r.error){cm.textContent=r.error.message;return}
- let rows=(r.data||[]).reverse().filter(m=>!(m.is_request&&m.receiver_id===user.id));
- const h=await sb.from('message_hides').select('message_id').eq('user_id',user.id).in('message_id',rows.map(m=>String(m.id)));
- if(seq!==chatSeq)return;const hid=new Set((h.data||[]).map(x=>x.message_id));rows=rows.filter(m=>!hid.has(String(m.id)));
- const bottom=cm.scrollHeight-cm.scrollTop-cm.clientHeight<80||!cm.querySelector('[data-mid]'),pend=[...cm.querySelectorAll('.pend')];let day='';chatMap={};
- cm.innerHTML=rows.map(m=>{chatMap[m.id]=m;const d=new Date(m.created_at),k=d.toLocaleDateString(),mine=m.sender_id===user.id,sep=k===day?'':'<div class="daysep">'+(day=k)+'</div>';
-  if(m.body==='[[yau:shot]]')return sep+'<div class="feeditem shot-note" data-mid="'+esc(m.id)+'">📸 '+(mine?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+d.toLocaleString()+'</div></div>';
-  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+chatBodyHTML(m.body)+'<div class="small">'+d.toLocaleString()+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
- pend.forEach(p=>{if(p.dataset.to===other)cm.appendChild(p)});if(bottom)cm.scrollTop=cm.scrollHeight;
- if(rows.some(m=>m.receiver_id===user.id&&!m.read_at))sb.rpc('mark_chat_read',{p_other:other}).then(()=>{},()=>{})}
-$('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.trim(),to=chatUser;if(!body||!to)return;const cm=$('chatMessages'),p=document.createElement('div');p.className='feeditem pend';p.dataset.to=to;p.style.textAlign='right';p.innerHTML=esc(body)+'<div class="small">🕓</div>';cm.appendChild(p);cm.scrollTop=cm.scrollHeight;inp.value='';inp.focus();
- const r=await sb.from('messages').insert({sender_id:user.id,receiver_id:to,body});p.remove();if(r.error){if(!inp.value)inp.value=body;alert(r.error.message);return}
- sb.rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});if(chatUser===to)loadChat()};
-/* long press menu */
-(()=>{const cm=$('chatMessages');let t,x,y,held=0;const stop=()=>clearTimeout(t);
- function menu(m){$('msgMenu')?.remove();const mine=m.sender_id===user.id,text=!String(m.body).startsWith('[[yau:'),o=document.createElement('div');o.id='msgMenu';
-  o.innerHTML='<div>'+(text?'<button data-a="copy">📋 Copy</button>':'')+'<button data-a="me">🗑️ எனக்கு மட்டும் delete</button>'+(mine?'<button data-a="all">❌ இருவருக்கும் delete</button>':'')+'<button data-a="x">Cancel</button></div>';
-  o.onclick=async e=>{const a=e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();let r;
-   if(a==='copy'){try{await navigator.clipboard.writeText(m.body)}catch(_){alert('Copy ஆகல')}return}
-   if(a==='me')r=await sb.from('message_hides').insert({user_id:user.id,message_id:String(m.id)});
-   else if(a==='all'){if(!confirm('இருவருக்கும் delete பண்ணவா?'))return;r=await sb.from('messages').delete().eq('id',m.id).eq('sender_id',user.id).select('id');
-    if(!r.error&&!r.data.length)return alert('Delete ஆகல. SQL policy run பண்ணுங்க.');
-    const f=/\/post-photos\/([^?\s]+)/.exec(m.body);if(!r.error&&f&&f[1].startsWith(user.id+'/c'))sb.storage.from('post-photos').remove([f[1]]).then(()=>{},()=>{})}
-   else return;if(r.error)return alert(r.error.message);loadChat()};document.body.appendChild(o)}
- cm.addEventListener('pointerdown',e=>{held=0;const el=e.target.closest('[data-mid]');if(!el)return;x=e.clientX;y=e.clientY;stop();t=setTimeout(()=>{held=1;const m=chatMap[el.dataset.mid];if(m)menu(m)},500)});
- cm.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()});['pointerup','pointercancel','scroll'].forEach(n=>cm.addEventListener(n,stop));
- window.addEventListener('contextmenu',e=>{if(e.target.closest('#chatMessages'))e.preventDefault()},true);
- window.addEventListener('click',e=>{if(held&&e.target.closest('#chatMessages')){held=0;e.stopPropagation();e.preventDefault()}},true);
- sb.channel('yau-del').on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},p=>{if(chatMap[p.old.id])loadChat()}).subscribe()})();
-$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+async function loadAlerts(){let r=await sb.from('notifications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);if(r.error){$('alerts').innerHTML='<div class="empty">Notification setup issue</div>';return}let rows=r.data||[];$('alerts').innerHTML=rows.map(x=>'<div class="feeditem"><span class="badge">'+esc(x.kind)+'</span> '+esc(x.content)+'<div class="small">'+new Date(x.created_at).toLocaleString()+'</div>'+(x.read?'':'<button class="btn secondary mark" data-id="'+x.id+'">Mark read</button>')+'</div>').join('')||'<div class="empty">No notifications yet</div>';document.querySelectorAll('.mark').forEach(b=>b.onclick=async()=>{await sb.from('notifications').update({read:true}).eq('id',b.dataset.id);loadAlerts()})}$('tileAlerts').onclick=async()=>{show('alertsPanel');await loadAlerts()};document.querySelector('[data-section="alerts"]').onclick=$('tileAlerts').onclick;
+async function loadMessagePeople(q=''){let r=await sb.from('profiles_public').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;window.__chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;document.dispatchEvent(new CustomEvent('yau:chat-open',{detail:{id:id,name:name}}));await Promise.resolve()}window.__openChat=openChat;$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;let r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+chatUser+'),and(sender_id.eq.'+chatUser+',receiver_id.eq.'+user.id+')').order('created_at');if(r.error){$('chatMessages').textContent=r.error.message;return}$('chatMessages').innerHTML=(r.data||[]).filter(m=>!(m.is_request&&m.receiver_id===user.id)).map(m=>m.body==='[[yau:shot]]'?'<div class="feeditem shot-note">📸 '+(m.sender_id===user.id?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+new Date(m.created_at).toLocaleString()+'</div></div>':'<div class="feeditem" style="text-align:'+(m.sender_id===user.id?'right':'left')+'">'+esc(m.body)+'<div class="small">'+new Date(m.created_at).toLocaleString()+(m.sender_id===user.id?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>').join('');$('chatMessages').scrollTop=$('chatMessages').scrollHeight;if((r.data||[]).some(m=>m.receiver_id===user.id&&m.sender_id===chatUser&&m.read_at===null))sb.rpc('mark_chat_read',{p_other:chatUser}).then(()=>{},()=>{})}$('sendMessage').onclick=async()=>{let body=$('messageBody').value.trim();if(!body||!chatUser)return;const cm=$('chatMessages');cm.insertAdjacentHTML('beforeend','<div class="feeditem pend" style="text-align:right">'+esc(body)+'<div class="small">'+new Date().toLocaleString()+'<span class="ytk">🕓</span></div></div>');cm.scrollTop=cm.scrollHeight;$('messageBody').value='';let r=await sb.from('messages').insert({sender_id:user.id,receiver_id:chatUser,body});if(r.error){cm.querySelector('.pend:last-child')?.remove();$('messageBody').value=body;alert(r.error.message);return}await sb.rpc('create_notification',{p_user_id:chatUser,p_kind:'message',p_content:'sent you a message'});$('messageBody').value='';loadChat()};$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 async function logout(auto=false){clearTimeout(timeout);try{if(token)await rpc('yau_end_session',{p_token:token,p_platform:PLATFORM});await sb.auth.signOut()}catch(e){console.warn('release/signout',e)}try{localStorage.removeItem(TK);sessionStorage.removeItem(TK)}catch(_){}goLogin()}$('logout').onclick=()=>logout();init()})();</script><script>(()=>{const n=[...document.querySelectorAll('.nav')];n.forEach(b=>b.addEventListener('click',()=>n.forEach(x=>x.classList.toggle('active',x===b))));const home=()=>setTimeout(()=>{if(!document.querySelector('.panel.show'))n.forEach(x=>x.classList.toggle('active',x.dataset.section==='home'))},0);document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click',home));document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',home))})();</script><script>(()=>{
 const $=id=>document.getElementById(id);let sb,me,blocked=new Set(),saved=new Set(),cp,mp,tt,ac;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -539,10 +425,10 @@ async function share(a,id){const url=location.origin+location.pathname+'#post/'+
 async function blockUser(id,name){if(!confirm((name||'இவரை')+' block பண்ணவா? இவர் posts உங்களுக்கு தெரியாது.'))return false;const r=await sb.from('blocks').insert({blocker_id:me.id,blocked_id:id});if(r.error){fail(r.error);return false}blocked.add(id);document.querySelectorAll('#feed .post').forEach(a=>{if(a.dataset.uid===id)a.remove()});toast('🚫 Block ஆச்சு');return true}
 async function openCmt(id,uid){cp={id,uid};showP('commentsPanel');$('cmtBody').value='';await loadCmt()}
 async function loadCmt(){await YAUCM.load($('cmtList'),{postId:cp.id,ownerId:cp.uid})}
-async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML=window.__yauSk?window.__yauSk('pv'):'<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
+async function openPV(id){id=id||me.id;showP('pvPanel');mark('profile/'+id);const B=$('pvBody');B.innerHTML='<div class="empty">⏳</div>';const[p,a,b,n,s,f]=await Promise.all([sb.from('profiles_public').select('id,username,bio,area,avatar_url').eq('id',id).maybeSingle(),sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id),sb.from('posts').select('*',{count:'exact',head:true}).eq('user_id',id),sb.rpc('get_profile_privacy',{p_ids:[id]}),sb.from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',id).maybeSingle()]);const P=p.data;if(!P){B.innerHTML='<div class="empty">Profile கிடைக்கல</div>';return}const mine=id===me.id,fol=!!f.data,lock=!mine&&s.data?.[0]?.is_private&&!fol,ha=!mine&&(lock||s.data?.[0]?.hide_area);
 B.innerHTML='<div class="pvh"><div class="avatar big">'+av(P.avatar_url,P.username)+'</div><h3>'+esc(P.username)+'</h3>'+(ha?'':'<div class="small">📍 '+esc(P.area||'—')+'</div>')+'<p>'+esc(P.bio||'')+'</p><div class="row2">'+(mine?'<button class="btn secondary" id="pvEdit">✏️ Edit profile</button><button class="btn secondary" id="pvSet">⚙️ Privacy</button>':'<button class="btn" id="pvFol">'+(fol?'Following ✓':'Follow')+'</button><button class="btn secondary" id="pvMsg">✉️ Message</button><button class="btn danger" id="pvBlk" aria-label="Block">🚫</button>')+'</div><div class="stats"><button class="stat on" data-t="posts"><b>'+(n.count||0)+'</b>Posts</button><button class="stat" data-t="followers"><b>'+(a.count||0)+'</b>Followers</button><button class="stat" data-t="following"><b>'+(b.count||0)+'</b>Following</button></div></div><div id="pvList"></div>';
 if(!mine&&!fol){const rq=await sb.from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',id).maybeSingle();if(rq.data){const fb=$('pvFol');if(fb)fb.textContent='Request sent'}}
-const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML=window.__yauSk?window.__yauSk(t==='posts'?'grid':'rows'):'<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(60);if(window.__yauGrid){window.__yauGrid(L,r.data||[],P,mine);return}L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
+const tab=async t=>{B.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const L=$('pvList');L.innerHTML='<div class="empty">⏳</div>';if(t==='posts'){if(lock){L.innerHTML='<div class="empty">🔒 இது private account.<br>Follow பண்ணா posts தெரியும்.</div>';return}const r=await sb.from('posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(30);L.innerHTML=(r.data||[]).map(x=>mini(x,P)).join('')||'<div class="empty">இன்னும் posts இல்லை</div>';return}const fo=t==='followers',r=await sb.from('follows').select(fo?'follower_id':'following_id').eq(fo?'following_id':'follower_id',id),ids=(r.data||[]).map(x=>x[fo?'follower_id':'following_id']).filter(i=>!blocked.has(i)),m=await names(ids),hs=await hidden(ids);L.innerHTML=ids.map(i=>m[i]?prow(m[i],hs):'').join('')||'<div class="empty">யாருமில்லை</div>'};
 B.querySelectorAll('.stat').forEach(x=>x.onclick=()=>tab(x.dataset.t));tab('posts');
 if(mine){$('pvEdit').onclick=()=>$('openProfile').click();$('pvSet').onclick=openSet}else{$('pvFol').onclick=async e=>{const bt=e.currentTarget,on=bt.textContent.includes('✓');bt.disabled=true;const r=on?await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',id):await sb.rpc('follow_toggle',{p_target:id});if(r.error){bt.disabled=false;return fail(r.error)}if(!on&&r.data==='pending'){bt.textContent='Request sent';toast('Follow request அனுப்பப்பட்டது');return}openPV(id)};$('pvMsg').onclick=()=>chatWith(P.username);$('pvBlk').onclick=async()=>{if(await blockUser(id,P.username))closeAll()}}}
 function chatWith(name){$('tileMessages').click();const m=$('messageSearch');m.value=name;m.dispatchEvent(new Event('input'));let n=0;const t=setInterval(()=>{const b=[...document.querySelectorAll('#messagePeople .startchat')].find(x=>x.dataset.name===name);if(b||++n>15){clearInterval(t);if(b)b.click()}},200)}
@@ -564,10 +450,10 @@ function route(){const h=location.hash.slice(1).split('/');({profile:()=>openPV(
 const chips=(el,fn)=>{el.innerHTML=CH.map(c=>'<button type="button" class="chip">'+esc(c)+'</button>').join('');el.onclick=e=>{const b=e.target.closest('.chip');if(b)fn(b.textContent)}};
 async function start(){
 const[b,s]=await Promise.all([sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('saves').select('post_id').eq('user_id',me.id)]);(b.data||[]).forEach(x=>blocked.add(x.blocked_id));(s.data||[]).forEach(x=>saved.add(String(x.post_id)));
-const bi=(host,id)=>{const i=document.createElement('i');i.className='cnt hidden';i.id=id;host.appendChild(i)};bi($('tileAlerts'),'cntA');bi($('tileMessages'),'cntM');
+const bi=(host,id)=>{const i=document.createElement('i');i.className='cnt hidden';i.id=id;host.appendChild(i)};bi(document.querySelector('[data-section=alerts]'),'cntA');bi($('tileMessages'),'cntM');
 chips($('cChips'),t=>{const i=$('postBody');i.value=(i.value+' '+t).trim()+' ';i.focus()});chips($('sChips'),t=>{$('gSearch').value=t.startsWith('#')?t:t.split(' ')[1];runSearch()});
 $('memText').textContent=MEM[Math.floor(Date.now()/864e5)%MEM.length];$('memBtn').onclick=()=>{const i=$('postBody');i.value='📼 '+$('memText').textContent+' #90sKids ';i.focus();scrollTo({top:0,behavior:'smooth'})};
-$('tileAlerts').onclick=openAlerts;document.querySelector('[data-section=profile]').onclick=()=>openPV(me.id);$('tileProfile').onclick=()=>openPV(me.id);document.querySelector('[data-section=explore]').onclick=$('tileExplore').onclick=()=>openSearch();$('tileSaved').onclick=openSaved;$('tileSettings').onclick=openSet;
+$('tileAlerts').onclick=openAlerts;document.querySelector('[data-section=alerts]').onclick=openAlerts;$('tileProfile').onclick=()=>openPV(me.id);document.querySelector('[data-section=explore]').onclick=$('tileExplore').onclick=()=>openSearch();$('tileSaved').onclick=openSaved;$('tileSettings').onclick=openSet;
 $('tileMessages').addEventListener('click',async()=>{await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('kind','message').eq('read',false);counts()});
 document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',()=>mark('home')));document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click',e=>{if(e.target===p)mark('home')}));
 $('gSearch').oninput=()=>{clearTimeout(st);st=setTimeout(runSearch,300)};$('sEdit').onclick=()=>$('openProfile').click();
@@ -1049,12 +935,35 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
 <style>
 :root{--lcd:#FFC400}
 /* Alerts nav -> spinning old film-roll logo */
+.nav .frlogo{width:24px;height:24px;stroke:none;fill:none;animation:frspin 6s linear infinite}
 @keyframes frspin{to{transform:rotate(1turn)}}
 #messageSearch,#messagePeople{display:none!important}
 #reqBox .feeditem:not(.frfx)>b,.note[data-k=message]:not(.frfx) .nt>b{visibility:hidden}
+/* Video-only reel page */
+.frp{position:fixed;inset:0;z-index:85;background:#0d0a05;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.frp.open{display:flex}
+.frp::before,.frp::after{content:"";position:absolute;top:58px;bottom:0;width:10px;background:repeating-linear-gradient(180deg,rgba(255,196,0,.9) 0 16px,transparent 16px 30px);border-radius:2px;z-index:2;pointer-events:none}
+.frp::before{left:6px}.frp::after{right:6px}
+.frh{display:flex;align-items:center;gap:10px;padding:8px 20px;height:58px;color:var(--lcd)}
+.frh .frlogo{width:34px;height:34px;color:var(--lcd);animation:frspin 6s linear infinite;flex:none}
+.frh b{flex:1;font:400 1.1rem 'DotGothic16','Latha',monospace;color:var(--lcd);letter-spacing:.05em}
+.frh button{position:relative}
+.frbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 .68rem/18px sans-serif;text-align:center;padding:0 4px}
+.frs{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 24px;overscroll-behavior:contain}
 .frc{height:calc(100dvh - 66px - env(safe-area-inset-top,0px));scroll-snap-align:start;scroll-snap-stop:always;position:relative;padding:4px 0}
 .frc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:12px;display:block}
+.fri{position:absolute;left:10px;right:76px;bottom:18px;color:var(--lcd);font:400 1.05rem 'DotGothic16','Latha',monospace;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px rgba(255,196,0,.5)}
+.fri small{display:block;color:#fff;font:.85rem 'Latha','Mukta Malar',sans-serif;letter-spacing:0;margin-top:4px;overflow-wrap:anywhere}
+.fra{position:absolute;right:6px;bottom:24px;display:grid;gap:10px}
+.fra button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(23,18,10,.72);color:var(--lcd);font-size:1.3rem;line-height:1.1;display:grid;place-items:center;align-content:center}
+.fra button span{font-size:.7rem}.fra .on{color:#ff5a4f}
+.frcm{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:none;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:5}.frcm.open{display:flex}
+.frcl{overflow:auto;flex:1;margin:8px 0}
+.frcr{padding:8px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+.frcr b{font-family:'DotGothic16',monospace;color:var(--ink);font-weight:400;margin-right:6px}
 
+/* footer dates + cinema-poster 'last day' stamp */
+.fri{bottom:76px!important}
+.frft{position:absolute;left:10px;right:76px;bottom:14px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.62);color:var(--lcd);font:.78rem/1.5 'DotGothic16','Latha',monospace;border-top:1px dashed rgba(255,196,0,.6)}
 .frdt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;padding:7px 12px;border-radius:12px;background:var(--mint);color:var(--ink);font-size:.82rem;font-weight:600}
 .frlast{display:inline-block;margin:10px 0 0;transform:rotate(-3deg);padding:6px 18px;background:linear-gradient(180deg,#ffe27a,#f5a524);color:#b00020;font:900 1.4rem/1.15 'Mukta Malar','Latha',sans-serif;border:3px solid #b00020;border-radius:6px;outline:3px dotted #fff;outline-offset:-8px;box-shadow:0 0 0 3px #ffe27a,0 8px 16px rgba(0,0,0,.35);text-shadow:1px 1px 0 #fff;letter-spacing:.02em;animation:frblink 1.1s steps(2) infinite}
 .frlast.frtop{position:absolute;top:16px;left:12px;z-index:3;margin:0}
@@ -1101,13 +1010,73 @@ window.__yauRL=RL;window.__yauAL=idents;window.__TK1="<svg viewBox=\"0 0 18 11\"
 const err=e=>{const m=e.message||String(e);say(/LIMIT_/.test(m)?'இன்னைக்கு limit முடிஞ்சுது. நாளைக்கு வாங்க!':/relation|does not exist|schema cache|policy/i.test(m)?'⚠️ setup_reel_privacy.sql-ஐ Supabase-ல் run பண்ணுங்க':m)};
 
 /* ---------- UI ---------- */
+function ui(){document.body.insertAdjacentHTML('beforeend','<section class="frp" id="frP" aria-label="Reel"><div class="frh">'+LOGO('frlogo')+'<b>ரீல் · REEL</b><button class="close" id="frBell" aria-label="Notifications">🔔<i class="frbadge hidden" id="frBd"></i></button><button class="close" id="frX" aria-label="Close">×</button></div><div class="frs" id="frS"></div><div class="frcm" id="frCm"><div class="head"><h2>💬 கருத்துகள்</h2><button class="close" id="frCx" aria-label="Close">×</button></div><div class="frcl small" id="frCl" style="color:var(--muted)">💌 உங்க கருத்து video போட்டவருக்கு மட்டும் போகும். உங்க பேர் தெரியாது.</div><div class="composer"><input id="frCi" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" id="frCs">Send</button></div></div></section>')}
+function nav(){const b=document.querySelector('.nav[data-section="alerts"]');if(!b)return;const s=b.querySelector('svg');if(s)s.outerHTML=LOGO('frlogo');const sp=b.querySelector('span');if(sp)sp.textContent='Reel';b.setAttribute('aria-label','Reel')}
+const setActive=on=>document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.section===(on?'alerts':'home')));
 
 /* ---------- Reel (videos only: random number each time, no names, seen-once, 15-day life) ---------- */
 const DAYS=15,SEEN=new Set();let SK='',curId=null;
+const alias=()=>'YRU:-'+(Math.floor(Math.random()*90000)+10000);
+const daysLeft=d=>Math.max(1,Math.ceil(DAYS-(Date.now()-new Date(d))/864e5));
 const MONT=['ஜன','பிப்','மார்','ஏப்','மே','ஜூன்','ஜூலை','ஆக','செப்','அக்','நவ','டிச'],fmtD=d=>{d=new Date(d);return d.getDate()+' '+MONT[d.getMonth()]+' '+d.getFullYear()};
+function markSeen(id){id=String(id);if(SEEN.has(id))return;SEEN.add(id);try{localStorage.setItem(SK,JSON.stringify([...SEEN].slice(-500)))}catch(_){}
+ sb.from('reel_seen').upsert({user_id:me.id,post_id:id},{onConflict:'user_id,post_id',ignoreDuplicates:true}).then(r=>{if(r.error)console.warn('seen',r.error.message)})}
+async function openReel(focus){$('frP').classList.add('open');document.body.style.overflow='hidden';setActive(true);history.replaceState(null,'','#reel');clearInterval(keep);keep=setInterval(()=>document.dispatchEvent(new Event('pointerdown')),60000);
+ sb.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false).then(r=>{const n=r.count||0,b=$('frBd');b.textContent=n>99?'99+':n;b.classList.toggle('hidden',!n)});
+ await loadReel(focus)}
+function closeReel(){document.querySelectorAll('#frS video').forEach(v=>v.pause());document.querySelectorAll('#frS .frc').forEach(c=>clearTimeout(c._t));$('frP').classList.remove('open');$('frCm').classList.remove('open');document.body.style.overflow='';clearInterval(keep);setActive(false);if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
+async function loadReel(focus){const S=$('frS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';SK='yau_reel_seen_'+me.id;
+ try{JSON.parse(localStorage.getItem(SK)||'[]').forEach(x=>SEEN.add(String(x)))}catch(_){}
+ const cut=new Date(Date.now()-DAYS*864e5).toISOString();
+ const[p,b,f,sn]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').gte('created_at',cut).order('created_at',{ascending:false}).limit(200),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id),sb.from('reel_seen').select('post_id').eq('user_id',me.id).limit(2000)]);
+ (sn.data||[]).forEach(x=>SEEN.add(String(x.post_id)));
+ const bl=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));
+ const v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!bl.has(x.user_id)&&x.user_id!==me.id&&!SEEN.has(String(x.id)));
+ const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
+ posts=v.filter(x=>!priv.has(x.user_id)||fo.has(x.user_id));
+ const recentLikes=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank={};(recentLikes.data||[]).forEach(x=>rank[x.post_id]=(rank[x.post_id]||0)+1);posts.sort((a,b)=>(rank[b.id]||0)-(rank[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
+ if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">எல்லா video-வும் பார்த்தாச்சு 🎞️<br>புதுசு வந்தா இங்க வரும்</div>';return}
+ const ids=posts.map(x=>x.id),lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).in('post_id',ids),my=new Set((lk.data||[]).map(x=>String(x.post_id)));
+ S.innerHTML=posts.map(x=>{const L=my.has(String(x.id));return '<div class="frc" data-id="'+esc(x.id)+'"><video playsinline preload="none" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+alias()+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra"><button data-a="like" class="'+(L?'on':'')+'" aria-label="Like"'+(L?' disabled':'')+'><b>'+(L?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
+ posts.forEach(x=>{delete x.user_id});
+ posts.slice(0,4).forEach(x=>{if(String(x.image_url||'').startsWith('yau-media://'))window.YAU_MEDIA.playSources(String(x.image_url).slice(12).replace(/\.mp4$/i,'')).catch(()=>{})});
+ io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,v=c.querySelector('video');if(e.isIntersecting){arm(c).then(()=>{arm(c.nextElementSibling);arm(c.nextElementSibling&&c.nextElementSibling.nextElementSibling,'meta');v.dataset.act=1;v.muted=!snd;v.play().catch(()=>{});clearTimeout(c._t);c._t=setTimeout(()=>markSeen(c.dataset.id),2500)}).catch(err=>console.warn('R2 reel playback',err))}else{delete v.dataset.act;v.pause();clearTimeout(c._t)}}),{root:S,threshold:.65});
+ S.querySelectorAll('.frc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})});v.addEventListener('ended',()=>{if(c.dataset.own==='1'){v.currentTime=0;v.play().catch(()=>{})}});window.yauUltra&&window.yauUltra(c)});
+ if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
 /* ---------- open ONE post's video in the reel (from the post feed) ---------- */
-window.__yauReelOpen=id=>window.__yauPlayModal&&window.__yauPlayModal(id);window.__yauSetSnd=x=>{snd=!!x};window.__yauGetSnd=()=>snd;
+async function openPost(id){
+ const P=$('frP'),S=$('frS');
+ P.classList.add('open');document.body.style.overflow='hidden';setActive(true);history.replaceState(null,'','#reel');
+ clearInterval(keep);keep=setInterval(()=>document.dispatchEvent(new Event('pointerdown')),60000);
+ S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
+ try{
+  const r=await sb.from('posts').select('id,user_id,body,image_url,created_at').eq('id',id).maybeSingle(),x=r.data;
+  if(!x||!x.image_url||!String(x.image_url).startsWith('yau-media://')){closeReel();return}
+  const own=x.user_id===me.id;let liked=false;
+  if(!own){const lk=await sb.from('reel_likes').select('post_id').eq('user_id',me.id).eq('post_id',x.id);liked=!!(lk.data&&lk.data.length)}
+  S.innerHTML='<div class="frc" data-id="'+esc(x.id)+'" data-own="'+(own?1:0)+'"><video playsinline preload="auto" muted data-src="'+esc(x.image_url)+'"></video><div class="fri">'+(own?'':alias())+'<small>'+esc((x.body||'').slice(0,120))+'</small></div>'+reelFoot(x.created_at)+'<div class="fra">'+(own?'':'<button data-a="like" class="'+(liked?'on':'')+'" aria-label="Like"'+(liked?' disabled':'')+'><b>'+(liked?'❤️':'🤍')+'</b></button><button data-a="cmt" aria-label="Comment">💬</button>')+'<button data-a="shr" aria-label="Share">↗️</button></div></div>';
+  const c=S.firstChild,v=c.querySelector('video');
+  io&&io.disconnect();
+  await arm(c);window.yauUltra&&window.yauUltra(c);
+  v.dataset.act=1;v.muted=!snd;v.loop=own;
+  v.play().catch(()=>{});
+  if(!own){clearTimeout(c._t);c._t=setTimeout(()=>markSeen(x.id),2500)}
+ }catch(e){console.warn('openPost',e);closeReel()}
+}
+window.__yauReelOpen=openPost;window.__yauSetSnd=x=>{snd=!!x};window.__yauGetSnd=()=>snd;
+function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 function wire(){
+ document.addEventListener('click',e=>{if(e.target.closest('.nav[data-section="alerts"]')){e.stopImmediatePropagation();e.preventDefault();openReel()}},true);
+ $('frX').onclick=closeReel;$('frCx').onclick=()=>$('frCm').classList.remove('open');
+ $('frBell').onclick=()=>{closeReel();$('tileAlerts').click()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('frP').classList.contains('open'))closeReel()});
+ $('frS').addEventListener('click',async e=>{const b=e.target.closest('.fra button'),c=e.target.closest('.frc');if(!c)return;const id=c.dataset.id;
+  if(!b){return}
+  const k=b.dataset.a;
+  if(k==='like'){if(b.classList.contains('on'))return;b.disabled=true;const r=await sb.from('reel_likes').insert({post_id:id,user_id:me.id});if(r.error){b.disabled=false;return err(r.error)}b.classList.add('on');b.querySelector('b').textContent='❤️';say('❤️ video போட்டவருக்கு மட்டும் போச்சு')}
+  else if(k==='cmt'){curId=id;$('frCi').value='';$('frCm').classList.add('open');$('frCi').focus()}else if(k==='shr')shareReel(id)});
+ $('frCs').onclick=async()=>{const body=$('frCi').value.trim();if(!body||!curId)return;const b=$('frCs');b.disabled=true;const r=await sb.from('reel_comments').insert({post_id:curId,user_id:me.id,body});b.disabled=false;if(r.error)return err(r.error);$('frCi').value='';$('frCm').classList.remove('open');say('💌 அனுப்பியாச்சு — video போட்டவருக்கு மட்டும்')};
+ addEventListener('hashchange',()=>{const h=location.hash.slice(1).split('/');if(h[0]==='reel'&&!$('frP').classList.contains('open'))openReel(h[1])});
  document.addEventListener('click',e=>{if(e.target.closest('#createPost')){const v=$('postBody').value.trim();if(v){pending=v;pendingAt=Date.now()}}},true);
 }
 
@@ -1148,6 +1117,7 @@ async function packVid(f){
   return new File([b],(f.name.replace(/\.[^.]+$/,'')||'video')+(mt.startsWith('video/mp4')?'.mp4':'.webm'),{type:b.type})
  }catch(e){console.warn('pack',e);return f}
  finally{clearInterval(wd);clearInterval(ti);try{v.remove()}catch(_){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(_){}}}
+async function arm(c,lvl){const v=c&&c.querySelector&&c.querySelector('video');if(v&&!v.getAttribute('src')&&v.dataset.src){const raw=v.dataset.src;if(raw.startsWith('yau-media://')){const id=raw.slice(12).replace(/\.mp4$/i,'');try{const q=await window.YAU_MEDIA.playSources(id);v.dataset.hi=q.url;v.dataset.low=q.low||'';v.preload=lvl==='meta'?'metadata':'auto';v.src=q.url}catch(_){}}else{v.preload='auto';v.src=raw}}}
 function lazyVids(){document.querySelectorAll('#feed video:not([data-pn])').forEach(v=>{v.dataset.pn=1;v.preload='auto';v.setAttribute('preload','auto');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');try{v.load()}catch(_){}})}
 
 /* ---------- Bhogi banner ---------- */
@@ -1182,6 +1152,7 @@ async function chatInit(){
 const BH=new Date('2027-01-13T00:30:00+05:30').getTime(),DT={};
 function expiry(c,vid){let e=vid?new Date(c).getTime()+DAYS*864e5:Infinity;return e}
 const isLast=e=>isFinite(e)&&e-Date.now()<=864e5;
+function reelFoot(c){const e=expiry(c,true),n=Math.max(1,Math.ceil((e-Date.now())/864e5));return '<div class="frft"><div>📅 போட்டது: '+fmtD(c)+'</div><div>🗑️ அழியும்: '+fmtD(e)+' · ⏳ '+n+' நாள்</div></div>'+(isLast(e)?'<div class="frlast frtop">இன்றே கடைசி!</div>':'')}
 function postFoot(c,vid){const e=expiry(c,vid);return '<div class="frdt"><span>📅 போட்டது: '+fmtD(c)+'</span>'+(isFinite(e)?'<span>🗑️ அழியும்: '+fmtD(e)+(vid?'':' (போகி)')+'</span>':'')+'</div>'+(isLast(e)?'<div class="frlast">இன்றே கடைசி!</div>':'')}
 async function feedFooters(){const arts=[...$('feed').querySelectorAll('article.post:not([data-ft])')];if(!arts.length)return;arts.forEach(a=>a.dataset.ft=1);
  const need=[...new Set(arts.map(a=>a.dataset.id).filter(id=>!(id in DT)))];
@@ -1205,8 +1176,8 @@ function attach(){document.querySelectorAll('#feed article.post:not([data-k])').
 
 /* ---------- boot ---------- */
 const t=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.contains('hidden'))return;clearInterval(t);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(!me)return;
- wire();chatInit();new MutationObserver(lazyVids).observe($('feed'),{childList:true,subtree:true});lazyVids();window.__yauPack={img:packImg,vid:packVid};window.__yauX={expiry,fmtD,isLast};
- const h=location.hash.slice(1).split('/');if(h[0]==='reel'&&h[1])setTimeout(()=>{window.__yauPlayModal&&window.__yauPlayModal(h[1]);history.replaceState(null,'','#home')},1500)},300);
+ ui();nav();wire();chatInit();new MutationObserver(lazyVids).observe($('feed'),{childList:true,subtree:true});lazyVids();window.__yauPack={img:packImg,vid:packVid};window.__yauX={expiry,fmtD,isLast};
+ const h=location.hash.slice(1).split('/');if(h[0]==='reel')openReel(h[1])},300);
 })();
 </script>
 <!-- ===== Yenga Area FULL add-on (replaces yenga_addon.html + yenga_addon2.html) =====
@@ -1316,7 +1287,7 @@ body,button,input,textarea,select,.brand small,#gBox{font-family:'Latha','Mukta 
 .toast{background:rgba(20,16,0,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,196,0,.5);color:var(--lcd);font-family:'DotGothic16','Latha',monospace;text-shadow:0 0 6px rgba(255,196,0,.6)}
 
 /* footer Alerts button = old film-roll logo */
-
+.nav[data-section=alerts] svg{animation:rspin 8s linear infinite}
 
 /* header ticker: hidden until a message / notification arrives */
 .tk{max-width:1320px;margin:0 auto;padding:0 16px;max-height:0;opacity:0;overflow:hidden;display:flex;align-items:center;gap:8px;transition:max-height .4s,opacity .3s,padding .4s}
@@ -1344,6 +1315,19 @@ body,button,input,textarea,select,.brand small,#gBox{font-family:'Latha','Mukta 
 .dp button{border:0;border-radius:14px;background:rgba(255,196,0,.18);color:var(--lcd);font-size:1.4rem}.dp button:active{background:var(--lcd);color:#17120a}
 .dp .u{grid-column:2}.dp .l{grid-column:1;grid-row:2}.dp .d{grid-column:2;grid-row:2}.dp .r{grid-column:3;grid-row:2}
 
+/* film-roll reel page */
+.rlp{position:fixed;inset:0;z-index:85;background:#0d0a05;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.rlp.open{display:flex}
+.rlp::before,.rlp::after{content:"";position:absolute;top:58px;bottom:0;width:10px;background:repeating-linear-gradient(180deg,rgba(255,196,0,.9) 0 16px,transparent 16px 30px);border-radius:2px;z-index:2}
+.rlp::before{left:6px}.rlp::after{right:6px}
+.rlh{display:flex;align-items:center;gap:10px;padding:8px 20px;height:58px;color:var(--lcd)}.rlh svg{width:34px;height:34px;color:var(--lcd);animation:rspin 6s linear infinite}.rlh b{flex:1;font:1.1rem 'DotGothic16','Latha',monospace;font-weight:400}
+.rls{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 24px}
+.rlc{height:calc(100dvh - 66px - env(safe-area-inset-top,0px));scroll-snap-align:start;position:relative;padding:4px 0}
+.rlc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:12px;display:block}
+.rli{position:absolute;left:10px;right:76px;bottom:18px;color:var(--lcd);font:1rem 'DotGothic16','Latha',monospace;text-shadow:0 1px 3px #000,0 0 6px rgba(255,196,0,.5)}.rli small{display:block;color:#fff;font:.85rem 'Latha','Mukta Malar',sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.rla{position:absolute;right:6px;bottom:24px;display:grid;gap:10px}
+.rla button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(23,18,10,.72);color:var(--lcd);font-size:1.3rem;line-height:1.1;display:grid;place-items:center;align-content:center}.rla button span{font-size:.7rem}.rla .on{color:#ff5a4f}
+.rlcm{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:none;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:5}.rlcm.open{display:flex}
+.rlcl{overflow:auto;flex:1;margin:8px 0}.rlcr{padding:8px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}.rlcr b{font-family:'DotGothic16',monospace;color:var(--ink);font-weight:400;margin-right:6px}
 
 /* empathy characters under posts */
 .kidwrap{display:flex;gap:10px;align-items:center;margin:12px 0 0;padding:10px;border-radius:18px;background:rgba(255,248,228,.7);border:1px dashed var(--gold);perspective:420px;cursor:pointer}
@@ -1399,9 +1383,11 @@ async function nm(ids){ids=[...new Set(ids.filter(Boolean))];const m={};if(!ids.
 /* ---------- build UI ---------- */
 function ui(){
  document.querySelector('header').insertAdjacentHTML('beforeend','<div class="tk" id="tk"><button class="tkb" id="tkBell" aria-label="தபால் பெட்டி">🔔</button><div class="tkv" id="tkv" role="button" tabindex="0" aria-label="புது அறிவிப்பு — இடப்பக்கம் தள்ளுங்க"><div class="tkt" id="tkt"></div></div></div>');
-  document.body.insertAdjacentHTML('beforeend',
+ const ns=document.querySelector('[data-section=alerts] svg');if(ns)ns.outerHTML=LOGO;
+ document.body.insertAdjacentHTML('beforeend',
  '<div class="ntbd" id="ntBd"></div><aside class="ntp" id="ntP" aria-label="தபால் பெட்டி"><div class="nth"><h2>📮 தபால் பெட்டி</h2><button class="close" id="ntX" aria-label="Close">×</button></div><button class="btn secondary" id="ntAll" style="width:100%">எல்லாம் படிச்சாச்சு ✓</button><div id="ntList"></div>'+
- '<div class="gm"><b>🎮 பாம்பு · 1 Player</b><canvas id="gmC" width="256" height="256"></canvas><div class="gsc" id="gmS">SCORE 0 · BEST 0</div><button class="btn" id="gmGo" style="margin-top:8px;width:100%">▶ ஆரம்பி</button><div class="dp"><button class="u" data-d="u" aria-label="Up">▲</button><button class="l" data-d="l" aria-label="Left">◀</button><button class="d" data-d="d" aria-label="Down">▼</button><button class="r" data-d="r" aria-label="Right">▶</button></div></div></aside>')}
+ '<div class="gm"><b>🎮 பாம்பு · 1 Player</b><canvas id="gmC" width="256" height="256"></canvas><div class="gsc" id="gmS">SCORE 0 · BEST 0</div><button class="btn" id="gmGo" style="margin-top:8px;width:100%">▶ ஆரம்பி</button><div class="dp"><button class="u" data-d="u" aria-label="Up">▲</button><button class="l" data-d="l" aria-label="Left">◀</button><button class="d" data-d="d" aria-label="Down">▼</button><button class="r" data-d="r" aria-label="Right">▶</button></div></div></aside>'+
+ '<section class="rlp" id="rlP" aria-label="ரீல்"><div class="rlh">'+LOGO+'<b>ரீல் · REEL</b><span class="small" id="rlHint" style="color:#fff"></span><button class="close" id="rlX" aria-label="Close">×</button></div><div class="rls" id="rlS"></div><div class="rlcm" id="rlCm"><div class="nth"><h2>💬 கருத்துகள்</h2><button class="close" id="rlCx" aria-label="Close">×</button></div><div class="rlcl" id="rlCl"></div><div class="composer"><input id="rlCi" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" id="rlCs">Send</button></div></div></section>')}
 
 /* ---------- ticker: only when a message/notification ARRIVES ---------- */
 const Q=[];let busy=false,ab=false,y0=0;
@@ -1437,6 +1423,26 @@ function turn(k){const d=D[k];if(d&&dir&&(d.x!==-dir.x||d.y!==-dir.y))nd=d}
 
 /* ---------- film-roll reel page (opened by the footer film-roll button) ---------- */
 let snd=false,io,cur=null,posts=[];
+async function openReel(focus){$('rlP').classList.add('open');history.replaceState(null,'','#reel');await loadReel(focus)}
+function closeReel(){document.querySelectorAll('#rlS video').forEach(v=>v.pause());$('rlP').classList.remove('open');$('rlCm').classList.remove('open');if(location.hash.startsWith('#reel'))history.replaceState(null,'','#home')}
+async function loadReel(focus){const S=$('rlS');S.innerHTML='<div class="empty" style="color:var(--lcd)">⏳</div>';
+ const[p,b,f]=await Promise.all([sb.from('posts').select('id,user_id,body,image_url,created_at,media_duration_seconds').order('created_at',{ascending:false}).limit(100),sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),sb.from('follows').select('following_id').eq('follower_id',me.id)]);
+ const blk=new Set((b.data||[]).map(x=>x.blocked_id)),fo=new Set((f.data||[]).map(x=>x.following_id));let v=(p.data||[]).filter(x=>x.image_url&&V.test(x.image_url)&&Number.isFinite(x.media_duration_seconds)&&x.media_duration_seconds<60&&!blk.has(x.user_id));
+ const st=v.length?await sb.rpc('get_profile_privacy',{p_ids:[...new Set(v.map(x=>x.user_id))]}):{data:[]},priv=new Set((st.data||[]).filter(x=>x.is_private).map(x=>x.user_id));
+ posts=v.filter(x=>x.user_id===me.id||!priv.has(x.user_id)||fo.has(x.user_id));
+ const recentLikes2=posts.length?await sb.from('reel_likes').select('post_id').gte('created_at',new Date(Date.now()-86400000).toISOString()).in('post_id',posts.map(x=>x.id)):{data:[]};const rank2={};(recentLikes2.data||[]).forEach(x=>rank2[x.post_id]=(rank2[x.post_id]||0)+1);posts.sort((a,b)=>(rank2[b.id]||0)-(rank2[a.id]||0)||new Date(b.created_at)-new Date(a.created_at));posts=posts.slice(0,20);
+ if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
+ const ids=posts.map(x=>x.id);await regs(posts.map(x=>x.user_id));$('rlHint').textContent=regErr?'⚠️ SQL run பண்ணுங்க':'';
+ await Promise.all(posts.map(async x=>{if(String(x.image_url||'').startsWith('yau-media://')){const aid=String(x.image_url).slice(12).replace(/\.mp4$/i,'');try{x._playUrl=(await window.YAU_MEDIA.playSources(aid)).url}catch(_){x._gone=1}}else x._playUrl=x.image_url}));posts=posts.filter(x=>!x._gone);if(!posts.length){S.innerHTML='<div class="empty" style="color:var(--lcd);font-family:DotGothic16,monospace">இன்னும் video இல்ல</div>';return}
+ const[l,c]=await Promise.all([sb.from('likes').select('post_id,user_id').in('post_id',ids),sb.from('comments').select('post_id').in('post_id',ids)]),lk={},cm={},my=new Set();
+ (l.data||[]).forEach(x=>{lk[x.post_id]=(lk[x.post_id]||0)+1;if(x.user_id===me.id)my.add(String(x.post_id))});(c.data||[]).forEach(x=>cm[x.post_id]=(cm[x.post_id]||0)+1);
+ S.innerHTML=posts.map(x=>{const Lk=my.has(String(x.id)),n=lk[x.id]||0;return '<div class="rlc" data-id="'+x.id+'" data-uid="'+x.user_id+'"><video loop playsinline preload="none" muted src="'+esc(x._playUrl||x.image_url)+'"></video><div class="rli">'+R(REG[x.user_id])+'<small>'+esc((x.body||'').slice(0,120))+'</small></div><div class="rla"><button data-a="like" data-n="'+n+'" class="'+(Lk?'on':'')+'" aria-label="Like"><b>'+(Lk?'❤️':'🤍')+'</b><span>'+(n||'')+'</span></button><button data-a="cmt" data-n="'+(cm[x.id]||0)+'" aria-label="Comments">💬<span>'+(cm[x.id]||'')+'</span></button><button data-a="shr" aria-label="Share">↗️</button></div></div>'}).join('');
+ io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector('video');if(e.isIntersecting){v.dataset.act=1;v.muted=!snd;v.play().catch(()=>{})}else{delete v.dataset.act;v.pause()}}),{root:S,threshold:.65});
+ S.querySelectorAll('.rlc').forEach(c=>{io.observe(c);const v=c.querySelector('video');v.addEventListener('loadeddata',()=>{if(v.dataset.act)v.play().catch(()=>{})})});
+ if(focus)S.querySelector('[data-id="'+CSS.escape(focus)+'"]')?.scrollIntoView()}
+async function openCm(id){cur=posts.find(x=>String(x.id)===String(id));$('rlCm').classList.add('open');$('rlCi').value='';await loadCm()}
+async function loadCm(){await YAUCM.load($('rlCl'),{postId:cur.id,ownerId:cur.user_id,reg:true,onProfile:()=>$('rlX').click()})}
+function shareReel(id){window.YAU&&YAU.share.go({id:id,kind:'reel',text:''})}
 
 /* ---------- empathy characters ---------- */
 const SEVERE=/(suicide|kill myself|end my life|want to die|தற்கொலை|சாகணும்|சாகப்போறேன்|சாக போறேன்|உயிரை மாய்)/i;
@@ -1486,6 +1492,13 @@ function wire(){
  let g0=null;const gc=$('gmC');gc.addEventListener('pointerdown',e=>g0=[e.clientX,e.clientY]);gc.addEventListener('pointerup',e=>{if(!g0)return;const dx=e.clientX-g0[0],dy=e.clientY-g0[1];g0=null;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'))});
  /* footer film-roll button opens the reel (capture phase, so it wins over the old Alerts handler) */
  
+ $('rlX').onclick=closeReel;$('rlCx').onclick=()=>$('rlCm').classList.remove('open');
+ $('rlS').addEventListener('click',async e=>{const b=e.target.closest('.rla button'),c=e.target.closest('.rlc');if(!c)return;const id=c.dataset.id,uid=c.dataset.uid;
+  if(!b){if(e.target.tagName==='VIDEO'){snd=!snd;e.target.muted=!snd;say(snd?'🔊':'🔇')}return}
+  const k=b.dataset.a;
+  if(k==='like'){const on=b.classList.contains('on'),n=+b.dataset.n;b.disabled=true;const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id,user_id:me.id});b.disabled=false;if(r.error)return alert(r.error.message);b.classList.toggle('on',!on);b.dataset.n=n+(on?-1:1);b.querySelector('b').textContent=on?'🤍':'❤️';b.querySelector('span').textContent=b.dataset.n>0?b.dataset.n:'';if(!on&&uid!==me.id)sb.rpc('create_notification',{p_user_id:uid,p_kind:'like',p_content:'liked your post',p_post:Number(id)})}
+  else if(k==='cmt')openCm(id);else if(k==='shr')shareReel(id)});
+ $('rlCs').onclick=async()=>{const body=$('rlCi').value.trim();if(!body||!cur)return;const r=await sb.from('comments').insert({post_id:cur.id,user_id:me.id,body});if(r.error)return alert(r.error.message);$('rlCi').value='';if(cur.user_id!==me.id)sb.rpc('create_notification',{p_user_id:cur.user_id,p_kind:'comment',p_content:body.slice(0,120),p_post:Number(cur.id)});const c=document.querySelector('#rlS [data-id="'+cur.id+'"] [data-a=cmt]');if(c){c.dataset.n=+c.dataset.n+1;c.querySelector('span').textContent=c.dataset.n}loadCm()};
  
 }
 const w=setInterval(async()=>{if(!window.__sb||$('app').classList.contains('hidden'))return;clearInterval(w);sb=window.__sb;me=(await sb.auth.getUser()).data.user;if(!me)return;
@@ -1676,7 +1689,7 @@ const api=YAU.api={sb:null,me:null,name:'Member',avatar:'',_t:0,
 
 /* ---------------- back (mobile Back button) ---------------- */
 const back=YAU.back={last:0,
- layers:[['#pvLb.on',el=>el.classList.remove('on')],['#yauPM.open',()=>window.__yauPMClose&&window.__yauPMClose()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
+ layers:[['#frCm.open',()=>$('frCx').click()],['#yauPM.open',()=>window.__yauPMClose&&window.__yauPMClose()],['#frP.open',()=>$('frX').click()],['#ntP.open',()=>$('ntX').click()],['#snP.open',()=>$('snX').click()],['#wmP.open',()=>$('wmBd').click()],
   ['.rm.show',el=>el.classList.remove('show')],['#crPage.open',()=>YAU.create.close()],['.cmp.open',()=>$('cmpX').click()],['.panel.show',el=>el.classList.remove('show')]],
  closeTop(){for(const[s,f]of back.layers){const el=document.querySelector(s);if(el){f(el);return true}}return false},
  init(){const keep=()=>history.pushState({yau:1},'',location.href);keep();
@@ -1714,7 +1727,7 @@ const pop=YAU.pop={
    e.style.setProperty('--dx',Math.cos(a)*r+'px');e.style.setProperty('--dy',(Math.sin(a)*r-30)+'px');e.style.setProperty('--r',(Math.random()*80-40)+'deg');document.body.appendChild(e);setTimeout(()=>e.remove(),1000)}},
  at(el,list,n){const r=el.getBoundingClientRect();pop.burst(r.left+r.width/2,r.top+r.height/2,list,n)},
  init(){const H=['❤️','💖','💘','✨','💛'],watch=(root)=>new MutationObserver(ms=>ms.forEach(m=>{const t=m.target;if(t.matches&&t.matches('.act[data-a="like"].on,.pda [data-a="like"].on,.fra button.on')&&!(m.oldValue||'').split(' ').includes('on'))pop.at(t,H,9)})).observe(root,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
-  watch($('feed'));watch(document.body.querySelector('#pdPanel')||$('feed'));
+  watch($('feed'));watch($('frS'));watch(document.body.querySelector('#pdPanel')||$('feed'));
   const st=$('status');if(st)new MutationObserver(()=>{if(st.textContent==='Posted!')pop.burst(innerWidth/2,innerHeight/3,['🎉','✨','📼','🎊','⭐','💛'],16)}).observe(st,{childList:true,characterData:true,subtree:true})}};
 
 /* ---------------- tokens: [[s:id]] -> animated 80s/90s character ---------------- */
@@ -1755,7 +1768,6 @@ const detail=YAU.detail={id:null,
     +'<div class="pda"><button data-a="like" class="'+(my?'on':'')+'"><b>'+(my?'❤️':'🤍')+'</b> <span>'+detail.cnt.l+'</span></button><button data-a="shr">↗️ <span>'+detail.cnt.s+'</span></button></div>'
     +'<div id="pdCm"></div>'
     +'<div class="composer" style="margin-top:10px"><input id="pdIn" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" data-a="send">Send</button></div>';
-   await yauRenderPreviewInDetail(P.body||'',B.querySelector('.pdb'));
    await YAUCM.load($('pdCm'),{postId:P.id,ownerId:P.user_id})}
   catch(e){B.innerHTML='<div class="empty">'+esc(api.hint(e))+'</div>'}},
  async click(e){const b=e.target.closest('[data-a]');if(!b||!detail.P)return;const P=detail.P,k=b.dataset.a;
@@ -2213,18 +2225,18 @@ function addButtons(){
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
- const pad=12,d=Math.max(100,Math.round(Math.min(w,h)*.19)),r=d/2,cv=g.canvas,bh=d+pad*2;
+ const pad=9,d=Math.max(64,Math.round(Math.min(w,h)*.12)),r=d/2,cv=g.canvas,bh=d+pad*2;
  cv.__n=(cv.__n||0)+1;
  if(cv.__n%20===1){try{const dt=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dt.length;i+=64){t+=.299*dt[i]+.587*dt[i+1]+.114*dt[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140,col=light?'#0B3B3C':'#FFD23F',txt=light?'#111111':'#FFFFFF',sh=light?'rgba(255,255,255,.75)':'rgba(0,0,0,.7)',cx=pad+r,cy=h-pad-r;
  g.save();g.shadowColor=sh;g.shadowBlur=2;g.strokeStyle=col;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  /* seal: double ring, VRPAIData on the arc, VR in centre, 3 dots at the bottom (background transparent) */
- g.globalAlpha=1;g.save();g.shadowBlur=0;g.fillStyle=light?'rgba(255,255,255,.82)':'rgba(0,0,0,.6)';g.beginPath();g.arc(cx,cy,r,0,6.2832);g.fill();g.restore();g.lineWidth=Math.max(1.5,d*.045);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
+ g.globalAlpha=.88;g.lineWidth=Math.max(1,d*.035);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
  g.lineWidth=Math.max(.7,d*.022);g.beginPath();g.arc(cx,cy,r*.66,0,6.2832);g.stroke();
  const fs=Math.max(6,Math.round(d*.15)),word='VRPAIData',rr=r*.83,step=fs*.9/rr;g.font='700 '+fs+'px sans-serif';
  for(let i=0;i<word.length;i++){const a=(i-(word.length-1)/2)*step;g.save();g.translate(cx+rr*Math.sin(a),cy-rr*Math.cos(a));g.rotate(a);g.fillText(word[i],0,0);g.restore()}
  [-.34,0,.34].forEach(a=>{g.beginPath();g.arc(cx+rr*Math.sin(Math.PI+a),cy-rr*Math.cos(Math.PI+a),Math.max(.7,d*.018),0,6.2832);g.fill()});
- g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('YAU',cx,cy+d*.01);
+ g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('VR',cx,cy+d*.01);
  /* right side: YAU-00000-D1 · upload date */
  let ts=Math.max(14,Math.round(Math.min(w,h)*.034));g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
  g.font='700 '+ts+'px sans-serif';g.textAlign='right';g.fillStyle=txt;g.globalAlpha=.85;g.fillText(text,w-pad,cy);
@@ -2259,13 +2271,6 @@ async function download(btn){const post=btn.closest('.rlc,article.post'),host=po
   const text=row.dcode+(date?' · '+date:''),name=row.dcode;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
-window.__yauDownloadPost=async id=>{try{say('⏳ தயாராகுது…');const q=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let src=q.data&&q.data.image_url;if(!src)throw Error('File கிடைக்கல');
- const isV=src.startsWith('yau-media://')||VID.test(src);if(src.startsWith('yau-media://'))src=await window.YAU_MEDIA.playUrl(src.slice(12).replace(/\.mp4$/i,''));
- else{const p=/\/post-photos\/([^?]+)/.exec(src);if(p){const g=await sb.storage.from('post-photos').createSignedUrl(decodeURIComponent(p[1]),600);if(g.data)src=g.data.signedUrl}}
- const res=await fetch(src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
- const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw c.error;const row=Array.isArray(c.data)?c.data[0]:c.data;if(!row||!row.dcode)throw Error('Download code கிடைக்கல');
- const ud=String(row.upload_date||'').split('-'),text=row.dcode+(ud.length===3?' · '+ud[2]+'-'+ud[1]+'-'+ud[0]:'');counted.delete(String(id));counts();
- await(isV?video(blob,text,row.dcode):image(blob,text,row.dcode))}catch(e){alert(e.message)}};
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);
 
 /* ===== boot ===== */
@@ -2311,31 +2316,20 @@ const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.
 </style>
 <script id="yau-chat-comment-photo">
 (()=>{'use strict';
-const MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
-const ok=u=>{try{const x=new URL(String(u).trim()),base=sb()&&sb().supabaseUrl?new URL(sb().supabaseUrl):null;return x.protocol==='https:'&&(!base||x.hostname===base.hostname)&&x.pathname.includes('/storage/v1/object/')&&x.pathname.includes('/post-photos/')}catch(_){return false}};
+const LIMMSG='இன்னைக்கு photo அனுப்பும் limit முடிஞ்சுது. நாளைக்கு மறுபடி அனுப்பலாம்.',MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
+const ok=u=>{try{return u.startsWith(sb().supabaseUrl+'/storage/')}catch(_){return false}};
 function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.82))})}
-async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error(f.name+' 12MB-க்கு கீழே இருக்கணும்');
- const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),path=u.id+'/c'+uid+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
-function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif';i.multiple=true;i.onchange=()=>{i.onchange=null;const fs=[...(i.files||[])];if(fs.length)cb(fs)};i.click()}
+async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
+ const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',path=u.id+'/c'+Date.now()+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
+function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
 
-/* ---- chat: up to five photos per send; no daily cap; guarded against double taps ---- */
+/* ---- chat: 📷 button, direct send ---- */
 const cs=$('sendMessage');
-if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="அதிகபட்சம் 5 படங்கள் அனுப்பு">📷</button><span id="chatImgStatus" class="small" aria-live="polite"></span>');
- let sending=false;
- $('chatImg').onclick=()=>{if(sending)return;pick(async files=>{const to=window.__chatUser,btn=$('chatImg'),status=$('chatImgStatus');if(!to||sending)return;
-  if(files.length>5){alert('ஒரே நேரத்தில் அதிகபட்சம் 5 படங்கள் மட்டும் தேர்வு செய்யலாம்.');return}
-  /* Ignore duplicate entries within this one selection, but allow intentional later re-sends. */
-  const seen=new Set(),unique=files.filter(f=>{const k=[f.name,f.size,f.lastModified,f.type].join('|');if(seen.has(k))return false;seen.add(k);return true});
-  if(!unique.length)return;sending=true;btn.disabled=true;cs.disabled=true;status.textContent='0/'+unique.length+' uploading…';
-  let sent=0,failed=[];
-  try{const me=(await sb().auth.getUser()).data.user;if(!me)throw Error('Login session கிடைக்கவில்லை');
-   for(let i=0;i<unique.length;i++){const f=unique[i];try{status.textContent=(i+1)+'/'+unique.length+' uploading…';const url=await up(f),r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;sent++}catch(e){failed.push(f.name+': '+(e.message||String(e)))}}
-   if(sent){await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:sent===1?'sent you a photo':'sent you '+sent+' photos'});if(window.__loadChat)await window.__loadChat()}
-   status.textContent=failed.length?sent+' sent · '+failed.length+' failed':'✓ '+sent+' photo'+(sent===1?'':'s')+' sent';
-   if(failed.length)alert('அனுப்பியவை: '+sent+'\nதோல்வி: '+failed.join('\n'));
-  }catch(e){alert(e.message||String(e));status.textContent='Send failed'}
-  finally{sending=false;btn.disabled=false;cs.disabled=false}
- })}}
+if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
+ $('chatImg').onclick=()=>pick(async f=>{const to=window.__chatUser,btn=$('chatImg');if(!to)return;btn.disabled=true;
+  try{const lf=await sb().rpc('yau_chat_img_left');if(!lf.error&&lf.data<=0)throw Error(LIMMSG);const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
+   await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat()}
+  catch(e){alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{btn.disabled=false}})}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
 const INP=['cmtBody','rlCi','pdIn'];
@@ -2348,11 +2342,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('#cmtSend,#rlCs,[
  const t=setInterval(()=>{n++;if(i.value!==full){clearInterval(t);if(i.value===''){delete i.dataset.img;const x=i.parentElement.querySelector('.ybtn');if(x){x.textContent='📷';x.classList.remove('on')}}}else if(n>20){clearInterval(t);i.value=cap}},400)},true);
 
 /* ---- show: marker -> photo ---- */
-function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.includes(MK)?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
- L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea,.yimg')||p.dataset.yauImgDone==='1')return;const raw=n.nodeValue.trim(),m=/\[\[yau:img\]\]\s*(https:\/\/[^\s]+)/.exec(raw);
-  if(!m||!ok(m[1])){n.nodeValue=raw.replace(MK,'📷 Photo');return}
-  const url=m[1].replace(/[),.;]+$/,'');if(!ok(url)){n.nodeValue=raw.replace(MK,'📷 Photo');return}
-  const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.decoding='async';im.alt='Photo';im.src=url;im.onerror=()=>{im.replaceWith(document.createTextNode('📷 Photo (படம் ஏற்ற முடியவில்லை)'))};p.insertBefore(im,n);const rest=raw.slice(m.index+m[0].length).trim();n.nodeValue=rest;p.dataset.yauImgDone='1'})}
+function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf(MK)>-1?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea'))return;const m=n.nodeValue.trim().match(RE);
+  if(!m||!ok(m[1])||!p.closest('#chatMessages,.cm-b')){n.nodeValue='📷 Photo'+(m&&m[2]?' '+m[2]:'');return}
+  const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.alt='photo';im.src=m[1];p.insertBefore(im,n);n.nodeValue=m[2]||''})}
 let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(run,120)}).observe(document.body,{childList:true,subtree:true});run();
 document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)return;const v=document.createElement('div');v.id='yimgView';v.innerHTML='<img alt="">';v.firstChild.src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v)});
 })();
@@ -2937,7 +2930,7 @@ $('yaSg').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b||!cur)ret
  if(k==='copy'){try{await navigator.clipboard.writeText(url)}catch(_){prompt('Link:',url)}toast('🔗 Link copy ஆச்சு!');bump&&bump();shut();return}
  if(k==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');bump&&bump();shut();return}
  if(k==='fb'){window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');bump&&bump();shut();return}
- if(k==='dl'){shut();if(window.__yauDownloadPost)window.__yauDownloadPost(cur.id);return}
+ if(k==='dl'){msg('Download ஆகுது…');try{const f=await toFile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg('');shut()}catch(_){window.open(mediaUrl.src,'_blank','noopener');msg('')}return}
  if(k==='story'){msg('Story-க்கு தயார் பண்றேன்…');try{const f=await toFile(),add=$('storyAdd');if(!add)throw Error('story');shut();add.click();const dt=new DataTransfer();dt.items.add(f);const inp=$('storyFile');inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));const c=$('storyCaption');if(c)c.value='';bump&&bump();toast('Upload Story அழுத்துங்க')}catch(_){msg('இந்த media-வை Story-ல் சேர்க்க முடியல. Download பண்ணி சேருங்க.')}return}};
 
 /* 6. Language inside the Me menu (+ Fun corner shortcut) */
@@ -3266,14 +3259,13 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
 
 </script>
 <style>
-.yvt0{background:linear-gradient(110deg,#1a2b2c 30%,#27403f 50%,#1a2b2c 70%);background-size:200% 100%;animation:yvsh 1.3s linear infinite}@keyframes yvsh{to{background-position:-200% 0}}.yvt0.yvok{animation:none;background:#000}.yvt0 .yvth{object-fit:contain}
+.yvt0{background:#000}.yvt0 .yvth{object-fit:contain}
 .yvt0.yvok{display:block;min-height:0;max-height:560px}
 .yvt0.yvok .yvth{position:absolute;inset:0}
 #yauPM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
 #yauPM.open{display:flex}
 #yauPM .ymc{position:relative;width:min(100vw,520px);height:min(100dvh,900px);padding:0;display:block;scroll-snap-align:none}
 #yauPM .ymc video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:0}
-#yauPM .ymr{position:absolute;right:8px;bottom:120px;z-index:8;display:flex;flex-direction:column;gap:14px;align-items:center}#yauPM .ymr-b{border:0;background:rgba(0,0,0,.5);color:#fff;border-radius:50%;width:50px;height:50px;display:grid;place-items:center;align-content:center;padding:0;font-size:1.3rem;line-height:1}#yauPM .ymr-b i{font-style:normal}#yauPM .ymr-b small{font:700 .62rem system-ui}#yauPM .ymr-b.on{background:rgba(255,196,0,.92);color:#17120a}body.yau-pm-open .panel.show,body.yau-pm-open .rm.show{z-index:100001!important}body.yau-pm-open #toast{z-index:100002!important}
 #yauPM .ymx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:10;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:1.5rem;line-height:1}
 </style>
 <script>
@@ -3284,34 +3276,25 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
  function go(t){run++;var done=0;function fin(){if(done)return;done=1;run--;next()}
   var im=t.querySelector('img.yvth'),m=im&&(im.dataset.vt||'').match(/vt-(.+)\.jpg/);
   if(!m||!window.YAU_MEDIA||!YAU_MEDIA.playSources){fin();return}
-  var ck='yau_tf1:'+m[1],cd=null;try{cd=localStorage.getItem(ck)}catch(_){}
-  if(cd){im.onload=function(){var r=Math.max(.6,Math.min(1.78,im.naturalWidth/im.naturalHeight));t.style.aspectRatio=r;t.classList.add('yvok');fin()};im.onerror=function(){try{localStorage.removeItem(ck)}catch(_){}fin()};im.style.display='';im.src=cd;return}
   Promise.resolve(YAU_MEDIA.playSources(m[1])).then(function(s){
    var u=s&&(s.low||s.url);if(!u){fin();return}
    var v=document.createElement('video');v.className='yvth';v.muted=true;v.setAttribute('playsinline','');v.preload='metadata';v.style.pointerEvents='none';
    v.addEventListener('loadedmetadata',function(){try{v.currentTime=Math.min(0.6,(v.duration||1)/2)}catch(_){}
     if(v.videoWidth){var r=Math.max(.6,Math.min(1.78,v.videoWidth/v.videoHeight));t.style.aspectRatio=r;t.classList.add('yvok')}});
-   v.addEventListener('seeked',function(){try{var k=Math.min(1,360/Math.max(v.videoWidth,v.videoHeight,1)),cv=document.createElement('canvas');cv.width=Math.max(2,Math.round(v.videoWidth*k));cv.height=Math.max(2,Math.round(v.videoHeight*k));cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);var du=cv.toDataURL('image/jpeg',.6);if(du.length>1000){var ix=[];try{ix=JSON.parse(localStorage.getItem('yau_tf1:idx')||'[]')}catch(_){}ix=ix.filter(function(x){return x!==ck});ix.push(ck);while(ix.length>40){try{localStorage.removeItem(ix.shift())}catch(_){}}localStorage.setItem(ck,du);localStorage.setItem('yau_tf1:idx',JSON.stringify(ix))}}catch(_){}fin()});v.addEventListener('error',function(){v.remove();fin()});
+   v.addEventListener('seeked',function(){fin()});v.addEventListener('error',function(){v.remove();fin()});
    setTimeout(fin,8000);
    if(im){im.style.display='none'}t.insertBefore(v,t.firstChild);v.src=u},function(){fin()})}
  function okImg(im){return im&&im.complete&&im.naturalWidth>0&&!im.classList.contains('nomedia')&&im.style.display!=='none'&&im.dataset.bad!=='1'}
  var io=window.IntersectionObserver?new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var t=e.target;io.unobserve(t);
-   setTimeout(function(){var im=t.querySelector('img.yvth');if(t._yq||t.querySelector('video.yvth'))return;
+   setTimeout(function(){var im=t.querySelector('img.yvth');if(t.querySelector('video.yvth'))return;
     if(okImg(im)){var r=im.naturalWidth/im.naturalHeight;t.style.aspectRatio=Math.max(.6,Math.min(1.78,r));t.classList.add('yvok');return}
-    t._yq=1;q.push(t);next()},(function(){var i=t.querySelector('img.yvth');return i&&i.getAttribute('src')&&!i.complete?1500:0})())})},{rootMargin:'300px'}):null;
- function scan(){document.querySelectorAll('.yvt[data-yv]:not([data-ytk])').forEach(function(t){t.dataset.ytk=1;var im=t.querySelector('img.yvth');if(im&&im.getAttribute('src')&&!im.complete)im.addEventListener('error',function(){if(!t._yq&&!t.querySelector('video.yvth')){t._yq=1;q.push(t);next()}},{once:true});if(io)io.observe(t)})}
+    q.push(t);next()},2500)})},{rootMargin:'300px'}):null;
+ function scan(){document.querySelectorAll('.yvt[data-yv]:not([data-ytk])').forEach(function(t){t.dataset.ytk=1;if(io)io.observe(t)})}
  new MutationObserver(function(){clearTimeout(scan._t);scan._t=setTimeout(scan,200)}).observe(document.body,{childList:true,subtree:true});scan();
  /* advanced modal player for feed videos */
  var pm=null,cur=null;
   function gone(){if(!cur)return;var a=document.querySelector('#feed article.post[data-id="'+cur+'"]');cur=null;if(!a||a.querySelector('.del')||a.querySelector('[data-a="sv"].on'))return;a.remove()}
- function close(){if(!pm)return;document.body.classList.remove('yau-pm-open');gone();var v=pm.querySelector('video');if(v){try{v.pause()}catch(_){}v.removeAttribute('src');v.load()}pm.classList.remove('open');var c=pm.querySelector('.ymc');if(c)c.remove()}
- function rail(c,id){var A='#feed article.post[data-id="'+id+'"] ';if(!document.querySelector(A))return;
-  var R=document.createElement('div');R.className='ymr';
-  [['like'],['cmt'],['sv'],['shr']].forEach(function(d){var k=d[0],get=function(){return document.querySelector(A+'[data-a="'+k+'"]')};if(!get())return;
-   var b=document.createElement('button');b.className='ymr-b';b.setAttribute('aria-label',get().getAttribute('aria-label')||k);R.appendChild(b);
-   var sync=function(){var s=get();if(!s)return;var ic=s.querySelector('b'),n=s.querySelector('span');b.innerHTML='<i>'+(ic?ic.textContent:(s.firstChild?s.firstChild.textContent:''))+'</i>'+(n&&n.textContent?'<small>'+n.textContent+'</small>':'');b.classList.toggle('on',s.classList.contains('on'))};
-   sync();b.onclick=function(e){e.stopPropagation();var s=get();if(s)s.click();setTimeout(sync,350);setTimeout(sync,1100)}});
-  c.appendChild(R);document.body.classList.add('yau-pm-open')}
+ function close(){if(!pm)return;gone();var v=pm.querySelector('video');if(v){try{v.pause()}catch(_){}v.removeAttribute('src');v.load()}pm.classList.remove('open');var c=pm.querySelector('.ymc');if(c)c.remove()}
  window.__yauPMClose=close;
  window.__yauPlayModal=async function(id){
   if(!pm){pm=document.createElement('div');pm.id='yauPM';document.body.appendChild(pm);
@@ -3329,7 +3312,7 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
    pm.appendChild(c);pm.classList.add('open');
    var v=c.querySelector('video');if(s&&s.low)v.dataset.low=s.low;v.src=src;
    c.querySelector('.ymx').onclick=close;
-   window.yauUltra&&window.yauUltra(c);rail(c,id);
+   window.yauUltra&&window.yauUltra(c);
    v.play().catch(function(){v.muted=true;v.play().catch(function(){})});
   }catch(e){console.warn(e);if(e&&(e.code==='VIDEO_EXPIRED'||e.code==='ASSET_NOT_FOUND')){cur=String(id);var a=document.querySelector('#feed article.post[data-id="'+id+'"]');if(a)a.remove();cur=null}}};
 })();
@@ -3372,7 +3355,8 @@ const w=setInterval(()=>{const a=$('app');if(a&&!a.classList.contains('hidden')&
   function paint(){
    var low=!!v.dataset.low;
    menu.innerHTML='<h6>Speed</h6><div class="rw">'+RATES.map(function(r){return '<button data-r="'+r+'"'+(r===rate?' class="on"':'')+'>'+r+'×</button>'}).join('')+'</div>'+
-   '<h6>Quality</h6><div class="rw"><button data-q="auto"'+(q==='auto'?' class="on"':'')+'>Auto</button><button data-q="hd"'+(q==='hd'?' class="on"':'')+'>HD</button>'+(low?'<button data-q="low"'+(q==='low'?' class="on"':'')+'>Data saver 480p</button>':'')+'</div>'}
+   '<h6>Quality</h6><div class="rw"><button data-q="auto"'+(q==='auto'?' class="on"':'')+'>Auto</button><button data-q="hd"'+(q==='hd'?' class="on"':'')+'>HD</button>'+(low?'<button data-q="low"'+(q==='low'?' class="on"':'')+'>Data saver 480p</button>':'')+'</div>'+
+   '<h6>Info</h6><div class="rw"><button data-i="1"'+(st.classList.contains('on')?' class="on"':'')+'>Stats</button></div>'}
   function stats(){if(!st.classList.contains('on'))return;var b=0;try{for(var i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.1&&v.buffered.end(i)>=v.currentTime)b=v.buffered.end(i)-v.currentTime}catch(_){}
    var qq=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():{},n=navigator.connection||{};
    st.textContent='Res   '+v.videoWidth+'×'+v.videoHeight+'\nSrc   '+(v._lowOn?'480p copy':'HD')+'\nBuffer '+b.toFixed(1)+' s\nStart '+(ttff?ttff+' ms':'…')+'\nDropped '+(qq.droppedVideoFrames||0)+'/'+(qq.totalVideoFrames||0)+'\nNet   '+(n.effectiveType||'?')+(n.downlink?' ~'+n.downlink+' Mbps':'')+'\nRate  '+v.playbackRate+'×'}
@@ -3513,292 +3497,5 @@ $('yauUpdGo').onclick=()=>{location.replace(location.pathname+'?v='+Date.now()+l
 chk();setInterval(chk,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
 })();
 </script>
-<style>
-#feed .posthead .edit,#feed .posthead .del,#feed .postactions,#feed .act[data-a="more"]{display:none!important}
-.y3d{margin-left:auto;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#4a6567;font-size:1.5rem;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
-.y3d:hover,.y3d:focus-visible{background:#e6efee}
-#feed article.post[data-pin]{border-color:#ffc400;box-shadow:0 0 0 1px #ffc40066}
-#feed article.post[data-pin]::before{content:"📌 Pinned";display:block;font:700 .75rem 'Hind Madurai',system-ui,sans-serif;color:#8a5a00;margin:0 0 6px}
-#y3dBd{position:fixed;inset:0;background:rgba(7,32,33,.5);z-index:89;display:none}
-#y3dBd.on{display:block}
-#y3d{position:fixed;left:0;right:0;bottom:0;z-index:90;max-width:520px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
-#y3d.on{transform:none}
-#y3d .gr{width:40px;height:4px;border-radius:2px;background:#cfdcdb;margin:4px auto 8px}
-#y3d button{width:100%;min-height:50px;display:flex;align-items:center;gap:14px;border:0;background:none;border-radius:12px;padding:0 14px;font:600 1rem 'Hind Madurai',system-ui,sans-serif;color:#0b2a2b;text-align:left;cursor:pointer}
-#y3d button:hover,#y3d button:focus-visible{background:#eef5f4}
-#y3d button i{font-style:normal;width:26px;text-align:center;font-size:1.2rem}
-#y3d button.dg{color:#b3261e}
-#y3d hr{border:0;height:1px;background:#e3ecec;margin:4px 12px}
-@media(prefers-reduced-motion:reduce){#y3d{transition:none}}
-</style>
-<script id="yau3dot">
-(function(){
- var feed=document.getElementById('feed');if(!feed)return;
- var HK='yau_hide1',sb=function(){return window.__sb};
- function hid(){try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(_){return[]}}
- function hide(id){var a=hid();if(a.indexOf(String(id))<0){a.push(String(id));try{localStorage.setItem(HK,JSON.stringify(a.slice(-300)))}catch(_){}}}
- function toast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show','on');setTimeout(function(){t.classList.remove('show','on')},2200)}
- document.body.insertAdjacentHTML('beforeend','<div id="y3dBd"></div><div id="y3d" role="dialog" aria-label="Post options"><div class="gr"></div><div id="y3dL"></div></div>');
- var bd=document.getElementById('y3dBd'),sh=document.getElementById('y3d'),L=document.getElementById('y3dL'),curA=null;
- function close(){sh.classList.remove('on');bd.classList.remove('on');curA=null}
- bd.onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('on'))close()});
- function proxy(sel){return function(){var a=curA;close();var b=a&&a.querySelector(sel);if(b)b.click()}}
- function item(ic,t,fn,cls){return '<button type="button"'+(cls?' class="'+cls+'"':'')+' data-i="'+fn+'"><i>'+ic+'</i>'+t+'</button>'}
- var acts={};
- acts.sv=proxy('[data-a="sv"]');acts.shr=proxy('[data-a="shr"]');acts.edit=proxy('.edit');acts.del=proxy('.del');acts.rep=proxy('[data-a="more"]');acts.fol=proxy('.followpost');
- acts.link=function(){var a=curA,id=a&&a.dataset.id;close();var u=location.origin+location.pathname+'#post/'+id;if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🔗 Link copy ஆச்சு!')},function(){prompt('Link:',u)});else prompt('Link:',u)};
- acts.hide=function(){var a=curA;close();if(!a)return;hide(a.dataset.id);a.remove();toast('🙈 இனி இந்த post காட்டமாட்டேன்')};
- acts.pin=async function(){var a=curA;close();if(!a)return;var id=a.dataset.id,on=!!a.dataset.pin,c=sb();if(!c)return;
-  try{if(!on){var cn=await c.from('posts').select('id',{count:'exact',head:true}).eq('user_id',a.dataset.uid).not('pinned_at','is',null);if((cn.count||0)>=3){toast('📌 அதிகபட்சம் 3 pin தான்');return}}
-   var r=await c.from('posts').update({pinned_at:on?null:new Date().toISOString()}).eq('id',id).eq('user_id',a.dataset.uid);
-   if(r.error)throw r.error;toast(on?'📌 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
-  catch(e){toast(/pinned_at|column/i.test(e.message||'')?'SQL Run பண்ணலை: posts.pinned_at':(e.message||'Pin ஆகலை'))}};
- L.addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(b&&acts[b.dataset.i])acts[b.dataset.i]()});
- function open(a){curA=a;var own=!!a.querySelector('.del'),sv=a.querySelector('[data-a="sv"]'),saved=sv&&sv.classList.contains('on'),fb=a.querySelector('.followpost'),fol=fb&&/✓|Following/.test(fb.textContent),h='';
-  if(own){h+=item('📌',a.dataset.pin?'Unpin':'Pin to top','pin')+item('✏️','Edit','edit')+item('↗️','Share','shr')+item('🔗','Copy link','link')+'<hr>'+item('🗑️','Delete','del','dg')}
-  else{h+=item(saved?'🔖':'📑',saved?'Saved-ல் இருந்து நீக்கு':'Save','sv')+item('↗️','Share','shr')+item('🔗','Copy link','link');
-   if(fb&&!fb.disabled)h+=item('👤',fol?'Unfollow':'Follow','fol');
-   h+='<hr>'+item('🙈','Not interested','hide')+item('🚩','Report / Block','rep','dg')}
-  L.innerHTML=h;bd.classList.add('on');sh.classList.add('on');var f=L.querySelector('button');f&&f.focus()}
- feed.addEventListener('click',function(e){var b=e.target.closest('.y3d');if(!b)return;e.stopPropagation();open(b.closest('article.post'))});
- function scan(){var hs=hid();feed.querySelectorAll('article.post').forEach(function(a){if(hs.indexOf(a.dataset.id)>=0&&!a.querySelector('.del')){a.remove();return}
-  if(a.dataset.y3)return;var h=a.querySelector('.posthead');if(!h)return;a.dataset.y3=1;h.insertAdjacentHTML('beforeend','<button type="button" class="y3d" aria-label="More options" aria-haspopup="dialog">⋯</button>')})}
- new MutationObserver(function(){clearTimeout(scan._t);scan._t=setTimeout(scan,80)}).observe(feed,{childList:true});scan();
-})();
-</script>
-
-<style id="yauSwipeCss">
-#yauPM{touch-action:none;overscroll-behavior:contain}
-#yauPM .ymf{position:absolute;left:0;right:68px;bottom:0;z-index:4;padding:56px 14px calc(34px + env(safe-area-inset-bottom,0px));color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8));pointer-events:none;transition:opacity .2s;text-shadow:0 1px 3px #000}
-#yauPM .ymc.yu-on .ymf{opacity:0}
-#yauPM .ymf-h{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:.98rem}
-#yauPM .ymf-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#yauPM .ymf-av{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#14787A;display:grid;place-items:center;flex:none;font-weight:700;border:2px solid #fff}
-#yauPM .ymf-av img{width:100%;height:100%;object-fit:cover;display:block}
-#yauPM .ymf-go{margin-left:auto;flex:none;font-size:1.3rem;line-height:1;opacity:.85;padding:0 4px}
-#yauPM .ymf-fo{margin-left:auto;flex:none;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:3px 11px;font:700 .72rem system-ui,sans-serif;pointer-events:auto}
-#yauPM .ymf-fo.own{pointer-events:none;opacity:.85}
-#yauPM .ymf-fo.on{background:rgba(255,255,255,.25);border-color:transparent}
-#yauPM .ymf-t{margin-top:8px;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;pointer-events:auto}
-#yauPM .ymf-t.open{-webkit-line-clamp:unset;max-height:34dvh;overflow:auto;display:block}
-#yauPM .ymf-d{margin-top:6px;font-size:.72rem;opacity:.85}
-@keyframes ymUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
-@keyframes ymDn{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
-#yauPM .ymc.ymu{animation:ymUp .28s ease-out}#yauPM .ymc.ymd{animation:ymDn .28s ease-out}
-@media(prefers-reduced-motion:reduce){#yauPM .ymc.ymu,#yauPM .ymc.ymd{animation:none}}
-</style>
-<script id="yauSwipeJs">
-(()=>{
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const META={},NAME={},seen=new Set();let hist=[],fwd=[],curId=null,busy=0,hinted=0,wl=0;
-const sbx=()=>window.__sb;
-const say=m=>{try{window.__yau&&window.__yau.say(m)}catch(_){}};
-async function meta(ids){const need=ids.filter(i=>!META[i]);if(!need.length)return;try{const r=await sbx().from('posts').select('id,user_id,body,created_at,image_url').in('id',need);(r.data||[]).forEach(x=>META[String(x.id)]=x)}catch(e){console.warn('meta',e)}}
-/* next video: same user's videos first (one after another), then other users' videos (new posts included) */
-async function pick(){
- const ids=[...document.querySelectorAll('#feed .yvt[data-yv]')].map(e=>String(e.dataset.yv)).filter((v,i,a)=>a.indexOf(v)===i&&v!==curId&&!seen.has(v));
- if(!ids.length)return null;
- await meta(ids);const ok=ids.filter(i=>META[i]),u=META[curId]&&META[curId].user_id;
- const same=u?ok.filter(i=>META[i].user_id===u):[];
- return same[0]||ok[0]||null}
-async function go(dir){
- if(busy)return;busy=1;
- try{for(let n=0;n<5;n++){
-  const prev=curId;let nid;
-  if(dir>0){nid=fwd.length?fwd.pop():await pick();if(!nid){say('🎞️ எல்லா video-வும் பார்த்தாச்சு');return}}
-  else{nid=hist.pop();if(!nid)return}
-  if(await window.__yauPlayModal(nid,dir)){if(dir>0)hist.push(prev);else fwd.push(prev);return}
-  seen.add(String(nid))}}
- finally{busy=0}}
-async function footer(c,id){
- const art=document.querySelector('#feed article.post[data-id="'+CSS.escape(id)+'"]');
- let nm='',av='';
- if(art){const b=art.querySelector('.meta b'),a=art.querySelector('.avatar');nm=b?b.textContent.trim():'';av=a?a.innerHTML:''}
- const f=document.createElement('div');f.className='ymf';c.appendChild(f);
- await meta([id]);const m=META[id]||{},uid=m.user_id;
- if(uid&&nm)NAME[uid]={n:nm,a:av};
- if(uid&&!NAME[uid]){try{const r=await sbx().from('profiles_public').select('id,username,avatar_url').eq('id',uid).maybeSingle();if(r.data)NAME[uid]={n:r.data.username||'Member',a:r.data.avatar_url?'<img src="'+esc(r.data.avatar_url)+'" alt="">':''}}catch(_){}}
- const N=NAME[uid]||{n:'Member',a:''};if(!c.isConnected)return;
-  f.innerHTML='<div class="ymf-h" role="button" tabindex="0" aria-label="Profile பார்க்க"><span class="ymf-av">'+(N.a||esc((N.n||'M').slice(0,1).toUpperCase()))+'</span><b>'+esc(N.n)+'</b></div>'+(m.body?'<div class="ymf-t">'+esc(m.body)+'</div>':'')+(m.created_at?'<div class="ymf-d">📅 '+esc(new Date(m.created_at).toLocaleDateString('en-GB'))+'</div>':'');
- const hd=f.querySelector('.ymf-h');if(hd&&uid){await areaStamp(hd,uid);followBtn(hd,uid,id);const go2=e=>{e.stopPropagation();e.preventDefault();window.__yauPMClose&&window.__yauPMClose();const h='#profile/'+uid;if(location.hash===h)dispatchEvent(new Event('hashchange'));else location.hash=h};hd.onclick=go2;hd.onkeydown=e=>{if(e.key==='Enter')go2(e)}}
- const t=f.querySelector('.ymf-t');if(t)t.onclick=e=>e.stopPropagation()}
-const AREA={};
-async function areaStamp(hd,uid){try{if(!(uid in AREA)){const r=await sbx().from('profiles_public').select('area').eq('id',uid).maybeSingle();if(r.error)return;AREA[uid]=String(r.data&&r.data.area||'').trim()}
- let a=AREA[uid];if(!a||!hd.isConnected)return;a=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(a)].slice(0,8).map(x=>x.segment).join(''):Array.from(a).slice(0,8).join('');a=a.trim();
- const e=document.createElement('span');e.className='ymf-ar';const u='yr'+Math.random().toString(36).slice(2,8);e.innerHTML='<svg viewBox="-105 -105 210 210" role="img"><circle r="101" fill="#0b3b3c" stroke="#ffc400" stroke-width="6"/><circle r="59" fill="none" stroke="#ffc400" stroke-width="4"/><path id="'+u+'t" d="M-70 0A70 70 0 0 1 70 0" fill="none"/><path id="'+u+'b" d="M-90 0A90 90 0 0 0 90 0" fill="none"/><text font-size="27" fill="#fff"><textPath href="#'+u+'t" startOffset="50%" textLength="190" lengthAdjust="spacingAndGlyphs">YENGA AREA</textPath></text><text font-size="27" fill="#fff"><textPath href="#'+u+'b" startOffset="50%" textLength="240" lengthAdjust="spacingAndGlyphs">ULLA VARATHA</textPath></text><circle cx="-80" r="5" fill="#ffc400"/><circle cx="80" r="5" fill="#ffc400"/><text class="c" y="16" font-size="46" fill="#ffc400"></text></svg>';const c=e.querySelector('.c');c.textContent=a.toUpperCase();if(a.length>3){c.setAttribute('font-size','30');c.setAttribute('y','11')}requestAnimationFrame(()=>{if(c.getComputedTextLength()>108){c.setAttribute('textLength','108');c.setAttribute('lengthAdjust','spacingAndGlyphs')}});hd.appendChild(e)}catch(_){}}
-async function followBtn(hd,uid,pid){
- const me=window.__yau&&window.__yau.me;if(!me)return;if(uid===me.id)return;let on=false,pend=false;
- try{const r=await sbx().from('follows').select('follower_id').eq('follower_id',me.id).eq('following_id',uid).maybeSingle();on=!!r.data;if(!on){const q=await sbx().from('follow_requests').select('requester_id').eq('requester_id',me.id).eq('target_id',uid).maybeSingle();pend=!!q.data}}catch(_){}
- if(!hd.isConnected)return;const b=document.createElement('button');b.type='button';b.className='ymf-fo';
- const paint=()=>{b.textContent=on?'Following ✓':pend?'Pending ⏳':'Follow';b.classList.toggle('on',on||pend)};paint();hd.appendChild(b);
- b.onclick=async e=>{e.stopPropagation();e.preventDefault();if(pend)return;b.disabled=true;
-  const r=on?await sbx().from('follows').delete().eq('follower_id',me.id).eq('following_id',uid):await sbx().rpc('follow_toggle',{p_target:uid});b.disabled=false;
-  if(r.error){say(r.error.message||'Follow ஆகலை');return}
-  if(on)on=false;else if(r.data==='pending'){pend=true;say('Follow request அனுப்பப்பட்டது')}else on=true;
-  paint();document.querySelectorAll('.followpost[data-user="'+uid+'"]').forEach(x=>x.textContent=on?'Following ✓':'Follow')}}
-/* preload the next video so swiping feels instant */
-let PRE={};
-async function prefetch(){
- try{if(navigator.connection&&navigator.connection.saveData)return;
-  const nid=fwd.length?fwd[fwd.length-1]:await pick();if(!nid||PRE.id===nid)return;await meta([nid]);const m=META[nid],u=m&&m.image_url;if(!u||!/^yau-media:/.test(u)||!window.YAU_MEDIA)return;
-  const q=await YAU_MEDIA.playSources(u.slice(12).replace(/\.mp4$/i,'')),url=q&&(q.url||q.low);if(!url)return;
-  if(PRE.v){try{PRE.v.removeAttribute('src');PRE.v.load()}catch(_){}}
-  const v=document.createElement('video');v.preload='auto';v.muted=true;v.setAttribute('playsinline','');v.src=url;try{v.load()}catch(_){}PRE={id:nid,v};
-  setTimeout(()=>{if(PRE.v===v){try{v.removeAttribute('src');v.load()}catch(_){}PRE={}}},90000)}catch(e){console.warn('prefetch',e)}}
-function bind(pm){
- if(pm._sw)return;pm._sw=1;let sx=0,sy=0,st=0,ok=false;
- pm.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];ok=!e.target.closest('.yu-bot,.yu-menu,.ymr,.ymx,.ymf-h,.ymf-t,input,button');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
- pm.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5&&Date.now()-st<900)go(dy<0?1:-1)},{passive:true});
- pm.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<30||wl)return;wl=1;setTimeout(()=>wl=0,700);go(e.deltaY>0?1:-1)},{passive:true})}
-document.addEventListener('keydown',e=>{if(!document.querySelector('#yauPM.open'))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='range')return;if(e.key==='ArrowDown'){e.preventDefault();go(1)}else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}});
-const iv=setInterval(()=>{const o=window.__yauPlayModal;if(!o||!o.__p||o.__f)return;clearInterval(iv);
- const w=async function(id,nav){
-  id=String(id);const pm0=document.getElementById('yauPM'),old=pm0&&pm0.querySelector('.ymc'),prevCur=curId;
-  if(!nav){hist=[];fwd=[];seen.clear()}
-  curId=id;
-  try{await o(id)}catch(e){console.warn(e)}
-  const pm=document.getElementById('yauPM'),c=pm&&pm.querySelector('.ymc');
-  if(!c||c===old){curId=prevCur;return false}
-  seen.add(id);bind(pm);c.dataset.pid=id;
-  if(nav)c.classList.add(nav>0?'ymu':'ymd');
-  footer(c,id).catch(e=>console.warn('footer',e));setTimeout(()=>{if(curId===id)prefetch()},1200);
-  if(!hinted){hinted=1;say('⬆️ மேல ஸ்வைப் பண்ணா அடுத்த video')}
-  return true};
- w.__p=1;w.__f=1;window.__yauPlayModal=w},300);
-})();
-</script>
-
-<style id="yauGridCss">
-.pvg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:10px}
-.pvg-i{position:relative;aspect-ratio:1;background:#0e1b1c;overflow:hidden;border-radius:6px;cursor:pointer;color:#fff}
-.pvg-i img{width:100%;height:100%;object-fit:cover;display:block}
-.pvg-t{position:absolute;inset:0;padding:8px;font-size:.72rem;line-height:1.35;overflow:hidden;overflow-wrap:anywhere;background:linear-gradient(135deg,#0b3b3c,#14787A);display:flex;align-items:center;justify-content:center;text-align:center}
-.pvg-play{position:absolute;top:6px;right:6px;font-style:normal;font-size:.95rem;text-shadow:0 1px 4px #000}
-.pvg-pin{position:absolute;top:6px;left:6px;font-style:normal;background:#ffc400;color:#17120a;border-radius:8px;padding:1px 6px;font-size:.68rem;font-weight:700}
-.pvg-btn{position:absolute;left:0;right:0;bottom:0;border:0;background:rgba(0,0,0,.66);color:#fff;font:700 .62rem/1.2 system-ui,sans-serif;padding:6px 2px}
-.pvg-btn.on{background:#ffc400;color:#17120a}
-.pvg-note{font-size:.78rem;color:var(--muted,#666);margin:10px 2px 0}
-.pvg-tabs{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto}
-.pvg-tab{flex:none;border:1.5px solid var(--line,#cfd8d7);background:transparent;color:inherit;border-radius:999px;padding:6px 13px;font:700 .8rem system-ui,sans-serif}
-.pvg-tab.on{background:var(--teal,#14787A);border-color:var(--teal,#14787A);color:#fff}
-.pvg-tab b{opacity:.75;font-weight:600;margin-left:3px}
-.sk{border-radius:8px;background:linear-gradient(110deg,#e3e9e8 30%,#f1f5f4 50%,#e3e9e8 70%);background-size:200% 100%;animation:sksh 1.3s linear infinite}
-.ya-dark .sk{background:linear-gradient(110deg,#1d2b2c 30%,#2a3d3e 50%,#1d2b2c 70%);background-size:200% 100%}
-@keyframes sksh{to{background-position:-200% 0}}
-.sk-h{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0}
-.sk-av{width:84px;height:84px;border-radius:50%}.sk-l{height:14px;width:55%}.sk-l.s{width:35%}
-.sk-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:6px}.sk-st i{height:48px}
-.sk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:10px}.sk-g i{aspect-ratio:1;border-radius:6px}
-.sk-r{height:52px;margin-top:8px}
-@media(prefers-reduced-motion:reduce){.sk{animation:none}}
-#pvLb{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;color:#fff}
-#pvLb.on{display:flex}#pvLb img{max-width:100%;max-height:72dvh;object-fit:contain;border-radius:10px}
-#pvLb p{max-width:520px;margin:12px 0 0;overflow-wrap:anywhere;max-height:24dvh;overflow:auto}
-#pvLb button{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:1.5rem}
-</style>
-<script id="yauGridJs">
-(()=>{
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const V=/\.(mp4|webm|mov|m4v)(\?|$)/i,A=/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i,say=m=>{try{window.__yau.say(m)}catch(_){}};
-const sbx=()=>window.__sb,rp=(n,f)=>Array.from({length:n},f).join('');
-window.__yauSk=k=>k==='grid'?'<div class="sk-g">'+rp(9,()=>'<i class="sk"></i>')+'</div>':k==='rows'?rp(4,()=>'<div class="sk sk-r"></div>'):'<div class="sk-h"><div class="sk sk-av"></div><div class="sk sk-l"></div><div class="sk sk-l s"></div><div class="sk-st"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div><div id="pvList"><div class="sk-g">'+rp(9,()=>'<i class="sk"></i>')+'</div></div>';
-function thumb(x){const u=String(x.image_url||'');
- if(u.startsWith('yau-media://')){const a=u.slice(12).replace(/\.mp4$/i,''),path=x.user_id+'/vt-'+a+'.jpg';let src='';
-  try{const c=JSON.parse(localStorage.getItem('yau_th1:'+path)||'null');if(c&&c.e>Date.now())src=c.u}catch(_){}
-  if(!src)try{src=sbx().storage.from('post-photos').getPublicUrl(path).data.publicUrl}catch(_){}
-  return{k:'v',src,path}}
- if(!u)return{k:'t'};if(V.test(u))return{k:'v',src:''};if(A.test(u))return{k:'a'};return{k:'p',src:u}}
-function html(items,mine,fl){
- const kind=x=>thumb(x).k,cv=items.filter(x=>kind(x)==='v').length,cp=items.filter(x=>kind(x)==='p').length;
- const list=fl==='all'?items:items.filter(x=>kind(x)===fl);
- const pins=list.filter(x=>x.pinned_at).sort((a,b)=>new Date(b.pinned_at)-new Date(a.pinned_at)).slice(0,3),ps=new Set(pins.map(x=>x.id));
- const rest=list.filter(x=>!ps.has(x.id));
- const tabs='<div class="pvg-tabs">'+[['all','All',items.length],['v','🎬 Videos',cv],['p','📷 Photos',cp]].map(t=>'<button type="button" class="pvg-tab'+(t[0]===fl?' on':'')+'" data-f="'+t[0]+'">'+t[1]+'<b>'+t[2]+'</b></button>').join('')+'</div>';
- const grid=list.length?'<div class="pvg">'+pins.concat(rest).map(x=>{const t=thumb(x),pn=ps.has(x.id);
-  let inner=t.k==='t'?'<div class="pvg-t">'+esc((x.body||'').slice(0,90))+'</div>':t.k==='a'?'<div class="pvg-t">🎵</div>':t.src?'<img loading="lazy" alt="" src="'+esc(t.src)+'"'+(t.path?' data-path="'+esc(t.path)+'"':'')+'>':'<div class="pvg-t">🎬</div>';
-  return '<div class="pvg-i" data-id="'+esc(x.id)+'" data-k="'+t.k+'" role="button" tabindex="0">'+inner+(t.k==='v'?'<i class="pvg-play">▶</i>':'')+(pn?'<i class="pvg-pin" aria-label="Pinned"></i>':'')+'</div>'}).join('')+'</div>':'<div class="empty">இங்க எதுவும் இல்ல</div>';
- return tabs+(mine&&list.length?'<p class="pvg-note">அழுத்திப் பிடிச்சா pin / unpin ஆகும்</p>':'')+grid}
-function lb(x){let b=document.getElementById('pvLb');if(!b){b=document.createElement('div');b.id='pvLb';b.innerHTML='<button type="button" aria-label="Close">×</button><div id="pvLbC"></div>';document.body.appendChild(b);b.onclick=()=>b.classList.remove('on')}
- document.getElementById('pvLbC').innerHTML=(/^https?:/.test(x.image_url||'')&&!V.test(x.image_url)&&!A.test(x.image_url)?'<img alt="" src="'+esc(x.image_url)+'">':'')+(x.body?'<p>'+esc(x.body)+'</p>':'');b.classList.add('on')}
-window.__yauGrid=function(L,items,P,mine){
- if(!items.length){L.innerHTML='<div class="empty">இன்னும் posts இல்லை</div>';return}
- let fl='all';const draw=()=>{L.innerHTML=html(items,mine,fl)};draw();
- L.addEventListener('error',async e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.dataset.path||i.dataset.t)return;i.dataset.t=1;try{const r=await sbx().storage.from('post-photos').createSignedUrl(i.dataset.path,3600);if(r.data)i.src=r.data.signedUrl;else i.remove()}catch(_){i.remove()}},true);
- let tm=0,held=false,px=0,py=0;const stop=()=>clearTimeout(tm);
-  async function pin(id){const x=items.find(y=>String(y.id)===id);if(!x)return;const on=!!x.pinned_at;
-   if(!on&&items.filter(y=>y.pinned_at).length>=3){say('📌 அதிகபட்சம் 3 pin தான். ஒன்னை Unpin பண்ணுங்க');return}
-   const v=on?null:new Date().toISOString(),r=await sbx().from('posts').update({pinned_at:v}).eq('id',x.id).eq('user_id',x.user_id);
-   if(r.error){say(r.error.message||'Pin ஆகலை');return}
-   x.pinned_at=v;draw();say(on?'📍 Unpin ஆச்சு':'📌 Pin ஆச்சு');window.__yauLoadFeed&&window.__yauLoadFeed()}
-  L.onpointerdown=e=>{held=false;stop();const it=e.target.closest('.pvg-i');if(!mine||!it)return;px=e.clientX;py=e.clientY;tm=setTimeout(()=>{held=true;navigator.vibrate&&navigator.vibrate(30);pin(it.dataset.id)},550)};
-  L.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)stop()};
-  L.onpointerup=L.onpointercancel=L.onpointerleave=stop;
-  L.oncontextmenu=e=>{if(e.target.closest('.pvg-i'))e.preventDefault()};
-  L.onclick=async e=>{
-  const tb=e.target.closest('.pvg-tab');if(tb){fl=tb.dataset.f;draw();return}
-  if(held){held=false;return}
-  const it=e.target.closest('.pvg-i');if(!it)return;const x=items.find(y=>String(y.id)===it.dataset.id);if(!x)return;
-  if(it.dataset.k==='v'&&window.__yauPlayModal){document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show'));if(/^#profile/.test(location.hash))history.replaceState(null,'','#home');window.__yauPlayModal(x.id)}else lb(x)};
- L.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('pvg-i'))e.target.click()}};
-})();
-</script>
-
-
-<style id="yauNavProfileCss">#openProfile,.welcome{display:none!important}.nav .nav-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;margin:0 auto;border:2px solid currentColor;box-sizing:border-box}</style>
-<script id="yauNavProfileJs">
-(()=>{const t=setInterval(async()=>{const a=document.getElementById('app'),b=document.querySelector('.nav[data-section="profile"]');if(!window.__sb||!a||a.classList.contains('hidden')||!b)return;clearInterval(t);
- try{const u=(await window.__sb.auth.getUser()).data.user;if(!u)return;const r=await window.__sb.from('profiles_public').select('avatar_url').eq('id',u.id).maybeSingle(),url=r.data&&r.data.avatar_url;
-  if(url){const sv=b.querySelector('svg');if(sv){const im=document.createElement('img');im.className='nav-av';im.alt='';im.src=url;im.onerror=()=>{im.replaceWith(sv)};sv.replaceWith(im)}}}catch(e){console.warn('nav avatar',e)}},400)})();
-</script>
-<style id="yaTicketCss">
-#yauPM .ymf-ar{margin-left:2px;flex:none;border:2px dashed #ffc400;color:#ffc400;border-radius:4px;padding:1px 6px;font:800 .72rem 'Hind Madurai',system-ui,sans-serif;letter-spacing:.06em;transform:rotate(-7deg)}
-#yauPM .ymf-fo{border:0;border-radius:4px;background:#ffc400;color:#17120a;padding:5px 16px;text-shadow:none;-webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
-#yauPM .ymf-fo.on{background:#e6efee;color:#0b3b3c}
-#yauPM .ymf-t{display:block;-webkit-line-clamp:unset;max-height:4.4em;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;border-left:3px solid #ffc400;padding-left:9px}
-.pvg{gap:7px}
-.pvg-i{border-radius:4px 18px 4px 18px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pvg-i img{pointer-events:none}
-.pvg-pin{top:0;left:0;width:30px;height:30px;padding:0;border-radius:0;background:#ffc400;clip-path:polygon(0 0,100% 0,0 100%)}
-#yauPM .ymf-ar{transform:none;display:flex;flex-direction:column;align-items:center;border:0;padding:0;letter-spacing:0;line-height:1}
-#yauPM .ymf-ar b{font-size:1.35rem;overflow:visible}
-#yauPM .ymf-ar small{margin-top:2px;font:600 .55rem/1.2 system-ui,sans-serif;color:#fff;text-align:center;white-space:nowrap}
-#yauPM .ymf-fo{-webkit-mask:none;mask:none}
-#yauPM .ymf-ar{margin:0}
-#yauPM .ymf-ar svg{width:76px;height:76px;display:block;text-anchor:middle;font-family:'Hind Madurai',system-ui,sans-serif;font-weight:800;text-shadow:none}
-#yauPM .ymf-fo{padding:3px 9px;font-size:.65rem}
-#yauPM .ymf-av,#yauPM .ymf-ar svg{width:33px;height:33px}
-</style>
-<style>#chatMessages [data-mid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.daysep{text-align:center;font-size:.8rem;color:var(--muted);margin:8px 0}#chatBody .composer{flex-wrap:wrap}#chatBody #messageBody{flex:1 1 0;min-width:0}#chatImgStatus{order:-1;flex-basis:100%}#chatImgStatus:empty{display:none}#msgMenu{position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#msgMenu>div{background:#fff;width:min(420px,100%);padding:10px;border-radius:18px 18px 0 0}#msgMenu button{display:block;width:100%;padding:14px;border:0;background:none;color:#102526;font-size:1rem}</style>
-<script id="yau-compress">
-(()=>{
-const MB=1048576;
-const note=t=>{let n=document.getElementById('yzNote');if(!t){n&&n.remove();return}if(!n){n=document.createElement('div');n.id='yzNote';n.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;z-index:100010;background:#102526;color:#fff;padding:12px;border-radius:12px;text-align:center';document.body.appendChild(n)}n.textContent=t};
-async function image(f){const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return new Promise(r=>c.toBlob(r,'image/webp',.75))}
-const lame=()=>window.lamejs?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';s.onload=res;s.onerror=()=>{s.remove();rej(Error('lamejs'))};document.head.appendChild(s)});
-async function audio(f){
- const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:44100});let a;try{a=await ac.decodeAudioData(await f.arrayBuffer())}finally{ac.close()}
- if(a.duration>900||f.size*8/a.duration<160000)return null;
- await lame();const ch=Math.min(2,a.numberOfChannels),enc=new window.lamejs.Mp3Encoder(ch,a.sampleRate,128),src=[...Array(ch)].map((_,i)=>a.getChannelData(i)),out=[],N=1152;
- for(let p=0,n=0;p<a.length;p+=N,n++){const d=src.map(x=>{const s=x.subarray(p,p+N),o=new Int16Array(s.length);for(let i=0;i<s.length;i++)o[i]=Math.max(-1,Math.min(1,s[i]))*32767;return o});
-  const b=enc.encodeBuffer(d[0],d[1]);if(b.length)out.push(b);if(n%200===0){note('🎵 பாட்டு compress ஆகுது… '+Math.round(p/a.length*100)+'%');await new Promise(r=>setTimeout(r))}}
- const e=enc.flush();if(e.length)out.push(e);return new Blob(out,{type:'audio/mpeg'})}
-async function squeeze(f){
- if(!(f instanceof Blob))return null;const t=f.type||'';let b=null;
- try{if(/^image\/(jpeg|png|webp)$/.test(t)&&f.size>300*1024)b=await image(f);else if(/^audio\//.test(t)&&f.size>MB)b=await audio(f)}
- catch(e){console.warn('compress skipped',e)}finally{note('')}
- return b&&b.size<f.size*.9?b:null}
-let n=0;const w=setInterval(()=>{const sb=window.__sb;if(!sb){if(++n>1200)clearInterval(w);return}clearInterval(w);
- const P=Object.getPrototypeOf(sb.storage.from('post-photos'));if(P.__yz)return;P.__yz=1;const up=P.upload;
- P.upload=async function(path,file,opt){const b=await squeeze(file);return up.call(this,path,b||file,b?{...opt,contentType:b.type}:opt)}},250);
-window.__yzSqueeze=squeeze;
-})();
-</script>
-<style>
-#chat #chatMessages .feeditem[data-mid],#chat #chatMessages .feeditem.pend{width:fit-content!important;max-width:80%!important;padding:6px 10px!important;margin-left:0!important;margin-right:auto!important}
-#chat #chatMessages .feeditem[style*="right"]{margin-left:auto!important;margin-right:0!important}
-#chat #chatMessages .feeditem .yimg{width:220px;max-width:100%;height:auto;max-height:300px;margin:0 0 4px}
-#chat #chatMessages .shot-note{margin-left:auto!important;margin-right:auto!important}
-</style>
-<script>(()=>{const m=document.getElementById('messageBody');if(!m)return;let t,last;new MutationObserver(()=>{const s=document.getElementById('chatImgStatus');if(!s||s.textContent===last)return;last=s.textContent;clearTimeout(t);if(last.startsWith('✓'))t=setTimeout(()=>s.textContent='',3000)}).observe(m.parentElement,{childList:true,subtree:true,characterData:true})})();</script>
 </body>
 </html>

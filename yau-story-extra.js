@@ -20,8 +20,25 @@ ${V} .story-caption-emoji{min-height:0;font-size:1.3rem;flex:0 0 auto}
 #ysSheet.on,#ysMenu.on{transform:none;visibility:visible}
 #ysMenu{overflow:auto}#ysMenu button{border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:44px}
 #ysList{overflow:auto;min-height:80px}
-.ysm{margin:6px 0;padding:8px 12px;border-radius:16px;background:#eef4f3;width:fit-content;max-width:85%;overflow-wrap:anywhere}.ysm.me{margin-left:auto;background:#d7efe9}
+.ysm{margin:6px 0;padding:8px 12px;border-radius:16px;background:#eef4f3;width:fit-content;max-width:85%;overflow-wrap:anywhere;animation:ysIn .45s ease both}.ysm.me{margin-left:auto;background:#d7efe9}
 #ysSheet form{display:flex;gap:8px}#ysSheet input{flex:1;min-width:0;font-size:16px;padding:10px 14px;border-radius:99px;border:1px solid #cdd}`;
+st.textContent+=`
+@keyframes ysIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#storyViewerBody .ysv{flex:1 1 0;min-height:0;border-radius:0;position:relative}
+${V} #storyViewerBody .ysv .story-media{position:absolute;inset:0;width:100%;height:100%!important;min-height:0}
+#ysFoot{display:grid!important;grid-template-columns:1fr 48px auto!important;flex:0 0 auto}
+#ysFoot>button{position:static!important;grid-row:1!important;width:auto!important;height:48px!important;margin:0!important;box-shadow:none!important;transform:none!important;background:transparent!important;color:#fff!important}
+#ysFoot>button[hidden]{display:none!important}
+.ys-open #ysFoot{visibility:hidden}
+#ysDim{position:absolute;inset:0;z-index:4;background:#0007;opacity:0;visibility:hidden;transition:.3s}
+.ys-open #ysDim{opacity:1;visibility:visible}
+#ysMenu{font-family:system-ui,sans-serif}
+#ysMenu>b{padding:4px 2px;font-size:1.05rem}
+#ysMenu>button{border-bottom:1px solid #eee;min-height:52px;font-weight:500}
+#ysMenu textarea{font:inherit;font-size:16px;color:#111;background:#f5f6f7;border:1px solid #d9dde1;border-radius:12px;padding:12px;resize:none}
+#ysMenu small{color:#667;text-align:right}
+.ysRow{display:flex;gap:10px}#ysMenu .ysRow button{flex:1;text-align:center;border-radius:12px;background:#f0f2f3;font-weight:600;min-height:48px}
+#ysMenu .ysRow .main{background:#0b3b3c;color:#fff}`;
 document.head.appendChild(st);
 const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e};
 const get=k=>{try{return JSON.parse(localStorage.getItem('ys_'+k))||{}}catch(_){return{}}};
@@ -30,7 +47,6 @@ const say=m=>{const t=document.getElementById('toast');if(!t)return alert(m);t.t
 function start(){
   const body=document.getElementById('storyViewerBody'),strip=document.getElementById('storiesStrip');if(!body)return;
   const box=body.parentNode,panel=box.parentNode,head=box.querySelector('.head'),x=head.querySelector('[data-story-close]');
-  const prog=el('div','',box);prog.id='ysProg';const bar=el('i','',prog);box.insertBefore(prog,body);
   const more=el('button','⋮',head);more.id='ysMore';more.type='button';more.setAttribute('aria-label','Story menu');
   const foot=el('div','',box);foot.id='ysFoot';
   const openBtn=el('button','Message…',foot),plus=el('button','＋',foot),eye=el('button','👁',foot);
@@ -40,15 +56,19 @@ function start(){
   const form=el('form','',sheet),input=el('input','',form);input.maxLength=300;input.placeholder='Message…';
   const send=el('button','Send',form);send.className='btn';
   const menu=el('div','',box);menu.id='ysMenu';
-  let id=null,owner=null,me=null,media=null,time=0,last=0,seq=0;
+  let id=null,owner=null,me=null,media=null,seq=0,held=null;
   const sb=()=>window.__sb,shut=()=>{sheet.classList.remove('on');menu.classList.remove('on')};
+  const hold=on=>{if(on&&!held){held=body.querySelector('.ysv-z.m');held?.dispatchEvent(new PointerEvent('pointerdown'))}else if(!on&&held){held.dispatchEvent(new PointerEvent('pointerup'));held=null}};
+  const dim=el('div','',box);dim.id='ysDim';dim.onclick=shut;
+  const sync=()=>{const on=sheet.classList.contains('on')||menu.classList.contains('on');box.classList.toggle('ys-open',on);hold(on)};
+  [sheet,menu].forEach(n=>new MutationObserver(sync).observe(n,{attributes:true,attributeFilter:['class']}));
   const names=async ids=>{const n={};if(ids.length){const p=await sb().from('profiles_public').select('id,username').in('id',ids);(p.data||[]).forEach(u=>n[u.id]=u.username)}return n};
   async function chat(){
     const sid=id,r=await sb().from('story_comments').select('id,user_id,body').eq('story_id',sid).order('created_at').limit(200);
     if(sid!==id)return;if(r.error){list.textContent=r.error.message;return}
     const n=await names(r.data.map(c=>c.user_id));if(sid!==id)return;
     list.textContent=r.data.length?'':'இன்னும் message இல்ல';
-    r.data.forEach(c=>{const row=el('div','',list);row.className='ysm'+(c.user_id===me?' me':'');el('b',n[c.user_id]||'Member',row);el('div',c.body,row);
+    r.data.forEach((c,i)=>{const row=el('div','',list);row.className='ysm'+(c.user_id===me?' me':'');row.style.animationDelay=Math.min(i,8)*90+'ms';el('b',n[c.user_id]||'Member',row);el('div',c.body,row);
       if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete message');d.onclick=async()=>{if(!confirm('Delete பண்ணவா?'))return;const z=await sb().from('story_comments').delete().eq('id',c.id);if(z.error)say(z.error.message);chat()}}});
     list.scrollTop=list.scrollHeight;
   }
@@ -69,44 +89,40 @@ function start(){
   async function update(change){const r=await sb().from('stories').update(change).eq('id',id).eq('user_id',me).select('id');
     say(r.error||!r.data.length?'Save ஆகல: '+(r.error?.message||'update permission இல்ல'):'✓ Saved');return !r.error&&r.data.length}
   function settings(){menu.textContent='';el('b','Story settings',menu);
-    item('🌍 Public',()=>update({visibility:'public'}));item('👥 Friends (Followers)',()=>update({visibility:'followers'}));
-    item('🔒 Only me',()=>update({visibility:'private'}));item('⭐ Favorites',()=>update({visibility:'favorites'}));menu.classList.add('on')}
+    item('Public',()=>update({visibility:'public'}));item('Friends (Followers)',()=>update({visibility:'followers'}));
+    item('Only me',()=>update({visibility:'private'}));item('Favorites',()=>update({visibility:'favorites'}));menu.classList.add('on')}
+  function editCaption(){menu.textContent='';const c=document.getElementById('ysCap');el('b','Edit caption',menu);
+    const t=el('textarea','',menu);t.maxLength=300;t.rows=3;t.value=c?.textContent||'';t.placeholder='Write a caption…';
+    const n=el('small','',menu),count=()=>n.textContent=t.value.length+'/300';t.oninput=count;count();
+    const row=el('div','',menu);row.className='ysRow';const no=el('button','Cancel',row),ok=el('button','Save',row);ok.className='main';
+    no.onclick=shut;ok.onclick=async()=>{ok.disabled=true;if(await update({caption:t.value.trim()})){if(c)c.textContent=t.value.trim();shut()}ok.disabled=false};
+    menu.classList.add('on');t.focus()}
   more.onclick=()=>{if(!id)return;sheet.classList.remove('on');menu.textContent='';
     if(owner===me){
-      item('✏️ Edit caption',async()=>{const c=document.getElementById('ysCap'),t=prompt('Caption',c?.textContent||'');if(t!==null&&await update({caption:t.trim().slice(0,300)})&&c)c.textContent=t.trim()});
-      item('🗑️ Delete',()=>document.getElementById('storyDelete')?.click());
-      item('⚙️ Story settings',settings);
+      item('Edit caption',editCaption);
+      item('Delete',()=>document.getElementById('storyDelete')?.click());
+      item('Story settings',settings);
     }else{
-      item('🔇 Mute',()=>hide(876000));item('🚫 Not interested',()=>hide(24));
-      item('👍 Interested',()=>{const f=get('fav');f[owner]=1;put('fav',f);const h=get('hide');delete h[owner];put('hide',h);say('✓ இவங்க story முன்னாடி வரும்');arrange()});
+      item('Mute',()=>hide(876000));item('Not interested',()=>hide(24));
+      item('Interested',()=>{const f=get('fav');f[owner]=1;put('fav',f);const h=get('hide');delete h[owner];put('hide',h);say('✓ இவங்க story முன்னாடி வரும்');arrange()});
     }
-    if(Object.keys(get('hide')).length)item('🔊 Unmute all',()=>{put('hide',{});arrange()});
-    item('✕ Close story',()=>x.click());menu.classList.add('on')};
+    if(Object.keys(get('hide')).length)item('Unmute all',()=>{put('hide',{});arrange()});
+    item('Close story',()=>x.click());menu.classList.add('on')};
   function arrange(){if(!strip)return;const h=get('hide'),f=get('fav'),add=strip.querySelector('.story-add');let prev=add;
     strip.querySelectorAll('[data-story-user]').forEach(c=>{const u=c.dataset.storyUser;c.hidden=h[u]>Date.now();
       if(f[u]&&prev){if(prev.nextElementSibling!==c)prev.after(c);prev=c}})}
   if(strip)new MutationObserver(arrange).observe(strip,{childList:true});
   async function setup(m){
-    const my=++seq;media=m;time=0;id=body.dataset.storyId;owner=body.dataset.owner;shut();input.value='';
+    const my=++seq;media=m;id=body.dataset.storyId;owner=body.dataset.owner;shut();input.value='';
     me=(await sb().auth.getSession()).data.session?.user.id;if(my!==seq)return;
     eye.hidden=owner!==me;eye.textContent='👁';
-    if(m.tagName==='VIDEO'){m.addEventListener('ended',()=>{if(my===seq)next()});}
-    else m.onclick=e=>{const b=document.getElementById(e.clientX<innerWidth/3?'storyPrev':'storyNext');b?b.click():e.clientX>=innerWidth/3&&x.click()};
     const r=await sb().from('stories').select('caption').eq('id',id).maybeSingle();if(my!==seq)return;
-    const c=el('div',r.data?.caption||'');c.id='ysCap';m.after(c);
+    const c=el('div',r.data?.caption||'');c.id='ysCap';(m.closest('.ysv')||m).after(c);
     if(owner===me){const v=await sb().from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',id);if(my===seq)eye.textContent='👁 '+(v.count||0)}
   }
-  new MutationObserver(()=>{const m=body.querySelector('.story-media');if(m===media)return;if(m)setup(m);else{seq++;media=null;id=null;bar.style.width='0';shut()}}).observe(body,{childList:true});
-  /* progress: photo 7s after it loads, video by its own length */
-  (function tick(now){const dt=last?now-last:0;last=now;
-    if(media&&panel.classList.contains('show')){
-      const paused=sheet.classList.contains('on')||menu.classList.contains('on');
-      if(media.tagName==='VIDEO'){if(paused&&!media.paused)media.pause();bar.style.width=(100*media.currentTime/media.duration||0)+'%'}
-      else if(!paused&&media.complete&&media.naturalWidth){time+=Math.min(dt,100);bar.style.width=Math.min(100,time/70)+'%';if(time>=7000){time=-1e9;next()}}
-    }requestAnimationFrame(tick)})();
+  new MutationObserver(()=>{const m=body.querySelector('.story-media');if(m===media)return;if(m)setup(m);else{seq++;media=null;id=null;shut()}}).observe(body,{childList:true});
   /* tap the media to close a sheet; swipe down to close the story */
   let y=null;
-  body.addEventListener('click',e=>{if(sheet.classList.contains('on')||menu.classList.contains('on')){e.stopPropagation();shut();if(media?.tagName==='VIDEO')media.play()}},true);
   body.addEventListener('touchstart',e=>y=e.touches[0].clientY,{passive:true});
   body.addEventListener('touchend',e=>{if(y!==null&&e.changedTouches[0].clientY-y>120)x.click();y=null});
 }

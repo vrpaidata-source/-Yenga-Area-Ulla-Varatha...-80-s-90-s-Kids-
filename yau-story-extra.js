@@ -1,60 +1,114 @@
-/* Story: full-screen layout and comments */
+/* Story: full screen, 3-dot menu, auto progress, message sheet (footer add-on) */
 (function(){
-const st=document.createElement('style');
+const V='#storyViewerPanel',st=document.createElement('style');
 st.textContent=`
-#storyViewerPanel .box{position:relative;overflow:hidden}
-#storyViewerPanel .head{flex:0 0 56px;box-sizing:border-box;height:56px;padding:6px 14px}
-#storyViewerPanel .head h2{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#storyViewerBody{position:relative;overflow-x:hidden}
-#storyViewerPanel .story-media{position:relative;z-index:1;flex:0 0 auto;height:calc(100dvh - 186px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;width:100%;object-fit:contain;background:transparent}
-.ybg{position:absolute;top:0;left:0;right:0;height:calc(100dvh - 186px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:center/cover;filter:blur(24px) brightness(.45);transform:scale(1.1);clip-path:inset(5%);pointer-events:none}
-#storyViewerPanel .ysv{flex:0 0 auto;height:100%;z-index:1;border-radius:0;background:transparent}
-#storyViewerBody:has(.story-reactions) .ysv{height:calc(100% - 76px)}
-#storyViewerPanel .ysv .story-media{height:100%;min-height:0}
-#storyViewerPanel .ybg{height:100%}
-#storyViewerPanel .story-reactions{background:none;margin:0;flex:0 0 auto}
-#ysBtn{margin:6px 14px;padding:10px;border-radius:99px;border:1px solid #fff6;background:none;color:#fff;flex:0 0 auto}
-#ysSheet{position:absolute;left:0;right:0;bottom:0;max-height:60%;z-index:5;background:#fff;color:#123;border-radius:20px 20px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
-#ysSheet[hidden]{display:none}
-#ysList{overflow:auto;min-height:60px}
-#ysSheet form{display:flex;gap:8px}
-#ysSheet input{flex:1;min-width:0;padding:10px 14px;border-radius:99px;border:1px solid #cdd}`;
+${V} .box{position:relative;overflow:hidden}
+${V} .head{flex:0 0 56px;height:56px;box-sizing:border-box;padding:8px 14px}
+${V} .head h2{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${V} .head .close,${V} .story-meta,${V} .story-viewers,${V} .story-viewer-actions{display:none!important}
+#storyViewerBody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+${V} #storyViewerBody .story-media{flex:1 1 0;min-height:0;height:0;width:100%;object-fit:contain;background:transparent}
+${V} .story-reactions{background:none;margin:0;padding:4px;flex:0 0 auto}
+${V} .story-caption-emoji{min-height:0;font-size:1.3rem;flex:0 0 auto}
+#ysCap{text-align:center;padding:2px 14px;max-height:3.2em;overflow:hidden}
+#ysProg{height:3px;margin:0 10px;background:#fff4;flex:0 0 3px}#ysProg i{display:block;height:100%;width:0;background:#fff}
+#ysMore{background:none;border:0;color:#fff;font-size:1.7rem;min-width:44px;min-height:44px}
+#ysFoot{display:flex;gap:8px;padding:8px 12px;align-items:center}
+#ysFoot button{min-height:44px;min-width:44px;border-radius:99px;border:1px solid #fff6;background:none;color:#fff}
+#ysFoot #ysOpen{flex:1;text-align:left;padding:0 16px}
+#ysSheet,#ysMenu{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#fff;color:#123;border-radius:20px 20px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;max-height:65%;transform:translateY(105%);visibility:hidden;transition:transform .6s ease,visibility .6s}
+#ysSheet.on,#ysMenu.on{transform:none;visibility:visible}
+#ysMenu{overflow:auto}#ysMenu button{border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:44px}
+#ysList{overflow:auto;min-height:80px}
+.ysm{margin:6px 0;padding:8px 12px;border-radius:16px;background:#eef4f3;width:fit-content;max-width:85%;overflow-wrap:anywhere}.ysm.me{margin-left:auto;background:#d7efe9}
+#ysSheet form{display:flex;gap:8px}#ysSheet input{flex:1;min-width:0;font-size:16px;padding:10px 14px;border-radius:99px;border:1px solid #cdd}`;
 document.head.appendChild(st);
-function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e};
+const get=k=>{try{return JSON.parse(localStorage.getItem('ys_'+k))||{}}catch(_){return{}}};
+const put=(k,v)=>{try{localStorage.setItem('ys_'+k,JSON.stringify(v))}catch(_){}};
+const say=m=>{const t=document.getElementById('toast');if(!t)return alert(m);t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3000)};
 function start(){
-  const body=document.getElementById('storyViewerBody'); if(!body)return;
-  const box=body.parentNode;
-  const btn=el('button','💬 Comments',box);btn.id='ysBtn';btn.type='button';
-  const sheet=el('div','',box);sheet.id='ysSheet';sheet.hidden=true;
-  const close=el('button','✕ Close',sheet);close.type='button';close.className='btn secondary';
-  const list=el('div','',sheet);list.id='ysList';
-  const form=el('form','',sheet);
-  const input=el('input','',form);input.maxLength=300;input.placeholder='Comment…';
-  const post=el('button','Send',form);post.className='btn';
-  let story=null,owner=null;
-  const shut=()=>{sheet.hidden=true;story=null};
-  close.onclick=shut;
-  box.querySelector('[data-story-close]')?.addEventListener('click',shut);
-  ['pointerdown','touchstart','touchend','click','keydown'].forEach(t=>sheet.addEventListener(t,e=>e.stopPropagation()));
-  async function load(){
-    const sb=window.__sb,id=story; if(!sb||!id)return;
-    const me=(await sb.auth.getUser()).data.user.id;
-    const r=await sb.from('story_comments').select('id,user_id,body').eq('story_id',id).order('created_at').limit(200);
-    if(id!==story)return;
-    if(r.error){list.textContent='Comments ஏற்ற முடியல: '+r.error.message;return}
-    let names={};
-    if(r.data.length){const p=await sb.from('profiles_public').select('id,username').in('id',r.data.map(x=>x.user_id));(p.data||[]).forEach(x=>names[x.id]=x.username)}
-    list.textContent=r.data.length?'':'இன்னும் comment இல்ல';
-    r.data.forEach(c=>{const row=el('div','',list),n=el('b',names[c.user_id]||'Member',row);n.translate=false;el('span','  '+c.body,row);
-      if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete comment');d.style.cssText='border:0;background:none';
-        d.onclick=async()=>{if(!confirm('Comment delete பண்ணவா?'))return;const x=await sb.from('story_comments').delete().eq('id',c.id);if(x.error)alert(x.error.message);load()}}});
+  const body=document.getElementById('storyViewerBody'),strip=document.getElementById('storiesStrip');if(!body)return;
+  const box=body.parentNode,panel=box.parentNode,head=box.querySelector('.head'),x=head.querySelector('[data-story-close]');
+  const prog=el('div','',box);prog.id='ysProg';const bar=el('i','',prog);box.insertBefore(prog,body);
+  const more=el('button','⋮',head);more.id='ysMore';more.type='button';more.setAttribute('aria-label','Story menu');
+  const foot=el('div','',box);foot.id='ysFoot';
+  const openBtn=el('button','Message…',foot),plus=el('button','＋',foot),eye=el('button','👁',foot);
+  openBtn.id='ysOpen';plus.setAttribute('aria-label','Messages');
+  const sheet=el('div','',box);sheet.id='ysSheet';
+  const title=el('b','',sheet),list=el('div','',sheet);list.id='ysList';
+  const form=el('form','',sheet),input=el('input','',form);input.maxLength=300;input.placeholder='Message…';
+  const send=el('button','Send',form);send.className='btn';
+  const menu=el('div','',box);menu.id='ysMenu';
+  let id=null,owner=null,me=null,media=null,time=0,last=0,seq=0;
+  const sb=()=>window.__sb,shut=()=>{sheet.classList.remove('on');menu.classList.remove('on')};
+  const names=async ids=>{const n={};if(ids.length){const p=await sb().from('profiles_public').select('id,username').in('id',ids);(p.data||[]).forEach(u=>n[u.id]=u.username)}return n};
+  async function chat(){
+    const sid=id,r=await sb().from('story_comments').select('id,user_id,body').eq('story_id',sid).order('created_at').limit(200);
+    if(sid!==id)return;if(r.error){list.textContent=r.error.message;return}
+    const n=await names(r.data.map(c=>c.user_id));if(sid!==id)return;
+    list.textContent=r.data.length?'':'இன்னும் message இல்ல';
+    r.data.forEach(c=>{const row=el('div','',list);row.className='ysm'+(c.user_id===me?' me':'');el('b',n[c.user_id]||'Member',row);el('div',c.body,row);
+      if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete message');d.onclick=async()=>{if(!confirm('Delete பண்ணவா?'))return;const z=await sb().from('story_comments').delete().eq('id',c.id);if(z.error)say(z.error.message);chat()}}});
+    list.scrollTop=list.scrollHeight;
   }
-  btn.onclick=()=>{story=body.dataset.storyId;owner=body.dataset.owner;if(!story)return;body.querySelector('video')?.pause();input.value='';list.textContent='⏳';sheet.hidden=false;load()};
-  form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t||!story)return;post.disabled=true;
-    const sb=window.__sb,me=(await sb.auth.getUser()).data.user.id;
-    const r=await sb.from('story_comments').insert({story_id:story,user_id:me,body:t});post.disabled=false;
-    if(r.error)return alert(r.error.message);input.value='';load()};
-  new MutationObserver(()=>{const m=body.querySelector('img.story-media');if(m&&!body.querySelector('.ybg')){const bg=document.createElement('div');bg.className='ybg';bg.style.backgroundImage='url("'+m.src+'")';body.insertBefore(bg,m)}}).observe(body,{childList:true});
+  async function views(){
+    const sid=id,r=await sb().from('story_views').select('viewer_id').eq('story_id',sid);
+    const n=await names((r.data||[]).map(v=>v.viewer_id));if(sid!==id)return;
+    list.textContent=r.data?.length?'':'இன்னும் views இல்ல';(r.data||[]).forEach(v=>el('div',n[v.viewer_id]||'Member',list).className='ysm');
+  }
+  const openSheet=(t,fn,typing)=>{menu.classList.remove('on');title.textContent=t;form.style.display=typing?'':'none';list.textContent='⏳';sheet.classList.add('on');fn()};
+  openBtn.onclick=plus.onclick=()=>id&&openSheet('Messages',chat,true);
+  eye.onclick=()=>openSheet('Views',views,false);
+  form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t||!id)return;send.disabled=true;
+    const r=await sb().from('story_comments').insert({story_id:id,user_id:me,body:t});send.disabled=false;
+    if(r.error)return say(r.error.message);input.value='';chat()};
+  const next=()=>{const b=document.getElementById('storyNext');b?b.click():x.click()};
+  const item=(label,fn)=>{el('button',label,menu).onclick=()=>{menu.classList.remove('on');fn()}};
+  const hide=hours=>{const h=get('hide');h[owner]=Date.now()+hours*36e5;put('hide',h);x.click();arrange()};
+  async function update(change){const r=await sb().from('stories').update(change).eq('id',id).eq('user_id',me).select('id');
+    say(r.error||!r.data.length?'Save ஆகல: '+(r.error?.message||'update permission இல்ல'):'✓ Saved');return !r.error&&r.data.length}
+  function settings(){menu.textContent='';el('b','Story settings',menu);
+    item('🌍 Public',()=>update({visibility:'public'}));item('👥 Friends (Followers)',()=>update({visibility:'followers'}));
+    item('🔒 Only me',()=>update({visibility:'private'}));item('⭐ Favorites',()=>update({visibility:'favorites'}));menu.classList.add('on')}
+  more.onclick=()=>{if(!id)return;sheet.classList.remove('on');menu.textContent='';
+    if(owner===me){
+      item('✏️ Edit caption',async()=>{const c=document.getElementById('ysCap'),t=prompt('Caption',c?.textContent||'');if(t!==null&&await update({caption:t.trim().slice(0,300)})&&c)c.textContent=t.trim()});
+      item('🗑️ Delete',()=>document.getElementById('storyDelete')?.click());
+      item('⚙️ Story settings',settings);
+    }else{
+      item('🔇 Mute',()=>hide(876000));item('🚫 Not interested',()=>hide(24));
+      item('👍 Interested',()=>{const f=get('fav');f[owner]=1;put('fav',f);const h=get('hide');delete h[owner];put('hide',h);say('✓ இவங்க story முன்னாடி வரும்');arrange()});
+    }
+    if(Object.keys(get('hide')).length)item('🔊 Unmute all',()=>{put('hide',{});arrange()});
+    item('✕ Close story',()=>x.click());menu.classList.add('on')};
+  function arrange(){if(!strip)return;const h=get('hide'),f=get('fav'),add=strip.querySelector('.story-add');let prev=add;
+    strip.querySelectorAll('[data-story-user]').forEach(c=>{const u=c.dataset.storyUser;c.hidden=h[u]>Date.now();
+      if(f[u]&&prev){if(prev.nextElementSibling!==c)prev.after(c);prev=c}})}
+  if(strip)new MutationObserver(arrange).observe(strip,{childList:true});
+  async function setup(m){
+    const my=++seq;media=m;time=0;id=body.dataset.storyId;owner=body.dataset.owner;shut();input.value='';
+    me=(await sb().auth.getSession()).data.session?.user.id;if(my!==seq)return;
+    eye.hidden=owner!==me;eye.textContent='👁';
+    if(m.tagName==='VIDEO'){m.addEventListener('ended',()=>{if(my===seq)next()});}
+    else m.onclick=e=>{const b=document.getElementById(e.clientX<innerWidth/3?'storyPrev':'storyNext');b?b.click():e.clientX>=innerWidth/3&&x.click()};
+    const r=await sb().from('stories').select('caption').eq('id',id).maybeSingle();if(my!==seq)return;
+    const c=el('div',r.data?.caption||'');c.id='ysCap';m.after(c);
+    if(owner===me){const v=await sb().from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',id);if(my===seq)eye.textContent='👁 '+(v.count||0)}
+  }
+  new MutationObserver(()=>{const m=body.querySelector('.story-media');if(m===media)return;if(m)setup(m);else{seq++;media=null;id=null;bar.style.width='0';shut()}}).observe(body,{childList:true});
+  /* progress: photo 7s after it loads, video by its own length */
+  (function tick(now){const dt=last?now-last:0;last=now;
+    if(media&&panel.classList.contains('show')){
+      const paused=sheet.classList.contains('on')||menu.classList.contains('on');
+      if(media.tagName==='VIDEO'){if(paused&&!media.paused)media.pause();bar.style.width=(100*media.currentTime/media.duration||0)+'%'}
+      else if(!paused&&media.complete&&media.naturalWidth){time+=Math.min(dt,100);bar.style.width=Math.min(100,time/70)+'%';if(time>=7000){time=-1e9;next()}}
+    }requestAnimationFrame(tick)})();
+  /* tap the media to close a sheet; swipe down to close the story */
+  let y=null;
+  body.addEventListener('click',e=>{if(sheet.classList.contains('on')||menu.classList.contains('on')){e.stopPropagation();shut();if(media?.tagName==='VIDEO')media.play()}},true);
+  body.addEventListener('touchstart',e=>y=e.touches[0].clientY,{passive:true});
+  body.addEventListener('touchend',e=>{if(y!==null&&e.changedTouches[0].clientY-y>120)x.click();y=null});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

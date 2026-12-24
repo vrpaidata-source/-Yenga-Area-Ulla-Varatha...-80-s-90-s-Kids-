@@ -261,7 +261,7 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
   <div id="storiesStrip" class="stories-strip"><div class="small">Stories load ஆகிறது…</div></div>
   <p id="storiesStatus" class="status" aria-live="polite"></p>
 </section>
-<div class="ya-qk" id="yaQk" aria-label="Quick post"><button type="button" data-t="📊">📊 Poll</button><button type="button" data-t="🆘">🆘 Help</button><button type="button" data-t="📣">📣 Alert</button><button type="button" data-t="📅">📅 Event</button></div>
+<div class="ya-qk" id="yaQk" aria-label="Quick post"><button type="button" data-t="📊">📊 Poll</button><button type="button" data-t="🆘">🆘 Help</button><button type="button" data-t="📣">📣 Alert</button><button type="button" data-t="📅">📅 Event</button><select id="yaStateSel" aria-label="State posts" onchange="window.__pickState=this.value;window.__yauReload&&window.__yauReload()" style="border-radius:999px;padding:8px 12px;min-height:40px"><option value="">🗺️ State</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option></select></div>
 <section class="card"><div class="composer"><div id="composerAvatar" class="avatar">Y</div><input id="postBody" placeholder="What's happening in your area?" maxlength="3000"><button id="createPost" class="btn">Post</button></div><label class="photo">📷 Photo / Video / Audio<input id="postFile" type="file" accept="image/*,video/*,audio/*"></label><div class="chips" id="cChips"></div><p id="status" class="status"></p></section>
 <div class="row2 hidden" style="align-items:center;justify-content:space-between;margin:8px 0 12px"><span id="feedStateLabel" class="small">Same State · Default</span><button id="feedStateToggle" type="button" class="btn secondary">Explore All States</button></div><div id="feed"></div></div>
 <aside class="rail"><div class="card"><h2>Explore</h2><input id="search" class="search" placeholder="Search people by username / area"><div id="people"></div></div><div class="card memory"><h2>📼 இன்றைய நினைவு</h2><p id="memText"></p><button class="btn secondary" id="memBtn">இதைப் பற்றி post போடு</button></div><div class="card ya-hide"><h2>My space</h2><div class="tilelist"><button class="tile" id="tileProfile">👤<b>Profile</b></button><button class="tile" id="tileAlerts">🔔<b>Notifications</b></button><button class="tile" id="tileMessages">💬<b>Messages</b></button><button class="tile" id="tileExplore">🔍<b>Search</b></button><button class="tile" id="tileSaved">🔖<b>Saved</b></button><button class="tile" id="tileSettings">⚙️<b>Privacy</b></button><button class="tile" id="tileReferral">🎁<b>Invite friends</b></button></div></div></aside>
@@ -370,6 +370,7 @@ async function savePostVideoThumbnail(file,assetId){
 }
 async function uploadPostPhoto(f){if(!f)return null;if(/^video\//i.test(f.type)){const m=await window.YAU_MEDIA.uploadVideo(f,'post');if(m&&m.asset_id)await savePostVideoThumbnail(f,m.asset_id);return m.post_image_url}f=await yauSqueeze(f,1080,.72);if(f.size>8*1024*1024)throw Error('Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}let yauMyState=null,yauAllStates=false,yauStateMap={};
 $('feedStateToggle')?.addEventListener('click',()=>{yauAllStates=!yauAllStates;$('feedStateToggle').textContent=yauAllStates?'Show My State':'Explore All States';$('feedStateLabel').textContent=yauAllStates?'All States · Explore':'Same State · Default';window.__FN=15;loadFeed()});
+window.__yauReload=()=>{window.__FN=15;loadFeed()};
 
 function yauExtractLinks(text){
  const found=[],rx=/https?:\/\/[^\s<>"']+/gi;let m;
@@ -441,6 +442,7 @@ async function loadFeed(){
  let svS=new Set();try{const sv=await svP;svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
  visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
 {let pc=0;visible.forEach(p=>{p._pin=!!p.pinned_at&&(p.user_id===user.id||followed.has(p.user_id))&&pc++<3});visible.sort((a,b)=>(b._pin?1:0)-(a._pin?1:0))}
+if(window.__pickState)visible=visible.filter(p=>yauStateMap[p.user_id]===window.__pickState);
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -2208,7 +2210,7 @@ function counts(){clearTimeout(cb);cb=setTimeout(async()=>{const bs=[...document
  if(need.length){const r=await sb.rpc('download_counts',{p_ids:need});if(r.error)return;need.forEach(i=>counted.set(i,0));(r.data||[]).forEach(x=>counted.set(String(x.post_id),Number(x.n)))}
  bs.forEach(b=>{const n=counted.get(idOf(b))||0,s='⬇️'+(n?' '+n:'');if(b.textContent!==s)b.textContent=s})},300)}
 function addButtons(){
- document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&mediaOf(a.closest('.post')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
+ document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&(mediaOf(a.closest('.post'))||a.closest('.post').querySelector('[data-yv]')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
@@ -2249,7 +2251,10 @@ function video(blob,text,name){return new Promise((done,fail)=>{
   const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
   rec.onstop=()=>{if(!stop)save(new Blob(parts,{type}),name+(type.includes('mp4')?'.mp4':'.webm'));end()};
   v.onended=()=>rec.stop();rec.start(500)}catch(err){end(err)}}})}
-async function download(btn){const post=btn.closest('.rlc,article.post'),host=post||$('pdBody').querySelector('.pdm'),m=mediaOf(host);if(!m)return;
+async function download(btn){const post=btn.closest('.rlc,article.post'),host=post||$('pdBody').querySelector('.pdm');
+  /* feed video posts show only a thumbnail: fetch the real video */
+  if(post){btn.disabled=true;try{await window.__yauDownloadPost(post.dataset.id)}finally{btn.disabled=false}return}
+  const m=mediaOf(host);if(!m)return;
  const id=post?post.dataset.id:window.YAU.detail.id;btn.disabled=true;say('⏳ தயாராகுது…');
  try{  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
   const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw Error('⚠️ yenga_media_tracking.sql-ஐ Supabase-ல் run பண்ணுங்க. '+c.error.message);
@@ -2906,7 +2911,7 @@ if(vp){const sbody=$('storyViewerBody');
  new MutationObserver(()=>QA('video:not([data-yaio])',sbody).forEach(v=>{v.dataset.yaio=1;vio.observe(v)})).observe(sbody,{childList:true})}
 
 /* 5c. Share sheet: chat / story / copy / WhatsApp / Facebook / download */
-document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaShare"><div class="box"><div class="head"><h2>↗ Share</h2><button class="close" id="yaShareX" aria-label="Close">×</button></div><div class="ya-sg" id="yaSg"><button type="button" data-s="chat">💬<span>Chat</span></button><button type="button" data-s="story" data-m="1">➕<span>Story</span></button><button type="button" data-s="copy">🔗<span>Copy link</span></button><button type="button" data-s="wa">🟢<span>WhatsApp</span></button><button type="button" data-s="fb">🔵<span>Facebook</span></button><button type="button" data-s="dl" data-m="1">⬇️<span>Download</span></button></div><div id="yaSchat" class="hidden"><input class="search" id="yaSq" placeholder="Username தேடு…" autocomplete="off"><div id="yaSlist"></div></div><p class="status" id="yaSmsg" aria-live="polite"></p></div></div>');
+document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaShare"><div class="box"><div class="head"><h2>↗ Share</h2><button class="close" id="yaShareX" aria-label="Close">×</button></div><div class="ya-sg" id="yaSg"><button type="button" data-s="chat">💬<span>Chat</span></button><button type="button" data-s="story" data-m="1">➕<span>Story</span></button><button type="button" data-s="copy">🔗<span>Copy link</span></button><button type="button" data-s="wa"><img src="logo-whatsapp.png" alt="" width="28" height="28" onerror="this.replaceWith(\'🟢\')"><span>WhatsApp</span></button><button type="button" data-s="fb"><img src="logo-facebook.png" alt="" width="28" height="28" onerror="this.replaceWith(\'🔵\')"><span>Facebook</span></button><button type="button" data-s="dl" data-m="1">⬇️<span>Download</span></button></div><div id="yaSchat" class="hidden"><input class="search" id="yaSq" placeholder="Username தேடு…" autocomplete="off"><div id="yaSlist"></div></div><p class="status" id="yaSmsg" aria-live="polite"></p></div></div>');
 const sh=$('yaShare');let cur=null,bump=null,mediaUrl=null,mediaType='';
 const shut=()=>sh.classList.remove('show');$('yaShareX').onclick=shut;sh.onclick=e=>{if(e.target===sh)shut()};
 const msg=t=>$('yaSmsg').textContent=t||'';
@@ -3799,5 +3804,18 @@ window.__yzSqueeze=squeeze;
 #chat #chatMessages .shot-note{margin-left:auto!important;margin-right:auto!important}
 </style>
 <script>(()=>{const m=document.getElementById('messageBody');if(!m)return;let t,last;new MutationObserver(()=>{const s=document.getElementById('chatImgStatus');if(!s||s.textContent===last)return;last=s.textContent;clearTimeout(t);if(last.startsWith('✓'))t=setTimeout(()=>s.textContent='',3000)}).observe(m.parentElement,{childList:true,subtree:true,characterData:true})})();</script>
+<script id="yau-state-pick">
+/* optional State: the member decides, and can clear it */
+(()=>{const S=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+let sel,btn,out;
+const uid=async()=>(await window.__sb.auth.getUser()).data.user.id;
+async function load(){btn.disabled=true;out.textContent='';try{const r=await window.__sb.from('yau_member_details').select('state').eq('user_id',await uid()).maybeSingle();if(r.error)throw r.error;const v=r.data&&r.data.state||'';if(v&&!S.includes(v))sel.add(new Option(v,v));sel.value=v;btn.disabled=false}catch(e){out.textContent='State load ஆகல: '+e.message}}
+const save=async()=>{btn.disabled=true;out.textContent='சேமிக்கப்படுகிறது…';try{const r=await window.__sb.from('yau_member_details').update({state:sel.value}).eq('user_id',await uid()).select('user_id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw Error('உங்க member record கிடைக்கல');out.textContent='✓ Save ஆச்சு';setTimeout(()=>location.reload(),900)}catch(e){out.textContent='Save ஆகல: '+e.message;btn.disabled=false}};
+/* the settings screen is re-drawn on every open, so add the box each time it appears */
+new MutationObserver(()=>{const body=document.getElementById('setBody');if(!body||!body.querySelector('.sec')||document.getElementById('sState'))return;
+body.querySelector('.sec').insertAdjacentHTML('afterend','<div class="sec"><h3>🗺️ State (விருப்பம் இருந்தால்)</h3><select id="sState" aria-label="State" style="width:100%;margin:6px 0"><option value="">சொல்ல விருப்பமில்லை</option>'+S.map(x=>'<option>'+x+'</option>').join('')+'</select><button class="btn secondary" type="button" id="sStateSave" disabled>State save</button><p class="status" id="sStateMsg"></p></div>');
+sel=document.getElementById('sState');btn=document.getElementById('sStateSave');out=document.getElementById('sStateMsg');btn.onclick=save;load()}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>

@@ -3503,13 +3503,13 @@ function enhance(body){const m=body.querySelector('video.story-video,img.story-m
  const bar=w.querySelector('.ysv-pg i'),isV=m.tagName==='VIDEO';let t0=0,dur=5000,raf=0,paused=false,ended=false;
  const next=()=>{if(ended)return;ended=true;const n=$('storyNext');if(n)n.click();else{const c=document.querySelector('#storyViewerPanel [data-story-close]');c&&c.click()}},
   prev=()=>{const p=$('storyPrev');if(p){ended=true;p.click()}else if(isV)m.currentTime=0;else t0=performance.now()};
- const tick=()=>{if(!paused&&!ended&&!isV){const p=Math.min(1,(performance.now()-t0)/dur);bar.style.width=p*100+'%';if(p>=1)return next()}raf=requestAnimationFrame(tick)};
+ const tick=()=>{if(!paused&&!ended&&!isV){const p=Math.max(0,Math.min(1,(performance.now()-t0)/dur));bar.style.width=p*100+'%';if(p>=1)return next()}raf=requestAnimationFrame(tick)};
  if(isV){m.removeAttribute('controls');m.preload='auto';m.playsInline=true;w.classList.add('yh-wait');
   ['playing','canplay'].forEach(e=>m.addEventListener(e,()=>w.classList.remove('yh-wait')));['waiting','seeking'].forEach(e=>m.addEventListener(e,()=>w.classList.add('yh-wait')));
   m.addEventListener('timeupdate',()=>{if(m.duration)bar.style.width=m.currentTime/m.duration*100+'%'});m.addEventListener('ended',next);
   m.play().catch(()=>{m.muted=true;m.play().catch(()=>{})});
   w.insertAdjacentHTML('beforeend','<button class="ysv-mu" aria-label="Sound">🔊</button>');const mu=w.querySelector('.ysv-mu');mu.onclick=e=>{e.stopPropagation();m.muted=!m.muted;mu.textContent=m.muted?'🔇':'🔊'}}
- else{t0=performance.now();w.querySelector('.ysv-pg')}
+ else{t0=Infinity;const go=()=>t0=performance.now();m.complete&&m.naturalWidth?go():m.addEventListener('load',go,{once:true})}
  const pause=on=>{paused=on;if(isV){on?m.pause():m.play().catch(()=>{})}else if(!on)t0=performance.now()-(parseFloat(bar.style.width)||0)/100*dur};
  w.querySelectorAll('.ysv-z').forEach(z=>{let h=0,held=false;z.addEventListener('pointerdown',()=>{held=false;h=setTimeout(()=>{held=true;pause(true)},200)});
   const up=()=>{clearTimeout(h);if(held){pause(false);return}if(z.classList.contains('l'))prev();else if(z.classList.contains('r'))next();else pause(!paused)};
@@ -3832,7 +3832,7 @@ body.querySelector('.sec').insertAdjacentHTML('afterend','<div class="sec"><h3>�
 sel=document.getElementById('sState');btn=document.getElementById('sStateSave');out=document.getElementById('sStateMsg');btn.onclick=save;load()}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="./yau-chat-extra.js?v=11"></script>
-<script src="./yau-story-extra.js?v=11"></script>
+<script src="./yau-chat-extra.js?v=12"></script>
+<script src="./yau-story-extra.js?v=12"></script>
 </body>
 </html>

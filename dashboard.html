@@ -35,6 +35,17 @@ input[type=file]{width:100%;font-size:.85rem;color:var(--muted)}input[type=file]
 .photo{display:block;margin:12px 0 0;color:var(--muted);font-size:.9rem}
 .small{font-size:.8rem;color:var(--muted)}.status{color:var(--muted);min-height:1.3em;margin:8px 0 0;font-size:.9rem}
 .post{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+
+/* OG link preview cards */
+.ya-og-card{display:flex;gap:12px;margin:10px 0 4px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;color:inherit;text-decoration:none;min-height:104px}
+.ya-og-card .ya-og-img{width:116px;min-width:116px;min-height:104px;object-fit:cover;background:var(--mint)}
+.ya-og-card .ya-og-copy{padding:10px 12px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.ya-og-card .ya-og-title{font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ya-og-card .ya-og-desc{font-size:.86rem;color:var(--muted,#64748b);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ya-og-card .ya-og-host{font-size:.75rem;color:var(--teal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ya-og-loading{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:14px;color:var(--muted,#64748b);font-size:.82rem}
+@media(max-width:420px){.ya-og-card .ya-og-img{width:96px;min-width:96px}}
+
 .posthead{display:flex;gap:10px;align-items:center}.posthead .meta{flex:1;min-width:0;line-height:1.3}.posthead .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .posthead .btn{padding:7px 12px;font-size:.8rem;border-radius:11px}
 .bodytext{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:1.04rem}
@@ -250,14 +261,14 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
   <div id="storiesStrip" class="stories-strip"><div class="small">Stories load ஆகிறது…</div></div>
   <p id="storiesStatus" class="status" aria-live="polite"></p>
 </section>
-<div class="ya-qk" id="yaQk" aria-label="Quick post"><button type="button" data-t="📊">📊 Poll</button><button type="button" data-t="🆘">🆘 Help</button><button type="button" data-t="📣">📣 Alert</button><button type="button" data-t="📅">📅 Event</button></div>
+<div class="ya-qk" id="yaQk" aria-label="Quick post"><button type="button" data-t="📊">📊 Poll</button><button type="button" data-t="🆘">🆘 Help</button><button type="button" data-t="📣">📣 Alert</button><button type="button" data-t="📅">📅 Event</button><select id="yaStateSel" aria-label="State posts" onchange="window.__pickState=this.value;window.__yauReload&&window.__yauReload()"><option value="">🗺️ State</option><option>Tamil Nadu</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option></select></div>
 <section class="card"><div class="composer"><div id="composerAvatar" class="avatar">Y</div><input id="postBody" placeholder="What's happening in your area?" maxlength="3000"><button id="createPost" class="btn">Post</button></div><label class="photo">📷 Photo / Video / Audio<input id="postFile" type="file" accept="image/*,video/*,audio/*"></label><div class="chips" id="cChips"></div><p id="status" class="status"></p></section>
 <div class="row2 hidden" style="align-items:center;justify-content:space-between;margin:8px 0 12px"><span id="feedStateLabel" class="small">Same State · Default</span><button id="feedStateToggle" type="button" class="btn secondary">Explore All States</button></div><div id="feed"></div></div>
 <aside class="rail"><div class="card"><h2>Explore</h2><input id="search" class="search" placeholder="Search people by username / area"><div id="people"></div></div><div class="card memory"><h2>📼 இன்றைய நினைவு</h2><p id="memText"></p><button class="btn secondary" id="memBtn">இதைப் பற்றி post போடு</button></div><div class="card ya-hide"><h2>My space</h2><div class="tilelist"><button class="tile" id="tileProfile">👤<b>Profile</b></button><button class="tile" id="tileAlerts">🔔<b>Notifications</b></button><button class="tile" id="tileMessages">💬<b>Messages</b></button><button class="tile" id="tileExplore">🔍<b>Search</b></button><button class="tile" id="tileSaved">🔖<b>Saved</b></button><button class="tile" id="tileSettings">⚙️<b>Privacy</b></button><button class="tile" id="tileReferral">🎁<b>Invite friends</b></button></div></div></aside>
 </main>
 <div class="panel" id="yaMe"><div class="box"><div class="head"><h2>நான் · Me</h2><button class="close" id="yaMeX" aria-label="Close">×</button></div><div class="ya-menu"><button type="button" data-p="tileSaved">🔖 Saved</button><button type="button" data-p="tileSettings">⚙️ Privacy &amp; settings</button><button type="button" data-p="tileReferral">🎁 Invite friends</button><button type="button" data-p="logout" class="out">↪ Log out</button></div></div></div>
-<div class="panel" id="profilePanel"><div class="box"><div class="head"><h2>My profile</h2><button class="close" data-close aria-label="Close">×</button></div><div style="padding:6px 0 16px"><div class="avatar big" id="profilePhoto">Y</div></div><div class="fields"><label>Username<input id="username" maxlength="24"></label><label>Bio<textarea id="bio" maxlength="160"></textarea></label><label>Area<input id="area" maxlength="60"></label><label>🌐 Language<select id="profileLang" aria-label="Language" style="width:100%;border:1.5px solid var(--line);background:#f6faf9;border-radius:14px;padding:12px 14px;font-size:16px"><option value="ta">தமிழ் (Tamil)</option><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="te">తెలుగు (Telugu)</option><option value="ml">മലയാളം (Malayalam)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="mr">मराठी (Marathi)</option><option value="bn">বাংলা (Bengali)</option><option value="gu">ગુજરાતી (Gujarati)</option><option value="pa">ਪੰਜਾਬੀ (Punjabi)</option></select></label><label>Profile photo<input id="profileFile" type="file" accept="image/*"></label><button id="saveProfile" class="btn">Save profile</button><p id="profileMsg" class="status"></p></div></div></div>
-<div class="panel" id="referralPanel"><div class="box"><div class="head"><h2>🎁 Invite friends</h2><button class="close" data-close aria-label="Close">×</button></div><div class="fields"><p class="small">உங்கள் Referral link-ஐ நண்பர்களுடன் பகிருங்கள். அவர்கள் email verify செய்து join ஆனதும் உங்கள் எண்ணிக்கையில் சேரும்.</p><label>Your referral code<input id="yauRefCode" readonly value="Loading…"></label><label>Your referral link<input id="yauRefLink" readonly value="Loading…"></label><div class="row2"><button class="btn" id="yauRefCopy">Copy link</button><button class="btn secondary" id="yauRefWhatsApp">Share WhatsApp</button></div><div class="feeditem" style="margin-top:12px"><b id="yauRefCount">Successful referrals: …</b><div class="small">Cash reward இல்லை — Recognition மட்டும். Referral limit இல்லை.</div></div><p id="yauRefStatus" class="status" aria-live="polite"></p><h3 style="margin:14px 0 2px;text-align:center">நம்ம ஏரியா நம்ம இடம்</h3><div class="small" style="text-align:center;margin-bottom:6px">புதிய உறுப்பினர்களை வரவேற்றவர்கள்...!!!</div><div id="yauRefBoard" class="small">…</div><h3 style="margin:14px 0 4px">🎉 Welcome</h3><div id="yauRefNew" class="small">…</div></div></div></div>
+<div class="panel" id="profilePanel"><div class="box"><div class="head"><h2>My profile</h2><button class="close" data-close aria-label="Close">×</button></div><div style="padding:6px 0 16px"><div class="avatar big" id="profilePhoto">Y</div></div><div class="fields"><label>Username<input id="username" maxlength="24"></label><label>Bio<textarea id="bio" maxlength="160"></textarea></label><label>Area<input id="area" maxlength="60"></label><label>🌐 Language<select translate="no" id="profileLang" aria-label="Language" style="width:100%;border:1.5px solid var(--line);background:#f6faf9;border-radius:14px;padding:12px 14px;font-size:16px"><option value="ta">தமிழ் (Tamil)</option><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="te">తెలుగు (Telugu)</option><option value="ml">മലയാളം (Malayalam)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="mr">मराठी (Marathi)</option><option value="bn">বাংলা (Bengali)</option><option value="gu">ગુજરાતી (Gujarati)</option><option value="pa">ਪੰਜਾਬੀ (Punjabi)</option><option value="ur">اردو (Urdu)</option><option value="or">ଓଡ଼ିଆ (Odia)</option><option value="as">অসমীয়া (Assamese)</option><option value="ne">नेपाली (Nepali)</option><option value="sa">संस्कृतम् (Sanskrit)</option><option value="gom">कोंकणी (Konkani)</option><option value="mai">मैथिली (Maithili)</option><option value="doi">डोगरी (Dogri)</option><option value="mni-Mtei">ꯃꯩꯇꯩꯂꯣꯟ (Manipuri)</option><option value="sd">سنڌي (Sindhi)</option></select></label><label>Profile photo<input id="profileFile" type="file" accept="image/*"></label><button id="saveProfile" class="btn">Save profile</button><p id="profileMsg" class="status"></p></div></div></div>
+<div class="panel" id="referralPanel"><div class="box"><div class="head"><h2>🎁 Invite friends</h2><button class="close" data-close aria-label="Close">×</button></div><div class="fields"><label>Your referral code<input id="yauRefCode" readonly value="Loading…"></label><label>Your referral link<input id="yauRefLink" readonly value="Loading…"></label><div class="row2"><button class="btn" id="yauRefCopy">Copy link</button><button class="btn secondary" id="yauRefWhatsApp">Share WhatsApp</button></div><div class="feeditem" style="margin-top:12px"><b id="yauRefCount">Successful referrals: …</b><div class="small">Cash reward இல்லை — Recognition மட்டும். Referral limit இல்லை.</div></div><p id="yauRefStatus" class="status" aria-live="polite"></p><h3 style="margin:14px 0 2px;text-align:center">நம்ம ஏரியா நம்ம இடம்</h3><div class="small" style="text-align:center;margin-bottom:6px">புதிய உறுப்பினர்களை வரவேற்றவர்கள்...!!!</div><div id="yauRefBoard" class="small">…</div><h3 style="margin:14px 0 4px">🎉 Welcome</h3><div id="yauRefNew" class="small">…</div></div></div></div>
 <div class="panel" id="alertsPanel"><div class="box"><div class="head"><h2>Notifications</h2><button class="close" data-close aria-label="Close">×</button></div><div id="alerts"></div></div></div>
 <div class="panel" id="messagesPanel"><div class="box"><div class="head"><h2>Messages</h2><button class="close" data-close aria-label="Close">×</button></div><input class="search" id="messageSearch" placeholder="Search user username"><div id="messagePeople"></div><div id="chat" class="hidden"><h3 id="chatTitle"></h3>
 <div id="chatConsent" class="chat-consent"><h3>🔐 Chat Safety Confirmation</h3><p class="small">இந்த உரையாடலைத் தொடங்குவதற்கு முன் கீழே உள்ள இரண்டையும் உறுதிப்படுத்தவும்.</p>
@@ -301,12 +312,12 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
 <div class="panel" id="searchPanel"><div class="box wide"><div class="head"><h2>Search</h2><button class="close" data-close aria-label="Close">×</button></div><input id="gSearch" class="search" placeholder="நபர் பெயர் / area தேடு" autocomplete="off"><div class="chips" id="sChips"></div><div id="gRes"></div></div></div>
 <div class="panel" id="savedPanel"><div class="box wide"><div class="head"><h2>🔖 Saved</h2><button class="close" data-close aria-label="Close">×</button></div><div id="savedList"></div></div></div>
 <div class="panel" id="settingsPanel"><div class="box"><div class="head"><h2>⚙️ Privacy &amp; settings</h2><button class="close" data-close aria-label="Close">×</button></div>
-<div class="sw"><label for="sPrivate"><b>🔒 Private account</b><div class="small">Posts-ஐ followers மட்டும் பார்க்கலாம்</div></label><input type="checkbox" id="sPrivate"></div>
-<div class="sw"><label for="sArea"><b>📍 Area-வை மறை</b><div class="small">மற்றவர்களுக்கு உங்க area தெரியாது</div></label><input type="checkbox" id="sArea"></div>
-<div class="sw"><label for="sBeep"><b>🔔 Beep ஒலி</b><div class="small">புது தபால் வந்தா பழைய Nokia beep</div></label><input type="checkbox" id="sBeep"></div>
+<div class="sw"><label for="sPrivate"><b>🔒 Private account</b></label><input type="checkbox" id="sPrivate"></div>
+<div class="sw"><label for="sArea"><b>📍 Area-வை மறை</b></label><input type="checkbox" id="sArea"></div>
+<div class="sw"><label for="sBeep"><b>🔔 Beep ஒலி</b></label><input type="checkbox" id="sBeep"></div>
 <section class="lang-pref" aria-labelledby="langPrefTitle">
-  <div class="lang-pref-head"><div><h3 id="langPrefTitle">🌐 Preferred Language</h3><p class="small">உங்களுக்கு விருப்பமான மொழியைத் தேர்வு செய்யுங்கள்.</p></div><span class="lang-pref-tag">Language</span></div>
-  <div class="lang-pref-grid" id="languageChoices">
+  <div class="lang-pref-head"><div><h3 id="langPrefTitle">🌐 Preferred Language</h3></div><span class="lang-pref-tag">Language</span></div>
+  <div class="lang-pref-grid" id="languageChoices" translate="no">
     <button type="button" class="lang-choice" data-lang="ta"><b>தமிழ்</b><span>Tamil</span></button>
     <button type="button" class="lang-choice" data-lang="en"><b>English</b><span>English</span></button>
     <button type="button" class="lang-choice" data-lang="hi"><b>हिन्दी</b><span>Hindi</span></button>
@@ -317,8 +328,18 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
     <button type="button" class="lang-choice" data-lang="bn"><b>বাংলা</b><span>Bengali</span></button>
     <button type="button" class="lang-choice" data-lang="gu"><b>ગુજરાતી</b><span>Gujarati</span></button>
     <button type="button" class="lang-choice" data-lang="pa"><b>ਪੰਜਾਬੀ</b><span>Punjabi</span></button>
+    <button type="button" class="lang-choice" data-lang="ur"><b>اردو</b><span>Urdu</span></button>
+    <button type="button" class="lang-choice" data-lang="or"><b>ଓଡ଼ିଆ</b><span>Odia</span></button>
+    <button type="button" class="lang-choice" data-lang="as"><b>অসমীয়া</b><span>Assamese</span></button>
+    <button type="button" class="lang-choice" data-lang="ne"><b>नेपाली</b><span>Nepali</span></button>
+    <button type="button" class="lang-choice" data-lang="sa"><b>संस्कृतम्</b><span>Sanskrit</span></button>
+    <button type="button" class="lang-choice" data-lang="gom"><b>कोंकणी</b><span>Konkani</span></button>
+    <button type="button" class="lang-choice" data-lang="mai"><b>मैथिली</b><span>Maithili</span></button>
+    <button type="button" class="lang-choice" data-lang="doi"><b>डोगरी</b><span>Dogri</span></button>
+    <button type="button" class="lang-choice" data-lang="mni-Mtei"><b>ꯃꯩꯇꯩꯂꯣꯟ</b><span>Manipuri</span></button>
+    <button type="button" class="lang-choice" data-lang="sd"><b>سنڌي</b><span>Sindhi</span></button>
   </div>
-  <p class="small lang-pref-note">இந்தத் தேர்வு உங்கள் கணக்கில் மட்டும் சேமிக்கப்படும். App-ன் UI மொழி மாறாது.</p>
+  
   <button type="button" id="saveLanguage" class="btn" style="width:100%">Save Preferred Language</button>
   <p id="languageMsg" class="status" role="status" aria-live="polite"></p>
 </section>
@@ -329,13 +350,13 @@ const t=setInterval(()=>{const a=$('app'),m=$('loadmsg'),now=Date.now();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script><script src="yau-media.js?v=4"></script><script>
 (()=>{const URL='https://geinocdanrtpjbscfxhn.supabase.co',KEY='sb_publishable_uc09IiXZhBQD6TLKdHRVdg_GyT7yDN8',$=id=>document.getElementById(id),PLATFORM=(window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web'),AUTH_KEY='yau-'+PLATFORM+'-auth-v2',TK='yau_device_token_'+PLATFORM,sb=window.__sb=window.supabase?.createClient(URL,KEY,{auth:{storageKey:AUTH_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});let user=null,profile=null,chatUser=null,timeout;const INACTIVE=10*60*1000,PWA=PLATFORM!=='web';let token=null;try{token=localStorage.getItem(TK)||sessionStorage.getItem(TK);if(token)sessionStorage.setItem(TK,token)}catch(_){};function goLogin(){if(PLATFORM==='web'){try{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(TK);sessionStorage.removeItem(TK);sessionStorage.removeItem('yau_web_session_token')}catch(_){}}location.replace('index.html')}window.addEventListener('storage',e=>{if(PLATFORM==='web'&&(e.key===AUTH_KEY||e.key===TK)&&e.newValue===null)goLogin()});document.addEventListener('visibilitychange',()=>{if(PLATFORM==='web'&&document.visibilityState==='visible')rpc('yau_verify_session',{p_token:token||'',p_platform:PLATFORM}).then(ok=>{if(ok!==true)goLogin()}).catch(()=>{})});function net(){ $('net').classList.toggle('on',!navigator.onLine)}addEventListener('online',net);addEventListener('offline',net);net();function reset(){clearTimeout(timeout);if(PWA)return;timeout=setTimeout(async()=>{await logout(true)},INACTIVE)}['pointerdown','keydown','touchstart','scroll'].forEach(e=>document.addEventListener(e,reset,{passive:true}));async function rpc(name,args){let r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data}function show(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));$(id).classList.add('show')}function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'))}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);document.querySelectorAll('.panel').forEach(p=>p.onclick=e=>{if(e.target===p)closePanels()});function avatarHTML(url,name){url=String(url||'').startsWith(URL+'/')?url:'';return url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':(name||'Y').slice(0,1).toUpperCase()}async function init(){try{if(!sb){$('loadmsg').textContent='Supabase library unavailable';return}let s=await sb.auth.getSession();if(!s.data.session)return goLogin();let v=await sb.auth.getUser();if(v.error||!v.data.user)return goLogin();user=v.data.user;if(!token)return goLogin();let locked=await rpc('yau_verify_session',{p_token:token,p_platform:PLATFORM});if(!locked)return goLogin();let n=user.user_metadata?.full_name||user.email||'Member';$('welcome').textContent='Welcome, '+n+'!';$('avatar')&&($('avatar').textContent=n[0]);$('composerAvatar').textContent=n[0];$('loading').classList.add('hidden');$('app').classList.remove('hidden');reset();setInterval(async()=>{try{if(token){let ok=await rpc('yau_session_heartbeat',{p_token:token,p_platform:PLATFORM});if(ok!==true)throw Error('Session replaced or expired')}window.__hb=0}catch(e){console.warn('Session heartbeat failed',e);if(PWA&&!navigator.onLine)return;window.__hb=(window.__hb||0)+1;if(window.__hb>=(PWA?8:3))goLogin()}},45000);await loadProfile();await loadFeed();await loadPeople();await loadAlerts();await loadMessagePeople();sb.channel('dashboard-live').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).subscribe();sb.channel('follow-live').on('postgres_changes',{event:'*',schema:'public',table:'follows'},()=>loadPeople($('search').value)).subscribe();sb.auth.onAuthStateChange((ev,s)=>{if(!s)goLogin()})}catch(e){$('loadmsg').textContent='Dashboard setup failed: '+e.message;console.error(e)}}async function loadProfile(){let r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(r.error)throw r.error;profile=r.data||{};$('username').value=profile.username||user.email.split('@')[0];$('bio').value=profile.bio||'';$('area').value=profile.area||'';let url=profile.avatar_url;$('profilePhoto').innerHTML=avatarHTML(url,profile.username);$('openProfile').innerHTML=avatarHTML(url,profile.username);$('composerAvatar').innerHTML=avatarHTML(url,profile.username)}$('openProfile').onclick=$('tileProfile').onclick=()=>show('profilePanel');$('saveProfile').onclick=async()=>{let b=$('saveProfile');b.disabled=true;try{let avatar_url=profile.avatar_url||null,f=$('profileFile').files[0];if(f){f=await yauSqueeze(f,400,.78);if(f.size>5*1024*1024)throw Error('Profile photo 5MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let u=await sb.storage.from('profile-photos').upload(path,f,{upsert:true,cacheControl:'31536000',contentType:f.type});if(u.error)throw u.error;avatar_url=sb.storage.from('profile-photos').getPublicUrl(path).data.publicUrl}let row={id:user.id,username:$('username').value.trim(),bio:$('bio').value.trim(),area:$('area').value.trim(),avatar_url,updated_at:new Date().toISOString()};if(!row.username)throw Error('Username தேவை');let r=await sb.from('profiles').upsert(row,{onConflict:'id'});if(r.error)throw r.error;profile=row;$('profileMsg').textContent='Saved!';await loadProfile()}catch(e){$('profileMsg').textContent=e.message}finally{b.disabled=false}};
 async function yauHash(f){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);return hx}
-function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
+function yauVideoHash(f){return new Promise((res,rej)=>{const v=document.createElement('video'),u=window.URL.createObjectURL(f);let end=0;const done=(h,e)=>{if(end)return;end=1;window.URL.revokeObjectURL(u);e?rej(e):res(h)};v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onerror=()=>done(null,Error('video'));v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(v,0,0,9,8);const p=g.getImageData(0,0,9,8).data,gr=i=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];let b='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)b+=gr(y*9+x)>gr(y*9+x+1)?'1':'0';let hx='';for(let i=0;i<64;i+=4)hx+=parseInt(b.slice(i,i+4),2).toString(16);done(hx)}catch(e){done(null,e)}};setTimeout(()=>done(null,Error('timeout')),8000)})}
 async function yauRegUpload(f){try{if(!f)return;let h=null;if(/^image/.test(f.type))h=await yauHash(f);else if(/^video/.test(f.type))h=await yauVideoHash(f).catch(()=>null);const q=await sb.from('posts').select('id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1),id=q.data&&q.data[0]&&q.data[0].id;if(id==null)return;await sb.rpc('register_upload',{p_post:id,p_hash:h})}catch(e){console.warn('reg upload',e)}}
 async function makePostVideoThumbnail(file){
  // Create a lightweight JPEG preview from the uploaded video itself.
  let url=null,video=null;
  try{
-  url=URL.createObjectURL(file);video=document.createElement('video');
+  url=window.URL.createObjectURL(file);video=document.createElement('video');
   video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.preload='metadata';video.src=url;
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('thumbnail timeout')),12000);video.onloadedmetadata=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('video metadata unavailable'))}});
   const target=Math.min(0.7,Math.max(0.05,(video.duration||1)*0.08));
@@ -346,7 +367,7 @@ async function makePostVideoThumbnail(file){
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
   if(!blob||blob.size<500)throw new Error('thumbnail encode failed');
   return new File([blob],'video-thumbnail.jpg',{type:'image/jpeg'});
- }finally{if(video){video.removeAttribute('src');video.load();video.remove()}if(url)URL.revokeObjectURL(url)}
+ }finally{if(video){video.removeAttribute('src');video.load();video.remove()}if(url)window.URL.revokeObjectURL(url)}
 }
 async function savePostVideoThumbnail(file,assetId){
  if(!assetId)return false;
@@ -359,6 +380,60 @@ async function savePostVideoThumbnail(file,assetId){
 }
 async function uploadPostPhoto(f){if(!f)return null;if(/^video\//i.test(f.type)){const m=await window.YAU_MEDIA.uploadVideo(f,'post');if(m&&m.asset_id)await savePostVideoThumbnail(f,m.asset_id);return m.post_image_url}f=await yauSqueeze(f,1080,.72);if(f.size>8*1024*1024)throw Error('Photo 8MB-க்கு கீழே இருக்க வேண்டும்');let ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,''),path=user.id+'/'+Date.now()+'.'+ext;let r=await sb.storage.from('post-photos').upload(path,f,{upsert:false,cacheControl:'31536000',contentType:f.type});if(r.error)throw r.error;return sb.storage.from('post-photos').getPublicUrl(path).data.publicUrl}let yauMyState=null,yauAllStates=false,yauStateMap={};
 $('feedStateToggle')?.addEventListener('click',()=>{yauAllStates=!yauAllStates;$('feedStateToggle').textContent=yauAllStates?'Show My State':'Explore All States';$('feedStateLabel').textContent=yauAllStates?'All States · Explore':'Same State · Default';window.__FN=15;loadFeed()});
+window.__yauReload=()=>{window.__FN=15;loadFeed()};
+
+function yauExtractLinks(text){
+ const found=[],rx=/https?:\/\/[^\s<>"']+/gi;let m;
+ while((m=rx.exec(String(text||'')))&&found.length<2){
+  let raw=m[0].replace(/[),.!?;:]+$/,'');
+  try{const u=new window.URL(raw);if((u.protocol==='https:'||u.protocol==='http:')&&!found.includes(u.href))found.push(u.href)}catch(_){}
+ }
+ return found;
+}
+function yauPreviewCard(d){
+ const href=String(d.url||''),img=String(d.image||'');
+ let safeImg='';try{const u=new window.URL(img);if(u.protocol==='https:')safeImg=u.href}catch(_){}
+ let host='';try{host=new window.URL(href).hostname.replace(/^www\./,'')}catch(_){}
+ return '<a class="ya-og-card" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+(safeImg?'<img class="ya-og-img" src="'+esc(safeImg)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<span class="ya-og-copy"><span class="ya-og-title">'+esc(d.title||host||'Open link')+'</span>'+(d.description?'<span class="ya-og-desc">'+esc(d.description)+'</span>':'')+'<span class="ya-og-host">'+esc(host)+'</span></span></a>';
+}
+async function yauRenderPreviewInDetail(text, target){
+ if(!target)return;
+ const urls=yauExtractLinks(text);if(!urls.length)return;
+ for(const url of urls){
+  const slot=document.createElement('div');slot.className='ya-og-slot';target.after(slot);
+  try{
+   const key='yau_og_v1:'+url;let data=null;
+   try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
+   if(!data){const result=await sb.functions.invoke('link-preview',{body:{url}});if(result.error)throw result.error;data=result.data;if(!data||!data.url)throw Error('No preview');try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}}
+   if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
+  }catch(err){slot.remove();console.warn('OG detail preview unavailable:',url,err)}
+ }
+}
+
+async function yauLoadPostLinkPreviews(posts){
+ const jobs=[];
+ for(const p of posts){
+  const urls=yauExtractLinks(p.body);if(!urls.length)continue;
+  const card=document.querySelector('#feed .post[data-id="'+CSS.escape(String(p.id))+'"]');if(!card)continue;
+  for(const url of urls){
+   const slot=document.createElement('div');slot.className='ya-og-slot';card.querySelector('.bodytext')?.after(slot);
+   jobs.push((async()=>{
+    const key='yau_og_v1:'+url;let data=null;
+    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&cached.exp>Date.now())data=cached.data}catch(_){}
+    if(!data){
+     const result=await sb.functions.invoke('link-preview',{body:{url}});
+     if(result.error)throw result.error;
+     data=result.data;
+     if(!data||!data.url)throw Error('No preview');
+     try{localStorage.setItem(key,JSON.stringify({data,exp:Date.now()+6*60*60*1000}))}catch(_){}
+    }
+    if(slot.isConnected)slot.innerHTML=yauPreviewCard(data);
+   })().catch(err=>{if(slot.isConnected)slot.remove();console.warn('OG preview unavailable:',url,err)}));
+  }
+ }
+ await Promise.allSettled(jobs);
+}
+
 async function loadFeed(){
  const ownP=sb.from('yau_member_details').select('state').eq('user_id',user.id).maybeSingle(),frP=sb.from('follows').select('following_id').eq('follower_id',user.id),svP=Promise.resolve(sb.from('saves').select('post_id').eq('user_id',user.id)).catch(()=>({data:[]})),rP=sb.from('posts').select('*').gte('created_at',new Date(Date.now()-15*864e5).toISOString()).order('created_at',{ascending:false}).limit(Math.max(100,window.__FN||15));
  let own=await ownP;
@@ -377,6 +452,7 @@ async function loadFeed(){
  let svS=new Set();try{const sv=await svP;svS=new Set((sv.data||[]).map(x=>String(x.post_id)))}catch(_){}
  visible=visible.filter(p=>{if(!String(p.image_url||'').startsWith('yau-media://'))return true;if(p.user_id===user.id)return true;const d=p.media_duration_seconds;if(Number.isFinite(d)&&d<60)return false;if(svS.has(String(p.id)))return true;return !(window.__yhSeenV&&window.__yhSeenV(p.id))});
 {let pc=0;visible.forEach(p=>{p._pin=!!p.pinned_at&&(p.user_id===user.id||followed.has(p.user_id))&&pc++<3});visible.sort((a,b)=>(b._pin?1:0)-(a._pin?1:0))}
+if(window.__pickState)visible=visible.filter(p=>yauStateMap[p.user_id]===window.__pickState);
 visible=visible.slice(0,window.__FN||15);
  if(!yauMyState){$('feedStateLabel').textContent='All States · Select a State at signup / profile';$('feedStateToggle').disabled=true}
  else {$('feedStateToggle').disabled=false}
@@ -389,6 +465,7 @@ visible=visible.slice(0,window.__FN||15);
  if(missT.length){let okB=false;try{const rs=await sb.storage.from('post-photos').createSignedUrls(missT.map(m=>m[1]),3600);if(!rs.error){okB=true;(rs.data||[]).forEach((x,i)=>{const m=missT.find(q=>q[1]===x.path)||missT[i];if(m&&x&&x.signedUrl&&!x.error){thumbUrls[m[0].id]=x.signedUrl;try{localStorage.setItem(TKC+m[1],JSON.stringify({u:x.signedUrl,e:nowT+50*60*1000}))}catch(_){}}})}}catch(_){}
   if(!okB)missT.forEach(m=>{try{thumbUrls[m[0].id]=sb.storage.from('post-photos').getPublicUrl(m[1]).data.publicUrl}catch(_){}})}
  $('feed').innerHTML=visible.map(p=>{let a=map[p.user_id]||{},mine=p.user_id===user.id,media=p._assetId?'<div class="yvt yvt0" data-yv="'+p.id+'" role="button" tabindex="0" aria-label="Play video"><img class="yvth" alt="Video thumbnail" loading="lazy" decoding="async" data-vt="'+esc(p.user_id+'/vt-'+p._assetId+'.jpg')+'" src="'+esc(thumbUrls[p.id]||'')+'"><i class="yvp">▶</i></div>':(p._photoUrl?'<img class="post-photo" src="'+esc(p._photoUrl)+'" loading="lazy" decoding="async">':'');return '<article class="post"'+(p._pin?' data-pin="1"':'')+' data-id="'+p.id+'" data-area="'+esc(a.area||'')+'"><div class="posthead"><div class="avatar">'+avatarHTML(a.avatar_url,a.username)+'</div><div class="meta"><b>'+esc(a.username||'Member')+'</b><div class="small">'+new Date(p.created_at).toLocaleString()+(yauStateMap[p.user_id]?' · '+esc(yauStateMap[p.user_id]):'')+'</div></div>'+(!mine?'':'<button class="btn secondary edit">Edit</button><button class="btn danger del">Delete</button>')+'</div>'+(p.body?'<div class="bodytext">'+esc(p.body)+'</div>':'')+media+'<div class="postactions"><button class="btn secondary followpost" data-user="'+p.user_id+'" '+(mine?'disabled':'')+'> '+(followed.has(p.user_id)?'Following ✓':'Follow')+'</button></div></article>'}).join('');
+ yauLoadPostLinkPreviews(visible);
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
@@ -398,7 +475,51 @@ visible=visible.slice(0,window.__FN||15);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} window.__yauLoadFeed=()=>loadFeed();$('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost'),assetId=null,postId=null,assetLinked=false;b.disabled=true;$('status').textContent='Posting…';window.__yauPendingMediaAssetId=null;window.__yauPendingMediaDuration=null;try{let image_url=await uploadPostPhoto(f);assetId=window.__yauPendingMediaAssetId||null;const payload={user_id:user.id,body,image_url,...(assetId?{media_duration_seconds:Math.floor(Number(window.__yauPendingMediaDuration)||0)}:{}),...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{}),...(window.__songId?{song_id:window.__songId,song_start:window.__songStart||0,song_len:window.__songLen||20}:{})};let r=await sb.from('posts').insert(payload).select('id').single();if(r.error&&payload.media_duration_seconds!=null){console.warn('insert with duration failed',r.error);delete payload.media_duration_seconds;r=await sb.from('posts').insert(payload).select('id').single()}if(r.error)throw r.error;postId=r.data.id;if(window.__yauAfterPost)await window.__yauAfterPost(postId);if(assetId){await window.YAU_MEDIA.linkAsset(assetId,{post_id:postId}).catch(linkError=>console.warn('Media link will be repaired by worker',linkError));assetLinked=true}window.__yauPendingMediaAssetId=null;yauRegUpload(f);window.yauSongClear&&window.yauSongClear();$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){if(assetId&&!assetLinked){if(postId)await sb.from('posts').delete().eq('id',postId).eq('user_id',user.id);await window.YAU_MEDIA.cancelAsset(assetId,true).catch(()=>{});}window.__yauPendingMediaAssetId=null;$('status').textContent=e.message}finally{b.disabled=false}};
 async function loadPeople(q=''){let r=await sb.from('profiles_public').select('id,username,area,bio,avatar_url').neq('id',user.id).limit(60);if(r.error)return;let list=(r.data||[]).filter(x=>!q||[x.username,x.area,x.bio].join(' ').toLowerCase().includes(q.toLowerCase()));let fr=await sb.from('follows').select('following_id').eq('follower_id',user.id),rr=await sb.from('follow_requests').select('target_id').eq('requester_id',user.id);let followed=new Set((fr.data||[]).map(x=>x.following_id)),requested=new Set((rr.data||[]).map(x=>x.target_id));$('people').innerHTML=list.map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b><div class="small">'+esc(x.area||'')+'</div><button class="btn follow" data-id="'+x.id+'">'+(followed.has(x.id)?'Following ✓':requested.has(x.id)?'Requested':'Follow')+'</button></div>').join('')||'<div class="empty">No people found</div>';document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>follow(b.dataset.id,b))}async function follow(id,button=null){if(button)button.disabled=true;try{let check=await sb.from('follows').select('follower_id,following_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();if(check.error)throw check.error;if(check.data){let x=await sb.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(x.error)throw x.error;if(button)button.textContent='Follow'}else{let x=await sb.rpc('follow_toggle',{p_target:id});if(x.error)throw x.error;if(button)button.textContent=x.data==='pending'?'Requested':'Follow'}await loadPeople($('search').value);await loadFeed()}catch(e){alert(e.message)}finally{if(button)button.disabled=false}}$('search').oninput=()=>loadPeople($('search').value);
 async function loadAlerts(){let r=await sb.from('notifications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);if(r.error){$('alerts').innerHTML='<div class="empty">Notification setup issue</div>';return}let rows=r.data||[];$('alerts').innerHTML=rows.map(x=>'<div class="feeditem"><span class="badge">'+esc(x.kind)+'</span> '+esc(x.content)+'<div class="small">'+new Date(x.created_at).toLocaleString()+'</div>'+(x.read?'':'<button class="btn secondary mark" data-id="'+x.id+'">Mark read</button>')+'</div>').join('')||'<div class="empty">No notifications yet</div>';document.querySelectorAll('.mark').forEach(b=>b.onclick=async()=>{await sb.from('notifications').update({read:true}).eq('id',b.dataset.id);loadAlerts()})}$('tileAlerts').onclick=async()=>{show('alertsPanel');await loadAlerts()};
-async function loadMessagePeople(q=''){let r=await sb.from('profiles_public').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;window.__chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;document.dispatchEvent(new CustomEvent('yau:chat-open',{detail:{id:id,name:name}}));await Promise.resolve()}window.__openChat=openChat;$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;let r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+chatUser+'),and(sender_id.eq.'+chatUser+',receiver_id.eq.'+user.id+')').order('created_at');if(r.error){$('chatMessages').textContent=r.error.message;return}$('chatMessages').innerHTML=(r.data||[]).filter(m=>!(m.is_request&&m.receiver_id===user.id)).map(m=>m.body==='[[yau:shot]]'?'<div class="feeditem shot-note">📸 '+(m.sender_id===user.id?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+new Date(m.created_at).toLocaleString()+'</div></div>':'<div class="feeditem" style="text-align:'+(m.sender_id===user.id?'right':'left')+'">'+esc(m.body)+'<div class="small">'+new Date(m.created_at).toLocaleString()+(m.sender_id===user.id?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>').join('');$('chatMessages').scrollTop=$('chatMessages').scrollHeight;if((r.data||[]).some(m=>m.receiver_id===user.id&&m.sender_id===chatUser&&m.read_at===null))sb.rpc('mark_chat_read',{p_other:chatUser}).then(()=>{},()=>{})}$('sendMessage').onclick=async()=>{let body=$('messageBody').value.trim();if(!body||!chatUser)return;const cm=$('chatMessages');cm.insertAdjacentHTML('beforeend','<div class="feeditem pend" style="text-align:right">'+esc(body)+'<div class="small">'+new Date().toLocaleString()+'<span class="ytk">🕓</span></div></div>');cm.scrollTop=cm.scrollHeight;$('messageBody').value='';let r=await sb.from('messages').insert({sender_id:user.id,receiver_id:chatUser,body});if(r.error){cm.querySelector('.pend:last-child')?.remove();$('messageBody').value=body;alert(r.error.message);return}await sb.rpc('create_notification',{p_user_id:chatUser,p_kind:'message',p_content:'sent you a message'});$('messageBody').value='';loadChat()};$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+async function loadMessagePeople(q=''){let r=await sb.from('profiles_public').select('id,username,area').neq('id',user.id).limit(50);if(r.error)return;$('messagePeople').innerHTML=(r.data||[]).filter(x=>!q||x.username?.toLowerCase().includes(q.toLowerCase())).map(x=>'<div class="feeditem"><b>'+esc(x.username||'Member')+'</b> <button class="btn secondary startchat" data-id="'+x.id+'" data-name="'+esc(x.username||'Member')+'">Chat</button></div>').join('');document.querySelectorAll('.startchat').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name))}$('messageSearch').oninput=()=>loadMessagePeople($('messageSearch').value);async function openChat(id,name){chatUser=id;window.__chatUser=id;$('chat').classList.remove('hidden');$('chatTitle').textContent='Chat with '+name;$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsent').classList.remove('hidden');$('chatBody').classList.add('hidden');$('chatConsentContinue').disabled=true;document.dispatchEvent(new CustomEvent('yau:chat-open',{detail:{id:id,name:name}}));await Promise.resolve()}window.__openChat=openChat;$('chatConsentOne').onchange=$('chatConsentTwo').onchange=()=>{$('chatConsentContinue').disabled=!($('chatConsentOne').checked&&$('chatConsentTwo').checked)};$('chatConsentContinue').onclick=async()=>{if(!$('chatConsentOne').checked||!$('chatConsentTwo').checked)return;$('chatConsent').classList.add('hidden');$('chatBody').classList.remove('hidden');await loadChat()};function chatBodyHTML(body){
+ const raw=String(body||'').trim();
+ const m=/^\[\[yau:img\]\]\s*(https:\/\/\S+)/.exec(raw);
+ if(!m)return esc(raw);
+ try{
+  const u=new window.URL(m[1].replace(/[),.;]+$/,''));
+  const base=new window.URL(URL);
+  const allowedPath=/^\/storage\/v1\/object\/(public|sign)\/post-photos\//.test(u.pathname);
+  if(u.protocol!=='https:'||u.origin!==base.origin||!allowedPath)return '📷 Photo';
+  return '<img class="yimg" loading="lazy" decoding="async" alt="Photo" src="'+esc(u.href)+'" onerror="this.replaceWith(document.createTextNode(\'📷 Photo (படம் ஏற்ற முடியவில்லை)\'))">';
+ }catch(_){return '📷 Photo'}
+}
+let chatSeq=0,chatMap={},chatShown=null;
+async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;const other=chatUser,seq=++chatSeq,cm=$('chatMessages');if(!other)return;if(chatShown!==other){chatShown=other;cm.innerHTML='<div class="small">Loading…</div>'}
+ const r=await sb.from('messages').select('*').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+other+'),and(sender_id.eq.'+other+',receiver_id.eq.'+user.id+')').order('created_at',{ascending:false}).limit(200);
+ if(seq!==chatSeq)return;if(r.error){cm.textContent=r.error.message;return}
+ let rows=(r.data||[]).reverse().filter(m=>!(m.is_request&&m.receiver_id===user.id));
+ const h=await sb.from('message_hides').select('message_id').eq('user_id',user.id).in('message_id',rows.map(m=>String(m.id)));
+ if(seq!==chatSeq)return;const hid=new Set((h.data||[]).map(x=>x.message_id));rows=rows.filter(m=>!hid.has(String(m.id)));
+ const bottom=cm.scrollHeight-cm.scrollTop-cm.clientHeight<80||!cm.querySelector('[data-mid]'),pend=[...cm.querySelectorAll('.pend')];let day='';chatMap={};
+ cm.innerHTML=rows.map(m=>{chatMap[m.id]=m;const d=new Date(m.created_at),k=d.toLocaleDateString(),mine=m.sender_id===user.id,sep=k===day?'':'<div class="daysep">'+(day=k)+'</div>';
+  if(m.body==='[[yau:shot]]')return sep+'<div class="feeditem shot-note" data-mid="'+esc(m.id)+'">📸 '+(mine?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+d.toLocaleString()+'</div></div>';
+  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+chatBodyHTML(m.body)+'<div class="small">'+d.toLocaleString()+(m.edited_at?' · edited':'')+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
+ pend.forEach(p=>{if(p.dataset.to===other)cm.appendChild(p)});if(bottom)cm.scrollTop=cm.scrollHeight;
+ if(rows.some(m=>m.receiver_id===user.id&&!m.read_at))sb.rpc('mark_chat_read',{p_other:other}).then(()=>{},()=>{})}
+$('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.trim(),to=chatUser;if(!body||!to)return;const cm=$('chatMessages'),p=document.createElement('div');p.className='feeditem pend';p.dataset.to=to;p.style.textAlign='right';p.innerHTML=esc(body)+'<div class="small">🕓</div>';cm.appendChild(p);cm.scrollTop=cm.scrollHeight;inp.value='';inp.focus();
+ const r=await sb.from('messages').insert({sender_id:user.id,receiver_id:to,body});p.remove();if(r.error){if(!inp.value)inp.value=body;alert(r.error.message);return}
+ sb.rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});if(chatUser===to)loadChat()};
+/* long press menu */
+(()=>{const cm=$('chatMessages');let t,x,y,held=0;const stop=()=>clearTimeout(t);
+ function menu(m){$('msgMenu')?.remove();const mine=m.sender_id===user.id,text=!String(m.body).startsWith('[[yau:'),o=document.createElement('div');o.id='msgMenu';
+  o.innerHTML='<div>'+(text?'<button data-a="copy">📋 Copy</button>':'')+'<button data-a="me">🗑️ எனக்கு மட்டும் delete</button>'+(mine?'<button data-a="all">❌ இருவருக்கும் delete</button>':'')+'<button data-a="x">Cancel</button></div>';
+  o.onclick=async e=>{const a=e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();let r;
+   if(a==='copy'){try{await navigator.clipboard.writeText(m.body)}catch(_){alert('Copy ஆகல')}return}
+   if(a==='me')r=await sb.from('message_hides').insert({user_id:user.id,message_id:String(m.id)});
+   else if(a==='all'){if(!confirm('இருவருக்கும் delete பண்ணவா?'))return;r=await sb.from('messages').delete().eq('id',m.id).eq('sender_id',user.id).select('id');
+    if(!r.error&&!r.data.length)return alert('Delete ஆகல. SQL policy run பண்ணுங்க.');
+    const f=/\/post-photos\/([^?\s]+)/.exec(m.body);if(!r.error&&f&&f[1].startsWith(user.id+'/c'))sb.storage.from('post-photos').remove([f[1]]).then(()=>{},()=>{})}
+   else return;if(r.error)return alert(r.error.message);loadChat()};document.body.appendChild(o)}
+ cm.addEventListener('pointerdown',e=>{held=0;const el=e.target.closest('[data-mid]');if(!el)return;x=e.clientX;y=e.clientY;stop();t=setTimeout(()=>{held=1;const m=chatMap[el.dataset.mid];if(m)menu(m)},500)});
+ cm.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()});['pointerup','pointercancel','scroll'].forEach(n=>cm.addEventListener(n,stop));
+ window.addEventListener('contextmenu',e=>{if(e.target.closest('#chatMessages'))e.preventDefault()},true);
+ window.addEventListener('click',e=>{if(held&&e.target.closest('#chatMessages')){held=0;e.stopPropagation();e.preventDefault()}},true);
+ sb.channel('yau-del').on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},p=>{if(chatMap[p.old.id])loadChat()}).subscribe()})();
+$('chatBlock').onclick=async()=>{if(!chatUser||!confirm('இந்த உறுப்பினரை Block செய்யவா?'))return;let exists=await sb.from('blocks').select('blocked_id').eq('blocker_id',user.id).eq('blocked_id',chatUser).maybeSingle();if(exists.error){alert(exists.error.message);return}let r=exists.data?{error:null}:await sb.from('blocks').insert({blocker_id:user.id,blocked_id:chatUser});if(r.error){alert(r.error.message);return}chatUser=null;$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');alert('Block செய்யப்பட்டார்.');};$('chatReport').onclick=async()=>{if(!chatUser)return;let reason=prompt('Report காரணத்தை எழுதுங்கள்:');if(!reason||!reason.trim())return;let r=await sb.from('reports').insert({reporter_id:user.id,reported_user_id:chatUser,post_id:null,reason:'Chat: '+reason.trim().slice(0,450)});if(r.error){alert('Report அனுப்ப முடியவில்லை: '+r.error.message);return}alert('Report அனுப்பப்பட்டது. Review செய்யப்படும்.');};$('tileMessages').onclick=()=>{show('messagesPanel');if(chatUser){$('chat').classList.add('hidden');chatUser=null}$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true};document.querySelector('[data-section="explore"]').onclick=$('tileExplore').onclick=()=>{document.getElementById('search').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="create"]').onclick=()=>{ $('postBody').focus();window.scrollTo({top:0,behavior:'smooth'})};document.querySelector('[data-section="home"]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 async function logout(auto=false){clearTimeout(timeout);try{if(token)await rpc('yau_end_session',{p_token:token,p_platform:PLATFORM});await sb.auth.signOut()}catch(e){console.warn('release/signout',e)}try{localStorage.removeItem(TK);sessionStorage.removeItem(TK)}catch(_){}goLogin()}$('logout').onclick=()=>logout();init()})();</script><script>(()=>{const n=[...document.querySelectorAll('.nav')];n.forEach(b=>b.addEventListener('click',()=>n.forEach(x=>x.classList.toggle('active',x===b))));const home=()=>setTimeout(()=>{if(!document.querySelector('.panel.show'))n.forEach(x=>x.classList.toggle('active',x.dataset.section==='home'))},0);document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click',home));document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',home))})();</script><script>(()=>{
 const $=id=>document.getElementById(id);let sb,me,blocked=new Set(),saved=new Set(),cp,mp,tt,ac;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -440,7 +561,7 @@ let st;async function runSearch(){const q=$('gSearch').value.trim().replace(/[,(
 function openSearch(q){showP('searchPanel');mark('search');$('gSearch').value=q||'';runSearch();$('gSearch').focus()}
 async function openSaved(){showP('savedPanel');mark('saved');const L=$('savedList');L.innerHTML='<div class="empty">⏳</div>';const r=await sb.from('saves').select('post_id').eq('user_id',me.id).order('created_at',{ascending:false});if(r.error)return fail(r.error);const ids=(r.data||[]).map(x=>x.post_id);if(!ids.length){L.innerHTML='<div class="empty">🔖 இன்னும் எதுவும் save பண்ணலை.<br>Post-ல் 📑 தொட்டு சேமிக்கலாம்.</div>';return}const po=await sb.from('posts').select('*').in('id',ids),m=await names((po.data||[]).map(p=>p.user_id));L.innerHTML=(po.data||[]).filter(p=>!blocked.has(p.user_id)).map(p=>mini(p,m[p.user_id],'<button class="btn secondary unsave" data-id="'+p.id+'">Remove</button>')).join('')}
 async function openSet(){showP('settingsPanel');mark('settings');loadPreferredLanguage();const r=await sb.from('user_settings').select('*').eq('user_id',me.id).maybeSingle();$('sPrivate').checked=!!r.data?.is_private;$('sArea').checked=!!r.data?.hide_area;$('sBeep').checked=beepOn();$('sMsg').textContent='';const b=await sb.from('blocks').select('blocked_id').eq('blocker_id',me.id),m=await names((b.data||[]).map(x=>x.blocked_id));$('blkList').innerHTML=(b.data||[]).map(x=>'<div class="feeditem"><b>'+esc(m[x.blocked_id]?.username||'Member')+'</b> <button class="btn secondary unblk" data-id="'+x.blocked_id+'">Unblock</button></div>').join('')||'<div class="small">யாரையும் block பண்ணலை</div>'}
-const YAU_LANGS=['ta','en','hi','te','ml','kn','mr','bn','gu','pa'];
+const YAU_LANGS=['ta','en','hi','te','ml','kn','mr','bn','gu','pa','ur','or','as','ne','sa','gom','mai','doi','mni-Mtei','sd'];
 let yauSelectedLanguage='ta';
 function paintLanguageChoices(){const pl=$('profileLang');if(pl)pl.value=yauSelectedLanguage;document.querySelectorAll('#languageChoices [data-lang]').forEach(b=>{const on=b.dataset.lang===yauSelectedLanguage;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on?'true':'false')})}
 async function loadPreferredLanguage(){const msg=$('languageMsg');msg.textContent='மொழி விவரம் ஏற்றப்படுகிறது…';const r=await sb.from('yau_member_details').select('preferred_language').eq('user_id',me.id).maybeSingle();if(r.error){msg.textContent='மொழி விவரத்தைப் பெற முடியவில்லை: '+r.error.message;return}if(!r.data){msg.textContent='இந்தக் கணக்கிற்கு பதிவு விவரம் இல்லை. Signup விவரத்தைச் சரிபார்க்கவும்.';return}yauSelectedLanguage=YAU_LANGS.includes(r.data.preferred_language)?r.data.preferred_language:'ta';paintLanguageChoices();msg.textContent='தற்போதைய தேர்வு ஏற்றப்பட்டது.'}
@@ -885,7 +1006,7 @@ function searchObs(){
 /* ---------- 6) SCHOOL / DEGREE / COLLEGE fields ---------- */
 function eduFields(p){return '<label>School<input id="'+p+'School" autocomplete="off" maxlength="80" placeholder="School peyar type pannunga…"></label><div class="sug" id="'+p+'Sug"></div>'
  +'<label>School year (padicha / mudicha year)<select id="'+p+'Year"><option value="">Year</option>'+YEARS+'</select></label>'
- +'<label>Degree / Qualification<select id="'+p+'Deg"><option value="">Select</option>'+DEG.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join('')+'</select></label>'
+ +'<label>Degree / Qualification<select id="'+p+'Deg"><option value="">Select</option>'+DEG.map(d=>'<option>'+esc(d)+'</option>').join('')+'</select></label>'
  +'<div class="colbox hidden" id="'+p+'Col"><label>College<input id="'+p+'College" autocomplete="off" maxlength="100" placeholder="College peyar type pannunga…"></label><div class="sug" id="'+p+'CSug"></div><label>College year (mudicha year)<select id="'+p+'CYear"><option value="">Year</option>'+YEARS+'</select></label></div>'
  +'<label class="chk hidden" id="'+p+'Lvl"><input type="checkbox" id="'+p+'Show"><span>10th / 12th-ai peyar keezha kaattanum</span></label>'}
 function wireSug(inp,sug,table){
@@ -1645,6 +1766,7 @@ const detail=YAU.detail={id:null,
     +'<div class="pda"><button data-a="like" class="'+(my?'on':'')+'"><b>'+(my?'❤️':'🤍')+'</b> <span>'+detail.cnt.l+'</span></button><button data-a="shr">↗️ <span>'+detail.cnt.s+'</span></button></div>'
     +'<div id="pdCm"></div>'
     +'<div class="composer" style="margin-top:10px"><input id="pdIn" placeholder="உங்கள் கருத்து…" maxlength="500"><button class="btn" data-a="send">Send</button></div>';
+   await yauRenderPreviewInDetail(P.body||'',B.querySelector('.pdb'));
    await YAUCM.load($('pdCm'),{postId:P.id,ownerId:P.user_id})}
   catch(e){B.innerHTML='<div class="empty">'+esc(api.hint(e))+'</div>'}},
  async click(e){const b=e.target.closest('[data-a]');if(!b||!detail.P)return;const P=detail.P,k=b.dataset.a;
@@ -1883,6 +2005,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      const reactionBar=owner
        ?'<div class="story-caption-emoji">'+Object.entries(reactionCounts).map(([e,n])=>e+' '+n).join('　')+'</div>'
        :'<div class="story-reactions" aria-label="Story reactions">'+['❤️','😊','😢','😡'].map(e=>'<button class="story-reaction '+(myReaction===e?'active':'')+'" data-story-emoji="'+e+'" aria-label="React '+e+'">'+e+'</button>').join('')+'</div><div class="story-caption-emoji" id="storyEmojiCaption">'+(myReaction||'')+'</div>';
+     body.dataset.storyId=story.id;body.dataset.owner=story.user_id;
      body.innerHTML=media+reactionBar+
        '<div class="story-meta"><span class="small">'+new Date(story.created_at).toLocaleString()+'</span><span class="small">'+(owner?((views.count||0)+' views'):'')+'</span></div>'+
        (owner?'<div class="story-viewers"><b>👀 Seen by</b>'+(views.data||[]).map(x=>'<div class="feeditem">'+esc(names[x.viewer_id]?.username||'Member')+' <span class="small">'+new Date(x.viewed_at).toLocaleString()+'</span></div>').join('')+'</div>':'')+
@@ -2098,22 +2221,22 @@ function counts(){clearTimeout(cb);cb=setTimeout(async()=>{const bs=[...document
  if(need.length){const r=await sb.rpc('download_counts',{p_ids:need});if(r.error)return;need.forEach(i=>counted.set(i,0));(r.data||[]).forEach(x=>counted.set(String(x.post_id),Number(x.n)))}
  bs.forEach(b=>{const n=counted.get(idOf(b))||0,s='⬇️'+(n?' '+n:'');if(b.textContent!==s)b.textContent=s})},300)}
 function addButtons(){
- document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&mediaOf(a.closest('.post')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
+ document.querySelectorAll('#feed article.post .acts').forEach(a=>{if(!a.querySelector('[data-dl]')&&(mediaOf(a.closest('.post'))||a.closest('.post').querySelector('[data-yv]')))a.insertAdjacentHTML('beforeend','<button class="act" data-dl aria-label="Download">⬇️</button>')});
  const p=document.querySelector('#pdBody .pda');if(p&&!p.querySelector('[data-dl]')&&mediaOf($('pdBody').querySelector('.pdm')))p.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️ Download</button>');
  document.querySelectorAll('#rlS .rlc .rla').forEach(a=>{if(!a.querySelector('[data-dl]'))a.insertAdjacentHTML('beforeend','<button data-dl aria-label="Download">⬇️</button>')})}
 function mark(g,w,h,text){
- const pad=9,d=Math.max(64,Math.round(Math.min(w,h)*.12)),r=d/2,cv=g.canvas,bh=d+pad*2;
+ const pad=12,d=Math.max(100,Math.round(Math.min(w,h)*.19)),r=d/2,cv=g.canvas,bh=d+pad*2;
  cv.__n=(cv.__n||0)+1;
  if(cv.__n%20===1){try{const dt=g.getImageData(0,h-bh,w,bh).data;let t=0,n=0;for(let i=0;i<dt.length;i+=64){t+=.299*dt[i]+.587*dt[i+1]+.114*dt[i+2];n++}cv.__lum=n?t/n:0}catch(_){cv.__lum=0}}
  const light=(cv.__lum||0)>140,col=light?'#0B3B3C':'#FFD23F',txt=light?'#111111':'#FFFFFF',sh=light?'rgba(255,255,255,.75)':'rgba(0,0,0,.7)',cx=pad+r,cy=h-pad-r;
  g.save();g.shadowColor=sh;g.shadowBlur=2;g.strokeStyle=col;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  /* seal: double ring, VRPAIData on the arc, VR in centre, 3 dots at the bottom (background transparent) */
- g.globalAlpha=.88;g.lineWidth=Math.max(1,d*.035);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
+ g.globalAlpha=1;g.save();g.shadowBlur=0;g.fillStyle=light?'rgba(255,255,255,.82)':'rgba(0,0,0,.6)';g.beginPath();g.arc(cx,cy,r,0,6.2832);g.fill();g.restore();g.lineWidth=Math.max(1.5,d*.045);g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
  g.lineWidth=Math.max(.7,d*.022);g.beginPath();g.arc(cx,cy,r*.66,0,6.2832);g.stroke();
  const fs=Math.max(6,Math.round(d*.15)),word='VRPAIData',rr=r*.83,step=fs*.9/rr;g.font='700 '+fs+'px sans-serif';
  for(let i=0;i<word.length;i++){const a=(i-(word.length-1)/2)*step;g.save();g.translate(cx+rr*Math.sin(a),cy-rr*Math.cos(a));g.rotate(a);g.fillText(word[i],0,0);g.restore()}
  [-.34,0,.34].forEach(a=>{g.beginPath();g.arc(cx+rr*Math.sin(Math.PI+a),cy-rr*Math.cos(Math.PI+a),Math.max(.7,d*.018),0,6.2832);g.fill()});
- g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('VR',cx,cy+d*.01);
+ g.font='800 '+Math.round(d*.23)+'px sans-serif';g.fillText('YAU',cx,cy+d*.01);
  /* right side: YAU-00000-D1 · upload date */
  let ts=Math.max(14,Math.round(Math.min(w,h)*.034));g.font='700 '+ts+'px sans-serif';const room=w-(pad*3+d);const tw=g.measureText(text).width;if(tw>room)ts=Math.max(5,ts*room/tw);
  g.font='700 '+ts+'px sans-serif';g.textAlign='right';g.fillStyle=txt;g.globalAlpha=.85;g.fillText(text,w-pad,cy);
@@ -2139,7 +2262,10 @@ function video(blob,text,name){return new Promise((done,fail)=>{
   const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
   rec.onstop=()=>{if(!stop)save(new Blob(parts,{type}),name+(type.includes('mp4')?'.mp4':'.webm'));end()};
   v.onended=()=>rec.stop();rec.start(500)}catch(err){end(err)}}})}
-async function download(btn){const post=btn.closest('.rlc,article.post'),host=post||$('pdBody').querySelector('.pdm'),m=mediaOf(host);if(!m)return;
+async function download(btn){const post=btn.closest('.rlc,article.post'),host=post||$('pdBody').querySelector('.pdm');
+  /* feed video posts show only a thumbnail: fetch the real video */
+  if(post){btn.disabled=true;try{await window.__yauDownloadPost(post.dataset.id)}finally{btn.disabled=false}return}
+  const m=mediaOf(host);if(!m)return;
  const id=post?post.dataset.id:window.YAU.detail.id;btn.disabled=true;say('⏳ தயாராகுது…');
  try{  const res=await fetch(m.src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
   const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw Error('⚠️ yenga_media_tracking.sql-ஐ Supabase-ல் run பண்ணுங்க. '+c.error.message);
@@ -2148,6 +2274,13 @@ async function download(btn){const post=btn.closest('.rlc,article.post'),host=po
   const text=row.dcode+(date?' · '+date:''),name=row.dcode;counted.delete(String(id));counts();
   await(m.tagName==='VIDEO'||VID.test(m.src)?video(blob,text,name):image(blob,text,name))}
  catch(e){alert(e.message)}finally{btn.disabled=false}}
+window.__yauDownloadPost=async id=>{try{say('⏳ தயாராகுது…');const q=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let src=q.data&&q.data.image_url;if(!src)throw Error('File கிடைக்கல');
+ const isV=src.startsWith('yau-media://')||VID.test(src);if(src.startsWith('yau-media://'))src=await window.YAU_MEDIA.playUrl(src.slice(12).replace(/\.mp4$/i,''));
+ else{const p=/\/post-photos\/([^?]+)/.exec(src);if(p){const g=await sb.storage.from('post-photos').createSignedUrl(decodeURIComponent(p[1]),600);if(g.data)src=g.data.signedUrl}}
+ const res=await fetch(src);if(!res.ok)throw Error('File எடுக்க முடியல');const blob=await res.blob();
+ const c=await sb.rpc('register_download',{p_post:id});if(c.error)throw c.error;const row=Array.isArray(c.data)?c.data[0]:c.data;if(!row||!row.dcode)throw Error('Download code கிடைக்கல');
+ const ud=String(row.upload_date||'').split('-'),text=row.dcode+(ud.length===3?' · '+ud[2]+'-'+ud[1]+'-'+ud[0]:'');counted.delete(String(id));counts();
+ await(isV?video(blob,text,row.dcode):image(blob,text,row.dcode))}catch(e){alert(e.message)}};
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dl]');if(!b||!sb)return;e.stopImmediatePropagation();e.preventDefault();download(b)},true);
 
 /* ===== boot ===== */
@@ -2193,28 +2326,31 @@ const w=setInterval(async()=>{const a=document.getElementById('app');if(!window.
 </style>
 <script id="yau-chat-comment-photo">
 (()=>{'use strict';
-const LIMMSG='இன்னைக்கு photo அனுப்பும் limit முடிஞ்சுது. நாளைக்கு மறுபடி அனுப்பலாம்.',MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
-const ok=u=>{try{const x=new URL(String(u)),b=new URL(sb().supabaseUrl);return x.protocol==='https:'&&x.origin===b.origin&&x.pathname.startsWith('/storage/v1/object/')&&x.pathname.includes('/post-photos/')}catch(_){return false}};
+const MK='[[yau:img]]',RE=/^\[\[yau:img\]\](https:\/\/\S+)(?:\s+([\s\S]*))?$/,$=i=>document.getElementById(i),sb=()=>window.__sb;
+const ok=u=>{try{const x=new URL(String(u).trim()),base=sb()&&sb().supabaseUrl?new URL(sb().supabaseUrl):null;return x.protocol==='https:'&&(!base||x.hostname===base.hostname)&&x.pathname.includes('/storage/v1/object/')&&x.pathname.includes('/post-photos/')}catch(_){return false}};
 function shrink(f){return createImageBitmap(f).then(bm=>{const k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Photo படிக்க முடியல')),'image/jpeg',.82))})}
-async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error('Photo 12MB-க்கு கீழே இருக்கணும்');
- const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',path=u.id+'/c'+Date.now()+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
-const DAILY=10;
-async function imgLeft(){
- try{const lf=await sb().rpc('yau_chat_img_left');if(!lf.error&&typeof lf.data==='number')return lf.data}catch(_){}
- const u=(await sb().auth.getUser()).data.user,d=new Date();d.setHours(0,0,0,0);
- const c=await sb().from('messages').select('id',{count:'exact',head:true}).eq('sender_id',u.id).like('body',MK+'%').gte('created_at',d.toISOString());
- if(c.error)throw Error('Limit check ஆகலை. கொஞ்ச நேரம் கழிச்சு try பண்ணுங்க');
- return DAILY-(c.count||0)}
-function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{i.onchange=null;const f=i.files[0];if(f)cb(f)};i.click()}
+async function up(f){if(!/^image\//.test(f.type))throw Error('Photo மட்டும் அனுப்பலாம்');if(f.size>12*1024*1024)throw Error(f.name+' 12MB-க்கு கீழே இருக்கணும்');
+ const u=(await sb().auth.getUser()).data.user,b0=await shrink(f),keep=b0.size>=f.size&&/^image\/(jpeg|png|webp)$/.test(f.type),b=keep?f:b0,ext=keep?(f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'):'jpg',uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),path=u.id+'/c'+uid+'.'+ext,r=await sb().storage.from('post-photos').upload(path,b,{upsert:false,cacheControl:'31536000',contentType:keep?f.type:'image/jpeg'});if(r.error)throw r.error;return sb().storage.from('post-photos').getPublicUrl(path).data.publicUrl}
+function pick(cb){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif';i.multiple=true;i.onchange=()=>{i.onchange=null;const fs=[...(i.files||[])];if(fs.length)cb(fs)};i.click()}
 
-/* ---- chat: 📷 button, direct send ---- */
+/* ---- chat: up to five photos per send; no daily cap; guarded against double taps ---- */
 const cs=$('sendMessage');
-if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="Photo anuppu">📷</button>');
- let sending=false,lastKey='',lastAt=0;
- $('chatImg').onclick=()=>{if(!sending)pick(async f=>{const to=window.__chatUser,btn=$('chatImg'),key=[to,f.name,f.size,f.lastModified].join('|');if(!to||sending||(key===lastKey&&Date.now()-lastAt<60000))return;sending=true;lastKey=key;lastAt=Date.now();btn.disabled=true;
-  try{const n=await imgLeft();if(n<=0)throw Error(LIMMSG);const url=await up(f),me=(await sb().auth.getUser()).data.user,r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;
-   await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a photo'});window.__loadChat&&window.__loadChat();try{window.__yau.say(n-1>0?'📷 இன்னைக்கு மீதி '+(n-1)+' photo':'📷 இன்னைக்கு கடைசி photo')}catch(_){}}
-  catch(e){lastKey='';alert(/LIMIT_CHAT_IMAGES/.test(e.message||'')?LIMMSG:(e.message||String(e)))}finally{sending=false;btn.disabled=false}})}}
+if(cs&&!$('chatImg')){cs.insertAdjacentHTML('beforebegin','<button type="button" class="ybtn" id="chatImg" aria-label="அதிகபட்சம் 5 படங்கள் அனுப்பு">📷</button><span id="chatImgStatus" class="small" aria-live="polite"></span>');
+ let sending=false;
+ $('chatImg').onclick=()=>{if(sending)return;pick(async files=>{const to=window.__chatUser,btn=$('chatImg'),status=$('chatImgStatus');if(!to||sending)return;
+  if(files.length>5){alert('ஒரே நேரத்தில் அதிகபட்சம் 5 படங்கள் மட்டும் தேர்வு செய்யலாம்.');return}
+  /* Ignore duplicate entries within this one selection, but allow intentional later re-sends. */
+  const seen=new Set(),unique=files.filter(f=>{const k=[f.name,f.size,f.lastModified,f.type].join('|');if(seen.has(k))return false;seen.add(k);return true});
+  if(!unique.length)return;sending=true;btn.disabled=true;cs.disabled=true;status.textContent='0/'+unique.length+' uploading…';
+  let sent=0,failed=[];
+  try{const me=(await sb().auth.getUser()).data.user;if(!me)throw Error('Login session கிடைக்கவில்லை');
+   for(let i=0;i<unique.length;i++){const f=unique[i];try{status.textContent=(i+1)+'/'+unique.length+' uploading…';const url=await up(f),r=await sb().from('messages').insert({sender_id:me.id,receiver_id:to,body:MK+url});if(r.error)throw r.error;sent++}catch(e){failed.push(f.name+': '+(e.message||String(e)))}}
+   if(sent){await sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:sent===1?'sent you a photo':'sent you '+sent+' photos'});if(window.__loadChat)await window.__loadChat()}
+   status.textContent=failed.length?sent+' sent · '+failed.length+' failed':'✓ '+sent+' photo'+(sent===1?'':'s')+' sent';
+   if(failed.length)alert('அனுப்பியவை: '+sent+'\nதோல்வி: '+failed.join('\n'));
+  }catch(e){alert(e.message||String(e));status.textContent='Send failed'}
+  finally{sending=false;btn.disabled=false;cs.disabled=false}
+ })}}
 
 /* ---- comments: 📷 attach, Send-ல் சேர்ந்து போகும் ---- */
 const INP=['cmtBody','rlCi','pdIn'];
@@ -2227,10 +2363,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('#cmtSend,#rlCs,[
  const t=setInterval(()=>{n++;if(i.value!==full){clearInterval(t);if(i.value===''){delete i.dataset.img;const x=i.parentElement.querySelector('.ybtn');if(x){x.textContent='📷';x.classList.remove('on')}}}else if(n>20){clearInterval(t);i.value=cap}},400)},true);
 
 /* ---- show: marker -> photo ---- */
-function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf(MK)>-1?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
- L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea'))return;const m=n.nodeValue.trim().match(RE);
-  if(!m||!ok(m[1])){n.nodeValue='📷 Photo'+(m&&m[2]?' '+m[2]:'');return}
-  const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.alt='photo';im.src=m[1];p.insertBefore(im,n);n.nodeValue=m[2]||''})}
+function run(){addBtns();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.includes(MK)?1:3}),L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea,.yimg')||p.dataset.yauImgDone==='1')return;const raw=n.nodeValue.trim(),m=/\[\[yau:img\]\]\s*(https:\/\/[^\s]+)/.exec(raw);
+  if(!m||!ok(m[1])){n.nodeValue=raw.replace(MK,'📷 Photo');return}
+  const url=m[1].replace(/[),.;]+$/,'');if(!ok(url)){n.nodeValue=raw.replace(MK,'📷 Photo');return}
+  const im=document.createElement('img');im.className='yimg';im.loading='lazy';im.decoding='async';im.alt='Photo';im.src=url;im.onerror=()=>{im.replaceWith(document.createTextNode('📷 Photo (படம் ஏற்ற முடியவில்லை)'))};p.insertBefore(im,n);const rest=raw.slice(m.index+m[0].length).trim();n.nodeValue=rest;p.dataset.yauImgDone='1'})}
 let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(run,120)}).observe(document.body,{childList:true,subtree:true});run();
 document.addEventListener('click',e=>{const im=e.target.closest('.yimg');if(!im)return;const v=document.createElement('div');v.id='yimgView';v.innerHTML='<img alt="">';v.firstChild.src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v)});
 })();
@@ -2348,6 +2485,10 @@ async function openRoom(id){cur=id;await Y.regs([id]).catch(()=>{});await Y.iden
 function head(id){$('yRa').innerHTML=Y.RA(id);$('yRn').textContent=dn(id);const ar=Y.IDN[id]&&Y.IDN[id].ar;$('yRs').textContent=Y.R(id)+(ar?' · 📍'+ar:'')}
 document.addEventListener('yau:chat-open',async e=>{if(!Y)return;const id=e.detail.id;cur=id;goRTab(0);head(id);
  let ok=false;try{ok=localStorage.getItem(ck(id))==='1'}catch(_){}
+ if(!ok){const C=$('chatConsent');C.classList.add('hidden');
+  const h=await sb.from('messages').select('id').or('and(sender_id.eq.'+me.id+',receiver_id.eq.'+id+'),and(sender_id.eq.'+id+',receiver_id.eq.'+me.id+')').limit(1);
+  if(cur!==id)return;ok=!!(h.data&&h.data.length);
+  if(ok){try{localStorage.setItem(ck(id),'1')}catch(_){}}else C.classList.remove('hidden')}
  if(ok){$('chatConsentOne').checked=true;$('chatConsentTwo').checked=true;$('chatConsentOne').dispatchEvent(new Event('change'));$('chatConsentContinue').click()}
  await Y.regs([id]).catch(()=>{});await Y.idents([id]).catch(()=>{});head(id);renderInfo(id,true)});
 function closeRoom(){$('chat').classList.add('hidden');$('chatBody').classList.add('hidden');$('chatConsent').classList.remove('hidden');$('chatConsentOne').checked=false;$('chatConsentTwo').checked=false;$('chatConsentContinue').disabled=true;cur=null;goRTab(0);loadChats()}
@@ -2666,7 +2807,7 @@ decorate();apply();side();
 .ya-areas button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:4px 11px;font-size:.78rem;font-weight:600}.ya-areas button small{color:var(--muted);margin-right:4px;font-weight:500}
 .ya-qk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.ya-qk::-webkit-scrollbar{display:none}
 .ya-qk button{flex:none;border:0;border-radius:99px;padding:5px 11px;background:var(--mint);color:var(--ink);font-weight:600;font-size:.8rem}
-.ya-loc-hid{display:none!important}#yaLocEmpty{text-align:center;color:var(--muted);padding:22px 0}
+.ya-qk select#yaStateSel{flex:none;width:auto;max-width:none;min-height:0;margin:0;border:0;outline:0;box-shadow:none;border-radius:99px;padding:5px 11px;background:var(--mint);color:var(--ink);font-family:inherit;font-weight:600;font-size:.8rem;-webkit-appearance:none;appearance:none;field-sizing:content}\n.ya-loc-hid{display:none!important}#yaLocEmpty{text-align:center;color:var(--muted);padding:22px 0}
 .ya-tag.poll{background:#e6e3fb;color:#3b2f94}
 .stories-strip{scrollbar-width:none}.stories-strip::-webkit-scrollbar{display:none}
 [data-section=chats]{position:relative}[data-section=chats] .ya-b{top:0;right:calc(50% - 22px)}
@@ -2785,7 +2926,7 @@ if(vp){const sbody=$('storyViewerBody');
  new MutationObserver(()=>QA('video:not([data-yaio])',sbody).forEach(v=>{v.dataset.yaio=1;vio.observe(v)})).observe(sbody,{childList:true})}
 
 /* 5c. Share sheet: chat / story / copy / WhatsApp / Facebook / download */
-document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaShare"><div class="box"><div class="head"><h2>↗ Share</h2><button class="close" id="yaShareX" aria-label="Close">×</button></div><div class="ya-sg" id="yaSg"><button type="button" data-s="chat">💬<span>Chat</span></button><button type="button" data-s="story" data-m="1">➕<span>Story</span></button><button type="button" data-s="copy">🔗<span>Copy link</span></button><button type="button" data-s="wa">🟢<span>WhatsApp</span></button><button type="button" data-s="fb">🔵<span>Facebook</span></button><button type="button" data-s="dl" data-m="1">⬇️<span>Download</span></button></div><div id="yaSchat" class="hidden"><input class="search" id="yaSq" placeholder="Username தேடு…" autocomplete="off"><div id="yaSlist"></div></div><p class="status" id="yaSmsg" aria-live="polite"></p></div></div>');
+document.body.insertAdjacentHTML('beforeend','<div class="panel" id="yaShare"><div class="box"><div class="head"><h2>↗ Share</h2><button class="close" id="yaShareX" aria-label="Close">×</button></div><div class="ya-sg" id="yaSg"><button type="button" data-s="chat">💬<span>Chat</span></button><button type="button" data-s="story" data-m="1">➕<span>Story</span></button><button type="button" data-s="copy">🔗<span>Copy link</span></button><button type="button" data-s="wa"><img src="logo-whatsapp.png" alt="" width="28" height="28" onerror="this.replaceWith(\'🟢\')"><span>WhatsApp</span></button><button type="button" data-s="fb"><img src="logo-facebook.png" alt="" width="28" height="28" onerror="this.replaceWith(\'🔵\')"><span>Facebook</span></button><button type="button" data-s="dl" data-m="1">⬇️<span>Download</span></button></div><div id="yaSchat" class="hidden"><input class="search" id="yaSq" placeholder="Username தேடு…" autocomplete="off"><div id="yaSlist"></div></div><p class="status" id="yaSmsg" aria-live="polite"></p></div></div>');
 const sh=$('yaShare');let cur=null,bump=null,mediaUrl=null,mediaType='';
 const shut=()=>sh.classList.remove('show');$('yaShareX').onclick=shut;sh.onclick=e=>{if(e.target===sh)shut()};
 const msg=t=>$('yaSmsg').textContent=t||'';
@@ -2815,7 +2956,7 @@ $('yaSg').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b||!cur)ret
  if(k==='copy'){try{await navigator.clipboard.writeText(url)}catch(_){prompt('Link:',url)}toast('🔗 Link copy ஆச்சு!');bump&&bump();shut();return}
  if(k==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');bump&&bump();shut();return}
  if(k==='fb'){window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');bump&&bump();shut();return}
- if(k==='dl'){msg('Download ஆகுது…');try{const f=await toFile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg('');shut()}catch(_){window.open(mediaUrl.src,'_blank','noopener');msg('')}return}
+ if(k==='dl'){shut();if(window.__yauDownloadPost)window.__yauDownloadPost(cur.id);return}
  if(k==='story'){msg('Story-க்கு தயார் பண்றேன்…');try{const f=await toFile(),add=$('storyAdd');if(!add)throw Error('story');shut();add.click();const dt=new DataTransfer();dt.items.add(f);const inp=$('storyFile');inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));const c=$('storyCaption');if(c)c.value='';bump&&bump();toast('Upload Story அழுத்துங்க')}catch(_){msg('இந்த media-வை Story-ல் சேர்க்க முடியல. Download பண்ணி சேருங்க.')}return}};
 
 /* 6. Language inside the Me menu (+ Fun corner shortcut) */
@@ -3646,6 +3787,52 @@ window.__yauGrid=function(L,items,P,mine){
 #yauPM .ymf-fo{padding:3px 9px;font-size:.65rem}
 #yauPM .ymf-av,#yauPM .ymf-ar svg{width:33px;height:33px}
 </style>
-<script src="./yau-story-extra.js?v=14"></script>
+<style>#chatMessages [data-mid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.daysep{text-align:center;font-size:.8rem;color:var(--muted);margin:8px 0}#chatBody .composer{flex-wrap:wrap}#chatBody #messageBody{flex:1 1 0;min-width:0}#chatImgStatus{order:-1;flex-basis:100%}#chatImgStatus:empty{display:none}#msgMenu{position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#msgMenu>div{background:#fff;width:min(420px,100%);padding:10px;border-radius:18px 18px 0 0}#msgMenu button{display:block;width:100%;padding:14px;border:0;background:none;color:#102526;font-size:1rem}</style>
+<script id="yau-compress">
+(()=>{
+const MB=1048576;
+const note=t=>{let n=document.getElementById('yzNote');if(!t){n&&n.remove();return}if(!n){n=document.createElement('div');n.id='yzNote';n.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;z-index:100010;background:#102526;color:#fff;padding:12px;border-radius:12px;text-align:center';document.body.appendChild(n)}n.textContent=t};
+async function image(f){const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return new Promise(r=>c.toBlob(r,'image/webp',.75))}
+const lame=()=>window.lamejs?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';s.onload=res;s.onerror=()=>{s.remove();rej(Error('lamejs'))};document.head.appendChild(s)});
+async function audio(f){
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:44100});let a;try{a=await ac.decodeAudioData(await f.arrayBuffer())}finally{ac.close()}
+ if(a.duration>900||f.size*8/a.duration<160000)return null;
+ await lame();const ch=Math.min(2,a.numberOfChannels),enc=new window.lamejs.Mp3Encoder(ch,a.sampleRate,128),src=[...Array(ch)].map((_,i)=>a.getChannelData(i)),out=[],N=1152;
+ for(let p=0,n=0;p<a.length;p+=N,n++){const d=src.map(x=>{const s=x.subarray(p,p+N),o=new Int16Array(s.length);for(let i=0;i<s.length;i++)o[i]=Math.max(-1,Math.min(1,s[i]))*32767;return o});
+  const b=enc.encodeBuffer(d[0],d[1]);if(b.length)out.push(b);if(n%200===0){note('🎵 பாட்டு compress ஆகுது… '+Math.round(p/a.length*100)+'%');await new Promise(r=>setTimeout(r))}}
+ const e=enc.flush();if(e.length)out.push(e);return new Blob(out,{type:'audio/mpeg'})}
+async function squeeze(f){
+ if(!(f instanceof Blob))return null;const t=f.type||'';let b=null;
+ try{if(/^image\/(jpeg|png|webp)$/.test(t)&&f.size>300*1024)b=await image(f);else if(/^audio\//.test(t)&&f.size>MB)b=await audio(f)}
+ catch(e){console.warn('compress skipped',e)}finally{note('')}
+ return b&&b.size<f.size*.9?b:null}
+let n=0;const w=setInterval(()=>{const sb=window.__sb;if(!sb){if(++n>1200)clearInterval(w);return}clearInterval(w);
+ const P=Object.getPrototypeOf(sb.storage.from('post-photos'));if(P.__yz)return;P.__yz=1;const up=P.upload;
+ P.upload=async function(path,file,opt){const b=await squeeze(file);return up.call(this,path,b||file,b?{...opt,contentType:b.type}:opt)}},250);
+window.__yzSqueeze=squeeze;
+})();
+</script>
+<style>
+#chat #chatMessages .feeditem[data-mid],#chat #chatMessages .feeditem.pend{width:fit-content!important;max-width:80%!important;padding:6px 10px!important;margin-left:0!important;margin-right:auto!important}
+#chat #chatMessages .feeditem[style*="right"]{margin-left:auto!important;margin-right:0!important}
+#chat #chatMessages .feeditem .yimg{width:220px;max-width:100%;height:auto;max-height:300px;margin:0 0 4px}
+#chat #chatMessages .shot-note{margin-left:auto!important;margin-right:auto!important}
+</style>
+<script>(()=>{const m=document.getElementById('messageBody');if(!m)return;let t,last;new MutationObserver(()=>{const s=document.getElementById('chatImgStatus');if(!s||s.textContent===last)return;last=s.textContent;clearTimeout(t);if(last.startsWith('✓'))t=setTimeout(()=>s.textContent='',3000)}).observe(m.parentElement,{childList:true,subtree:true,characterData:true})})();</script>
+<script id="yau-state-pick">
+/* optional State: the member decides, and can clear it */
+(()=>{const S=['Tamil Nadu','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+let sel,btn,out;
+const uid=async()=>(await window.__sb.auth.getUser()).data.user.id;
+async function load(){btn.disabled=true;out.textContent='';try{const r=await window.__sb.from('yau_member_details').select('state').eq('user_id',await uid()).maybeSingle();if(r.error)throw r.error;const v=r.data&&r.data.state||'';if(v&&!S.includes(v))sel.add(new Option(v,v));sel.value=v;btn.disabled=false}catch(e){out.textContent='State load ஆகல: '+e.message}}
+const save=async()=>{btn.disabled=true;out.textContent='சேமிக்கப்படுகிறது…';try{const r=await window.__sb.rpc('yau_set_state',{p_state:sel.value});if(r.error)throw r.error;if(!r.data)throw Error('உங்க member record கிடைக்கல');out.textContent='✓ Save ஆச்சு';setTimeout(()=>location.reload(),900)}catch(e){out.textContent='Save ஆகல: '+e.message;btn.disabled=false}};
+/* the settings screen is re-drawn on every open, so add the box each time it appears */
+new MutationObserver(()=>{const body=document.getElementById('setBody');if(!body||!body.querySelector('.sec')||document.getElementById('sState'))return;
+body.querySelector('.sec').insertAdjacentHTML('afterend','<div class="sec"><h3>🗺️ State (விருப்பம் இருந்தால்)</h3><select id="sState" aria-label="State" style="width:100%;margin:6px 0"><option value="">சொல்ல விருப்பமில்லை</option>'+S.map(x=>'<option>'+x+'</option>').join('')+'</select><button class="btn secondary" type="button" id="sStateSave" disabled>State save</button><p class="status" id="sStateMsg"></p></div>');
+sel=document.getElementById('sState');btn=document.getElementById('sStateSave');out=document.getElementById('sStateMsg');btn.onclick=save;load()}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script src="./yau-chat-extra.js?v=15"></script>
+<script src="./yau-story-extra.js?v=15"></script>
 </body>
 </html>

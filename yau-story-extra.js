@@ -39,6 +39,11 @@ ${V} #storyViewerBody .ysv .story-media{position:absolute;inset:0;width:100%;hei
 #ysMenu small{color:#667;text-align:right}
 .ysRow{display:flex;gap:10px}#ysMenu .ysRow button{flex:1;text-align:center;border-radius:12px;background:#f0f2f3;font-weight:600;min-height:48px}
 #ysMenu .ysRow .main{background:#0b3b3c;color:#fff}`;
+st.textContent+=`
+${V}{padding:0!important;align-items:stretch!important}
+${V} .box{width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;display:flex!important;flex-direction:column!important;background:#000;color:#fff}
+#storyViewerBody{padding:0!important;margin:0!important}
+${V} #storyViewerBody .ysv .story-media,${V} #storyViewerBody .story-media{object-fit:cover!important;border-radius:0!important;max-height:none!important}`;
 document.head.appendChild(st);
 const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e};
 const get=k=>{try{return JSON.parse(localStorage.getItem('ys_'+k))||{}}catch(_){return{}}};

@@ -700,7 +700,7 @@ async function claimPendingReferral(){
 function referralEmailRedirect(){var code=readReferralCode();return APP_BASE+'index.html'+(code?'?ref='+encodeURIComponent(code):'')}
 function initSb(){
  if(sb)return sb;
- try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
+ try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'yau-'+yauPlatform()+'-auth-v2',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}})}
  catch(x){console.error('Supabase init failed:',x)}
  return sb}
 initSb();
@@ -717,7 +717,7 @@ async function checkExistingSession(){
    var c=initSb();if(!c)return false;
    var ss=await c.auth.getSession();                       // restores from storage and refreshes an expired access token
    if(!ss||!ss.data||!ss.data.session)return false;
-   var p=yauPlatform(), tk=p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token'));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(e){ok={error:e}}
+   var p=yauPlatform(), tk=localStorage.getItem('yau_device_token_'+p)||(p==='web'?(sessionStorage.getItem('yau_web_session_token')||sessionStorage.getItem('yau_device_token')):(localStorage.getItem('yau_device_token')||localStorage.getItem('yau_pwa_device_token')));var ok=null;try{ok=await c.rpc('yau_verify_session',{p_token:tk||'',p_platform:p})}catch(e){ok={error:e}}
    // A verification/network error must NOT destroy a saved login.
    if(ok&&ok.error){console.warn('Session verification unavailable:',ok.error)}
    else if(ok&&ok.data===true){
@@ -729,10 +729,7 @@ async function checkExistingSession(){
     return true;
    }else{
     // Server explicitly says this saved token is no longer the active session.
-    existingSessionRedirecting=true;
-    await claimPendingReferral();
-    location.replace(AUTH_REDIRECT);
-    return true;
+    await c.auth.signOut({scope:'local'});unhide();return false;
    }
   }catch(e){console.warn('Existing session check skipped:',e)}
   finally{existingSessionCheck=null}
@@ -805,7 +802,7 @@ function deviceToken(){var k='yau_device_token',t=null;
  try{document.cookie=k+'='+t+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}
  return t}
 function yauPlatform(){return (window.Capacitor||window.cordova||/; wv\)/i.test(navigator.userAgent))?'native':((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)?'pwa':'web')}
-function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));var p=yauPlatform();try{sessionStorage.setItem('yau_device_token',t);if(p!=='web'){localStorage.setItem('yau_device_token',t);localStorage.setItem('yau_pwa_device_token',t)}else{sessionStorage.setItem('yau_web_session_token',t)}}catch(_){}return t}
+function freshLoginToken(){var t=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));var p=yauPlatform();try{localStorage.setItem('yau_device_token_'+p,t);sessionStorage.setItem('yau_device_token_'+p,t);sessionStorage.setItem('yau_device_token',t);if(p!=='web'){localStorage.setItem('yau_device_token',t);localStorage.setItem('yau_pwa_device_token',t)}else{sessionStorage.setItem('yau_web_session_token',t)}}catch(_){}return t}
 async function claimDeviceLock(){var p=yauPlatform(),t=freshLoginToken();var r=await sb.rpc('yau_start_session',{p_token:t,p_platform:p});if(r.error)throw r.error;if(r.data!==true)throw new Error('புதிய Session உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');window.__yauLoginToken=t;window.__yauPlatform=p}
 
 

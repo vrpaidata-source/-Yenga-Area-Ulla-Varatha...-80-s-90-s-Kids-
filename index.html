@@ -1230,5 +1230,25 @@ body:has(#f-up.on) .card .hint,body:has(#f-up.on) .card .dob-hint{font-size:.855
 html:not(.fit):not(.fitm),html:not(.fit):not(.fitm) body{height:auto!important;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important}
 html:not(.fit):not(.fitm) .hero{flex:1 0 auto!important;min-height:auto!important}
 </style>
+<div id="yauLang" class="notranslate" translate="no"><span aria-hidden="true">🌐</span><select aria-label="Language"></select></div><div id="yauGt" hidden></div>
+<style>#yauLang{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:99px;background:#fff;color:#111;box-shadow:0 2px 10px #0004}
+#yauLang select{border:0;background:#fff;color:#111;font:600 13px system-ui,sans-serif;max-width:120px}
+.skiptranslate iframe,#goog-gt-tt{display:none!important}body{top:0!important}</style>
+<script>
+(function(){
+ var L=[['','Original'],['en','English'],['ta','தமிழ்'],['hi','हिन्दी'],['te','తెలుగు'],['kn','ಕನ್ನಡ'],['ml','മലയാളം'],['mr','मराठी'],['bn','বাংলা'],['gu','ગુજરાતી'],['pa','ਪੰਜਾਬੀ'],['or','ଓଡ଼ିଆ'],['as','অসমীয়া'],['ur','اردو'],['ne','नेपाली'],['sa','संस्कृतम्'],['gom','कोंकणी'],['mai','मैथिली'],['doi','डोगरी'],['brx','बड़ो'],['mni-Mtei','ꯃꯩꯇꯩꯂꯣꯟ'],['sat','ᱥᱟᱱᱛᱟᱲᱤ'],['sd','سنڌي'],['ks','کٲشُر']];
+ var sel=document.querySelector('#yauLang select'),cur='';
+ L.forEach(function(l){sel.add(new Option(l[1],l[0]))});
+ try{cur=localStorage.getItem('yau_lang_index')||''}catch(e){}
+ sel.value=cur;
+ function cookie(v){var exp=v?'':';expires=Thu, 01 Jan 1970 00:00:00 GMT',c='googtrans='+v+';path=/'+exp;document.cookie=c;document.cookie=c+';domain=.'+location.hostname.replace(/^www\./,'')}
+ sel.onchange=function(){try{localStorage.setItem('yau_lang_index',sel.value)}catch(e){}cookie(sel.value?'/auto/'+sel.value:'');location.reload()};
+ if(!cur)return;
+ cookie('/auto/'+cur);
+ window.yauGtInit=function(){new google.translate.TranslateElement({pageLanguage:'auto',autoDisplay:false},'yauGt')};
+ var j=document.createElement('script');j.src='https://translate.google.com/translate_a/element.js?cb=yauGtInit';document.body.appendChild(j);
+})();
+</script>
+<style id="yau-size-fix2">.hero h1{zoom:.85}.badge{zoom:.765}</style>
 </body>
 </html>

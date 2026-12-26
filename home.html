@@ -79,7 +79,7 @@ footer{background:rgba(6,20,63,.85)}
 <body>
 <video id="bgv" autoplay muted loop playsinline preload="auto" poster="/bg.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture><source src="/bg.mp4" type="video/mp4"></video>
 <header><div class="wrap nav">
-<a class="brand" href="/home.html"><img src="/icon-192.png" alt="Yenga Area logo"><span><b>Yenga Area</b><small>Ulla Varatha...!!</small><small lang="ta-Latn">Namma Area</small></span></a>
+<a class="brand" href="/home.html"><img src="/icon-192.png" alt="Yenga Area logo"><span><b>Yenga Area</b><small>Ulla Varatha...!!</small><small lang="ta-Latn"></small></span></a>
 <button class="toggle" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks">☰</button>
 <nav class="links" id="navlinks"><a href="#purpose">About</a><a href="#community">Community</a><a href="/privacy.html">Privacy</a><a href="/index.html">Sign In</a><a class="joinbtn" href="/index.html#up">Sign Up</a></nav>
 </div></header>
@@ -105,7 +105,7 @@ footer{background:rgba(6,20,63,.85)}
 <section class="section" id="purpose"><div class="wrap"><div class="head"><h2 class="title">What is Yenga Area?</h2><p class="intro">Yenga Area is a social networking web app for people born between 1980 and 1999. Members create a profile, reconnect with friends, share posts, photos and stories, and send messages.</p><p class="intro">You can sign in with Google. We use your name, email address and profile photo only to create and secure your Yenga Area account. Read our <a href="/privacy.html">Privacy Policy</a>.</p></div></div></section>
 <section class="cta"><div class="wrap"><div class="tag">The gate is open</div><h2>Your area is waiting.</h2><p>Come reconnect with your generation. Bring a memory, find an old friend, and be part of the Yenga Area community.</p><a class="btn primary" href="/index.html">SIGN IN / CREATE ACCOUNT&nbsp; →</a></div></section>
 </main>
-<footer><div class="wrap"><div class="foot"><div><b>Yenga Area</b><p>A Tamil and English social networking community for people born between 1980 and 1999.</p></div><nav class="footlinks"><a href="/about.html">About</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:vrpaidata@gmail.com">Contact</a></nav></div><div class="bottom"><span>© <span id="yr">2026</span> Yenga Area. All rights reserved.</span><span>Made for memories. Built for connection.</span></div></div></footer>
+<footer><div class="wrap"><div class="foot"><div><b>Yenga Area</b><p>A Tamil and English social networking community for people born between 1980 and 1999.</p></div><nav class="footlinks"><a href="/about.html">About</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:vrpaidata@gmail.com">Contact</a></nav></div><div class="bottom"><span>© <span id="yr">2026</span> VRPAIData. All rights reserved.</span><span>Made for memories. Built for connection.</span></div></div></footer>
 <script>
 (()=>{const b=document.querySelector('.toggle'),n=document.getElementById('navlinks');if(!b||!n)return;b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',String(o));b.textContent=o?'×':'☰';b.setAttribute('aria-label',o?'Close menu':'Open menu')});n.addEventListener('click',e=>{if(e.target.closest('a')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.textContent='☰'}});document.getElementById('yr').textContent=new Date().getFullYear()})();
 </script>

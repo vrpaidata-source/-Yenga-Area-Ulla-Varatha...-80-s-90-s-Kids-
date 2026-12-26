@@ -3880,7 +3880,7 @@ d.innerHTML='<div lang="ta" style="margin:auto;max-width:420px;background:#fff;c
 document.body.appendChild(d);var b=d.querySelector('button');if(b){b.onclick=function(){d.remove()};b.focus()}}
 </script>
 <script>(function(){function check(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'),m=+p[0]*60+ +p[1],shut=m<330||m>=1260,o=document.getElementById('yaR');
-if(shut){if(!o){document.querySelectorAll('video,audio').forEach(function(v){v.pause()});yaRules(true)}}else if(o&&!o.querySelector('button'))o.remove()}check();setInterval(check,15000)})()</script>
+if(shut){location.replace('index.html')}else if(o&&!o.querySelector('button'))o.remove()}check();setInterval(check,15000)})()</script>
 <style>
 #yaNote{position:fixed;inset:0;z-index:2147483000;background:#000a;display:flex;overflow:auto;padding:24px 14px}
 #yaNote .sheet{margin:auto;width:100%;max-width:400px;box-sizing:border-box;padding:22px 16px 16px 44px;color:#1b2452;
@@ -4085,7 +4085,7 @@ else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுத�
 </script>
 <script id="yau-phone-verify">
 /* Profile: mobile verify + lock. CALL = YAU Verify phone number with country code, e.g. 91XXXXXXXXXX */
-(()=>{const CALL='917397612203';
+(()=>{const CALL='';
 /* accounts created from this time must verify */
 const NEW_FROM='2026-12-27T00:00:00+05:30';
 let gate=null;

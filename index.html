@@ -868,7 +868,9 @@ var AWARE=[
  ['⛔','போதைப்பொருள் வேண்டாம்','ஒரு தடவை தானே என்பது வாழ்க்கையையே அழிக்கும்.','#4a1212'],
  ['🚶','தினமும் நடங்க','தினமும் 30 நிமிடம் நடை, உடலுக்கும் மனசுக்கும் நல்லது.','#2e5e1e']
 ];
-function showAwareness(){return new Promise(function(resolve){
+function yauShut(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'),m=+p[0]*60+ +p[1];return m<330||m>=1260}
+function waitOpen(){return new Promise(function(done){(function t(){if(!yauShut())return done();document.documentElement.classList.remove('restoring');setTimeout(t,5000)})()})}
+function showAwareness(){if(yauShut())return waitOpen().then(showAwareness);return new Promise(function(resolve){
  var i=-1;try{i=parseInt(localStorage.getItem('yau_aware_i'),10)}catch(_){}
  if(!(i>=0))i=Math.floor(Math.random()*AWARE.length);else i=(i+1)%AWARE.length;
  try{localStorage.setItem('yau_aware_i',i)}catch(_){}
@@ -1021,7 +1023,13 @@ nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(4
  nBub.innerHTML='<b class="tag"></b><span class="tx"></span>';N.appendChild(nBub);
  function nightBubble(){var m=cur==='rot'?'Shhh… night duty, da! Gate reopens at 5:30 AM.':cur==='tea'?'Tea time, machi! Gate reopens at 5:30 AM.':'Halt! Gate is closed. Come back at 5:30 AM.';
   nBub.querySelector('.tag').textContent='GUARD';nBub.querySelector('.tx').textContent=m;nBub.hidden=false;clearTimeout(nBubT);nBubT=setTimeout(function(){nBub.hidden=true},4000)}
- function nightTouch(){if(!N.classList.contains('on')||N.classList.contains('out'))return;nightBubble();if(!nightPlaying)playNightClip()}
+ var rest=null;
+ function nightTouch(){if(rest||!N.classList.contains('on')||N.classList.contains('out'))return;
+  rest=document.createElement('div');rest.lang='ta';
+  rest.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#06143ff2;overflow:auto;padding:24px;display:flex;font:16px/1.8 "Noto Sans Tamil",sans-serif;text-shadow:none';
+  rest.innerHTML='<div style="margin:auto;max-width:420px;background:#fff;color:#101a3a;border-radius:20px;padding:24px;text-align:left"><h2>🌙 இப்போது ஓய்வு நேரம்</h2><p>Yenga Area காலை 5.30 மணிக்கு மீண்டும் திறக்கும்.</p><ul style="padding-left:20px"><li>⏰ காலை 5.30 முதல் இரவு 9.00 வரை மட்டுமே செயல்படும். நல்ல தூக்கம் முக்கியம்.</li><li>🚫 ஆபாச, தவறான வார்த்தைகள் மற்றும் அது சம்பந்தமான எதுவும் கூடாது.</li><li>⚖️ சட்டவிரோதமான, தடை செய்யப்பட்ட எதுவும் கூடாது.</li><li>🤝 80s, 90s நண்பர்கள் ஒவ்வொருவருக்கும் பாதுகாப்பான, தொந்தரவு இல்லாத இடம்.</li></ul></div>';
+  document.body.appendChild(rest);
+  setTimeout(function(){rest.remove();rest=null;if(!nightPlaying)playNightClip()},5000)}
  N.addEventListener('pointerdown',nightTouch);
  document.addEventListener('visibilitychange',function(){if(document.hidden){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}else{var ss=sod(),scn=scene(ss);setNightClip(ss,scn)}});
 

@@ -1029,7 +1029,7 @@ nA.insertAdjacentHTML('beforeend',ex(62));nK.insertAdjacentHTML('beforeend',ex(4
   rest.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#06143ff2;overflow:auto;padding:24px;display:flex;font:16px/1.8 "Noto Sans Tamil",sans-serif;text-shadow:none';
   rest.innerHTML='<div style="margin:auto;max-width:420px;background:#fff;color:#101a3a;border-radius:20px;padding:24px;text-align:left"><h2>🌙 இப்போது ஓய்வு நேரம்</h2><p>Yenga Area காலை 5.30 மணிக்கு மீண்டும் திறக்கும்.</p><ul style="padding-left:20px"><li>⏰ காலை 5.30 முதல் இரவு 9.00 வரை மட்டுமே செயல்படும். நல்ல தூக்கம் முக்கியம்.</li><li>🚫 ஆபாச, தவறான வார்த்தைகள் மற்றும் அது சம்பந்தமான எதுவும் கூடாது.</li><li>⚖️ சட்டவிரோதமான, தடை செய்யப்பட்ட எதுவும் கூடாது.</li><li>🤝 80s, 90s நண்பர்கள் ஒவ்வொருவருக்கும் பாதுகாப்பான, தொந்தரவு இல்லாத இடம்.</li></ul></div>';
   document.body.appendChild(rest);
-  setTimeout(function(){rest.remove();rest=null;if(!nightPlaying)playNightClip()},5000)}
+  setTimeout(function(){rest.remove();rest=null;nightBubble();if(!nightPlaying)playNightClip()},5000)}
  N.addEventListener('pointerdown',nightTouch);
  document.addEventListener('visibilitychange',function(){if(document.hidden){nightVid.pause();nightPlaying=false;nightLayer.classList.remove('playing')}else{var ss=sod(),scn=scene(ss);setNightClip(ss,scn)}});
 

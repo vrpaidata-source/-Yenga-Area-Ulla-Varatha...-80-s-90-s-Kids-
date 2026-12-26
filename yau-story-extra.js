@@ -83,7 +83,19 @@ function start(){
     list.textContent=r.data?.length?'':'இன்னும் views இல்ல';(r.data||[]).forEach(v=>el('div',n[v.viewer_id]||'Member',list).className='ysm');
   }
   const openSheet=(t,fn,typing)=>{menu.classList.remove('on');title.textContent=t;form.style.display=typing?'':'none';list.textContent='⏳';sheet.classList.add('on');fn()};
-  openBtn.onclick=plus.onclick=()=>id&&openSheet('Messages',chat,true);
+  openBtn.onclick=plus.onclick=()=>{if(!id||!me)return;if(owner===me)return openSheet('Messages',chat,true);note()};
+  /* others' story: note paper -> fold -> rocket flight, sent as a private message */
+  async function note(){
+    const to=owner,from=me,title=document.getElementById('storyViewerTitle'),name=title.textContent.trim()||'Member';
+    const p=await sb().from('profiles_public').select('username').eq('id',from).maybeSingle();
+    if(owner!==to||!window.yaNote)return;
+    shut();hold(true);
+    window.yaNote({to:name,from:p.data?.username||'',target:title,send:async text=>{
+      const r=await sb().from('messages').insert({sender_id:from,receiver_id:to,body:window.yaRk.K+text});if(r.error)return r.error.message;
+      sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});return ''}});
+    const watch=new MutationObserver(()=>{if(!document.getElementById('yaNote')){watch.disconnect();hold(false)}});
+    watch.observe(document.body,{childList:true});
+  }
   eye.onclick=()=>openSheet('Views',views,false);
   form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t||!id)return;send.disabled=true;
     const r=await sb().from('story_comments').insert({story_id:id,user_id:me,body:t});send.disabled=false;

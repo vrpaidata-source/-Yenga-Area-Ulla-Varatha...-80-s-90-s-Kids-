@@ -80,7 +80,7 @@ function start(){
         b.innerHTML='<svg viewBox="0 0 96 64" width="72" height="48" aria-hidden="true"><path d="M94 32L4 4L26 32Z" fill="#fffaf0" stroke="#6b8bc0"/><path d="M94 32L4 60L26 32Z" fill="#e9e2cf" stroke="#6b8bc0"/><path d="M94 32H26" stroke="#d9534f"/></svg><span>Story rocket – தொடுங்க</span>';
         b.onclick=()=>window.yaRk.tap(b,{id:key,body:window.yaRk.K+c.body},()=>{b.remove();text.hidden=false});
       }
-      if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete message');d.onclick=async()=>{if(!confirm('Delete பண்ணவா?'))return;const z=await sb().from('story_comments').delete().eq('id',c.id);if(z.error)say(z.error.message);chat()}}});
+      if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete message');d.onclick=async()=>{if(!await yauConfirm('Delete பண்ணவா?'))return;const z=await sb().from('story_comments').delete().eq('id',c.id);if(z.error)say(z.error.message);chat()}}});
     list.scrollTop=list.scrollHeight;
   }
   async function views(){

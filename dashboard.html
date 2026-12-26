@@ -4084,37 +4084,48 @@ else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுத�
 };
 </script>
 <script id="yau-phone-verify">
-/* Mobile verify + lock. CALL = number of the missed-call verify phone with country code, e.g. 919812345678 */
+/* Profile: mobile verify + lock. CALL = YAU Verify phone number with country code, e.g. 91XXXXXXXXXX */
 (()=>{const CALL='';
-if(!CALL)return;
-let tries=0;const wait=setInterval(async()=>{
-  const app=document.getElementById('app');if(!window.__sb||!app||app.classList.contains('hidden'))return;
-  const u=(await window.__sb.auth.getSession()).data.session?.user;if(!u){if(++tries>60)clearInterval(wait);return}
+/* accounts created from this time must verify */
+const NEW_FROM='2026-12-27T00:00:00+05:30';
+let gate=null;
+const wait=setInterval(async()=>{
+  const sb=window.__sb,at=document.getElementById('profileMsg');if(!sb||!at)return;
+  const u=(await sb.auth.getSession()).data.session?.user;if(!u||document.getElementById('yauPhone'))return;
   clearInterval(wait);
-  const sb=window.__sb,done=async()=>{const r=await sb.from('yau_phone_verify').select('verified_at').eq('user_id',u.id).maybeSingle();return r.error?null:!!r.data?.verified_at};
-  if(await done()!==false)return;
-  const mk=(t,css,p,text)=>{const e=document.createElement(t);e.style.cssText=css;if(text)e.textContent=text;p.appendChild(e);return e};
-  const big='width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;margin-top:10px;font:inherit;';
-  const open=mk('button','position:fixed;right:12px;bottom:90px;z-index:9000;min-height:48px;padding:0 16px;border:0;border-radius:99px;background:#f5a623;color:#0b2b27;font-weight:700',document.body,'📱 Mobile verify');
-  open.onclick=()=>{
-    const d=mk('div','position:fixed;inset:0;z-index:2147483000;background:#072021f2;display:flex;padding:16px',document.body);
-    const c=mk('div','margin:auto;width:100%;max-width:360px;background:#fff;color:#0b2b27;border-radius:18px;padding:18px',d);
-    mk('b','',c,'Mobile number verify');
-    const inp=mk('input',big+'border:1px solid #bbb;padding:0 12px;background:#fff;color:#111',c);inp.inputMode='numeric';inp.maxLength=10;inp.placeholder='10 இலக்க number';
-    const msg=mk('div','margin-top:8px',c);msg.setAttribute('role','status');
-    const go=mk('button',big+'border:0;background:#1f8a4c;color:#fff;font-weight:700',c,'தொடரு');
-    const no=mk('button',big+'border:1px solid #bbb;background:#fff;color:#111',c,'Log out');
-    let poll=0;const shut=()=>{clearInterval(poll);d.remove()};no.onclick=async()=>{shut();await sb.auth.signOut();location.reload()};
-    go.onclick=async()=>{go.disabled=true;
-      const r=await sb.rpc('yau_phone_start',{p_mobile:inp.value.trim()});
-      if(r.error){go.disabled=false;const m=r.error.message;msg.textContent=/MISMATCH/.test(m)?'Signup-ல் கொடுத்த number-ஐ மட்டும் போடுங்க':/ALREADY_REGISTERED/.test(m)?'இந்த number ஏற்கனவே register ஆகியிருக்கு':/BAD_NUMBER/.test(m)?'சரியான number கொடுங்க':m;return}
-      inp.readOnly=true;go.remove();msg.textContent='இந்த number-ல இருந்து 10 நிமிடத்துக்குள் call பண்ணுங்க. Call தானாக cut ஆகும்.';
-      const a=mk('a',big+'display:flex;align-items:center;justify-content:center;background:#1f8a4c;color:#fff;text-decoration:none;font-weight:700',c,'📞 Call பண்ணு');
-      a.href='tel:+'+CALL;c.insertBefore(a,no);
-      poll=setInterval(async()=>{if(await done()){clearInterval(poll);a.remove();open.remove();msg.textContent='✅ Verify ஆயிடுச்சு. Number lock ஆயிடுச்சு.';no.textContent='தொடரு';no.onclick=shut}},4000);
-    };
+  at.insertAdjacentHTML('afterend','<div id="yauPhone" style="margin-top:14px"><label>Mobile number<input id="yauMob" inputmode="numeric" maxlength="10" placeholder="10 இலக்க number"></label><button type="button" class="btn" id="yauVer">Verify</button> <a class="btn" id="yauCall" hidden>📞 YAU Verify-க்கு missed call</a><p class="status" id="yauPhMsg" role="status"></p></div>');
+  const $=id=>document.getElementById(id),inp=$('yauMob'),btn=$('yauVer'),call=$('yauCall'),msg=$('yauPhMsg');
+  let poll=0;
+  const check=async()=>{const r=await sb.from('yau_phone_verify').select('*').eq('user_id',u.id).maybeSingle();
+    if(r.error){msg.textContent='Status பார்க்க முடியல: '+r.error.message;return false}
+    if(!r.data?.verified_at)return false;
+    clearInterval(poll);if(gate){at.after($('yauPhone'));gate.remove();gate=null}if(r.data.mobile)inp.value=r.data.mobile;inp.readOnly=true;btn.hidden=true;call.hidden=true;
+    msg.textContent='✅ Verified · 🔒 Number lock ஆயிடுச்சு';return true};
+  btn.onclick=async()=>{
+    const n=inp.value.trim();
+    if(!/^[6-9]\d{9}$/.test(n)){msg.textContent='சரியான 10 இலக்க number கொடுங்க';return}
+    btn.disabled=true;
+    const sv=await sb.from('yau_member_mobile').upsert({user_id:u.id,mobile:n},{onConflict:'user_id'});
+    btn.disabled=false;
+    if(sv.error){msg.textContent=sv.error.code==='23505'?'இந்த number ஏற்கனவே register ஆகியிருக்கு':'Save ஆகல: '+sv.error.message;return}
+    if(!CALL){msg.textContent='✅ Number save ஆச்சு. Verify number இன்னும் set ஆகல (Admin)';return}
+    btn.disabled=true;
+    const r=await sb.rpc('yau_phone_start',{p_mobile:n});
+    btn.disabled=false;
+    if(r.error){const m=r.error.message;msg.textContent=/MISMATCH/.test(m)?'Signup-ல் கொடுத்த number-ஐ மட்டும் போடுங்க':/ALREADY_REGISTERED/.test(m)?'இந்த number ஏற்கனவே register ஆகியிருக்கு':m;return}
+    call.href='tel:+'+CALL;call.hidden=false;
+    msg.textContent='இந்த number-ல இருந்து 10 நிமிடத்துக்குள் missed call குடுங்க.';
+    clearInterval(poll);let k=0;poll=setInterval(()=>{if(++k>150)clearInterval(poll);else check()},4000);
   };
-  open.onclick();
+  sb.from('yau_member_mobile').select('mobile').eq('user_id',u.id).maybeSingle().then(r=>{if(r.data&&!inp.value)inp.value=r.data.mobile});
+  check().then(ok=>{
+    if(ok||!CALL||!(new Date(u.created_at)>=new Date(NEW_FROM)))return;
+    gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#072021;display:flex;padding:16px;overflow:auto';
+    gate.innerHTML='<div style="margin:auto;width:100%;max-width:360px;background:#fff;color:#0b2b27;border-radius:18px;padding:18px"><b>Mobile number verify பண்ணுங்க</b><button type="button" class="btn" style="margin-top:12px">Log out</button></div>';
+    const out=gate.querySelector('button');out.before($('yauPhone'));
+    out.onclick=async()=>{await sb.auth.signOut();location.reload()};
+    document.body.appendChild(gate);
+  });
 },1000)})();
 </script>
 </body>

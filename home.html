@@ -41,6 +41,17 @@ footer{background:#06143f;color:#c2cdec;padding:32px 0 22px}.foot{display:flex;j
 @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:38px;padding:62px 0 75px}.poster{max-width:570px;margin:0 auto}.aboutgrid{grid-template-columns:1fr;gap:28px}.cards{grid-template-columns:repeat(2,1fr)}.trustgrid{grid-template-columns:1fr}}
 @media(max-width:620px){.wrap{width:calc(100% - 32px)}.nav{height:68px}.toggle{display:block}.links{display:none;position:absolute;top:68px;left:0;right:0;background:#071b55;padding:16px 20px 22px;flex-direction:column;align-items:stretch;gap:0;border-top:1px solid #ffffff22}.links.open{display:flex}.links a{padding:12px 6px}.links .joinbtn{text-align:center;margin-top:9px}.hero-grid{padding:50px 0 65px}h1{font-size:clamp(3rem,15vw,4.5rem)}.lead{font-size:1rem}.poster:before{inset:12px -7px -9px 9px}.sticker{right:-7px;bottom:15px;padding:10px 12px}.stripin{justify-content:flex-start;min-height:42px;font-size:.72rem}.section{padding:64px 0}.cards{grid-template-columns:1fr}.card{padding:22px}.bigquote{padding:28px}.bigquote p{font-size:1.55rem}.foot{flex-direction:column}.actions .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+
+.brand small{display:block}
+.section{padding:36px 0!important}
+.hero{min-height:0!important;padding-top:24px!important;padding-bottom:24px!important}
+.lead,.under,.sticker{display:none}
+.slider{overflow:hidden;padding:6px 0 14px}
+.slider .cards{display:flex!important;width:max-content;gap:0;animation:ltr 30s linear infinite}
+.slider .card{width:240px;flex:none;margin-right:14px}
+.slider:hover .cards,.slider:active .cards,.slider:focus .cards{animation-play-state:paused}
+@keyframes ltr{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.slider{overflow-x:auto}.slider .cards{animation:none}}
 </style>
 <style>
 /* video background */
@@ -68,9 +79,9 @@ footer{background:rgba(6,20,63,.85)}
 <body>
 <video id="bgv" autoplay muted loop playsinline preload="auto" poster="/bg.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture><source src="/bg.mp4" type="video/mp4"></video>
 <header><div class="wrap nav">
-<a class="brand" href="/home.html"><img src="/icon-192.png" alt="Yenga Area logo"><span><b>Yenga Area</b><small>Ulla Varatha...!!</small></span></a>
+<a class="brand" href="/home.html"><img src="/icon-192.png" alt="Yenga Area logo"><span><b>Yenga Area</b><small>Ulla Varatha...!!</small><small lang="ta-Latn">Namma Area Namma Idam · Namma Nanbargal</small></span></a>
 <button class="toggle" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks">☰</button>
-<nav class="links" id="navlinks"><a href="#about">Our Story</a><a href="#community">Community</a><a href="#trust">Privacy</a><a class="joinbtn" href="/index.html">JOIN THE AREA ↗</a></nav>
+<nav class="links" id="navlinks"><a href="#purpose">About</a><a href="#community">Community</a><a href="/privacy.html">Privacy</a><a href="/index.html">Sign In</a><a class="joinbtn" href="/index.html#up">Sign Up</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap hero-grid">
@@ -78,32 +89,21 @@ footer{background:rgba(6,20,63,.85)}
 <h1>Ulla <span class="yellow">Varatha...</span><br><span class="outline">Your people</span><br>are here.</h1>
 <p class="lead">Remember those days? The school gang, the street cricket, the songs, the laughter. Yenga Area is a Tamil and English community for people born between 1980 and 1999 — bringing your generation together again.</p>
 <p class="ta" lang="ta">பழைய நண்பர்கள்... மறக்க முடியாத நினைவுகள்... மீண்டும் ஒன்று சேரும் நம் இடம்!</p>
-<div class="actions"><a class="btn primary" href="/index.html">ENTER YENGA AREA&nbsp; →</a><a class="btn secondary" href="#community">EXPLORE THE COMMUNITY</a></div>
+<div class="actions"><a class="btn primary" href="/index.html#up">Sign Up</a><a class="btn secondary" href="/index.html">Sign In</a></div>
 <div class="under">Public website · Explore without signing in · Member access requires an account</div></div>
 <div class="poster"><img src="/og.png" alt="Yenga Area — Ulla Varatha, 80s and 90s Kids Allowed Only"><div class="sticker"><small>YOUR GENERATION</small> YOUR COMMUNITY</div></div>
 </div></section>
-<div class="strip"><div class="wrap stripin"><span>Old friends</span><span>Golden memories</span><span>New connections</span><span>One community</span></div></div>
 <section class="section" id="community"><div class="wrap">
-<div class="head"><div class="eyebrow">What brings us together</div><h2 class="title">More than a social network.<br>A place to belong.</h2><p class="intro">Reconnect, share and interact with people who grew up in your era.</p></div>
-<div class="cards">
+<div class="head"><h2 class="title">A place to belong</h2></div>
+<div class="slider" tabindex="0"><div class="cards">
 <article class="card"><div class="icon">🫂</div><h3>Reconnect with friends</h3><p>Create your profile and discover people from your generation.</p></article>
 <article class="card"><div class="icon">📸</div><h3>Share your memories</h3><p>Publish text, photos and videos — and bring your stories back to life.</p></article>
 <article class="card"><div class="icon">💬</div><h3>Talk and connect</h3><p>Send message requests and communicate with other members.</p></article>
 <article class="card"><div class="icon">❤️</div><h3>Be part of the feed</h3><p>Like, comment on and share posts from your community.</p></article>
 <article class="card"><div class="icon">🛡️</div><h3>Respect your space</h3><p>Use available message and blocking controls to manage interactions.</p></article>
 <article class="card"><div class="icon">📢</div><h3>Share awareness</h3><p>Read community messages, useful information and shared experiences.</p></article>
-</div></div></section>
-<section class="section about" id="about"><div class="wrap aboutgrid">
-<div class="bigquote"><div class="q">“</div><p>We grew up together in time. Now let's reconnect across distance.</p></div>
-<div class="aboutcopy"><div class="eyebrow">Why Yenga Area exists</div><h2>Some memories never get old.</h2><p>Yenga Area is a Tamil and English social networking website created for people born between 1980 and 1999. Its purpose is to help members reconnect with old friends, share memories and humour, chat and read awareness messages.</p><p class="tamil" lang="ta">நம் காலத்து நட்புகள், நம் காலத்து நினைவுகள், நம் மொழியில் ஒரு சமூக வலைதளம்.</p></div>
-</div></section>
-<section class="section" id="trust"><div class="wrap">
-<div class="head"><div class="eyebrow">A clear and respectful community</div><h2 class="title">Know what you're joining.</h2><p class="intro">This information page is open to everyone. You only need an account to use member features.</p></div>
-<div class="trustgrid">
-<div class="trust"><b>Google sign-in is optional</b><p>Where available, Google sign-in is one way to create or access your Yenga Area account.</p></div>
-<div class="trust"><b>Transparent data practices</b><p>Our Privacy Policy explains the information we use, why it is needed and the choices available to members.</p></div>
-<div class="trust"><b>Community terms</b><p>Our Terms of Service describe the rules and responsibilities for using the platform.</p></div>
-</div></div></section>
+</div></div></div></section>
+<section class="section" id="purpose"><div class="wrap"><div class="head"><h2 class="title">What is Yenga Area?</h2><p class="intro">Yenga Area is a social networking web app for people born between 1980 and 1999. Members create a profile, reconnect with friends, share posts, photos and stories, and send messages.</p><p class="intro">You can sign in with Google. We use your name, email address and profile photo only to create and secure your Yenga Area account. Read our <a href="/privacy.html">Privacy Policy</a>.</p></div></div></section>
 <section class="cta"><div class="wrap"><div class="tag">The gate is open</div><h2>Your area is waiting.</h2><p>Come reconnect with your generation. Bring a memory, find an old friend, and be part of the Yenga Area community.</p><a class="btn primary" href="/index.html">SIGN IN / CREATE ACCOUNT&nbsp; →</a></div></section>
 </main>
 <footer><div class="wrap"><div class="foot"><div><b>Yenga Area</b><p>A Tamil and English social networking community for people born between 1980 and 1999.</p></div><nav class="footlinks"><a href="/about.html">About</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:vrpaidata@gmail.com">Contact</a></nav></div><div class="bottom"><span>© <span id="yr">2026</span> Yenga Area. All rights reserved.</span><span>Made for memories. Built for connection.</span></div></div></footer>
@@ -114,4 +114,5 @@ footer{background:rgba(6,20,63,.85)}
 (()=>{const v=document.getElementById('bgv');if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();return}
 const go=()=>v.play().catch(()=>{});go();addEventListener('touchstart',go,{once:true,passive:true})})();
 </script>
+<script>(()=>{const c=document.querySelector('.slider .cards');[...c.children].forEach(a=>{const d=a.cloneNode(true);d.setAttribute('aria-hidden','true');c.append(d)})})()</script>
 </body></html>

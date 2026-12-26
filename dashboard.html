@@ -3886,6 +3886,17 @@ else{var inks=document.createElement('div');inks.className='rw';
 var tag=document.createElement('div');tag.style.cssText='text-align:center;font-weight:700';tag.textContent='Level '+lv+' · '+count+' posts'+(book?' · '+book+' notebook':'');d.querySelector('h2').after(tag);
 var x=d.querySelector('textarea'),n=d.querySelector('small'),m=d.querySelector('[role=alert]');
 function c(){n.textContent=x.value.length+' / 5000'}x.value=text;x.oninput=c;c();
+var rub,hide;function erase(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+if(!rub){rub=document.createElement('div');rub.setAttribute('aria-hidden','true');rub.style.cssText='position:fixed;z-index:2147483647;width:44px;height:24px;border-radius:6px;border:2px solid #fff;box-shadow:0 3px 8px #0006;pointer-events:none;background:linear-gradient(#e5646e 0 34%,#fff 0 45%,#24479a 0 70%,#fff 0 80%,#e5646e 0)';d.appendChild(rub)}
+var cs=getComputedStyle(x),r=x.getBoundingClientRect(),g=document.createElement('div'),p=document.createElement('span');
+['font','lineHeight','letterSpacing','padding','border','boxSizing'].forEach(function(k){g.style[k]=cs[k]});
+g.style.cssText+=';position:fixed;left:0;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;width:'+r.width+'px';
+g.textContent=x.value.slice(0,x.selectionStart);p.textContent='.';g.appendChild(p);d.appendChild(g);
+rub.style.left=Math.min(r.right-46,r.left+p.offsetLeft)+'px';rub.style.top=Math.max(r.top,Math.min(r.bottom-28,r.top+p.offsetTop-x.scrollTop+4))+'px';g.remove();
+rub.style.display='block';if(rub.animate)rub.animate([{transform:'translateX(-10px) rotate(-18deg)'},{transform:'translateX(12px) rotate(8deg)'},{transform:'translateX(-6px) rotate(-12deg)'}],{duration:300});
+clearTimeout(hide);hide=setTimeout(function(){rub.style.display='none'},350)}
+x.addEventListener('input',function(e){if((e.inputType||'').indexOf('delete')===0)erase()});
+d.addEventListener('click',function(e){if(e.target.closest('[data-a=er]'))setTimeout(erase,0)},true);
 d.onclick=async function(e){e.stopPropagation();var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
 if(a==='er'){x.value='';c();x.focus()}else if(a==='rs'){x.value=text;c()}else if(a==='no')d.remove();
 else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுதுங்க';return}b.disabled=true;var err;try{err=await save(v)}catch(_){err='Network problem. மறுபடி try பண்ணுங்க.'}if(err){m.textContent=err;b.disabled=false}else d.remove()}}

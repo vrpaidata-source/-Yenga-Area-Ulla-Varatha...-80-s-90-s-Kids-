@@ -4085,7 +4085,7 @@ else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுத�
 </script>
 <script id="yau-phone-verify">
 /* Profile: mobile verify + lock. CALL = YAU Verify phone number with country code, e.g. 91XXXXXXXXXX */
-(()=>{const CALL='917397612203';
+(()=>{const CALL='';
 /* accounts created from this time must verify */
 const NEW_FROM='2026-12-27T00:00:00+05:30';
 let gate=null;
@@ -4100,12 +4100,13 @@ const wait=setInterval(async()=>{
     if(r.error){msg.textContent='Status பார்க்க முடியல: '+r.error.message;return false}
     if(!r.data?.verified_at)return false;
     clearInterval(poll);if(gate){at.after($('yauPhone'));gate.remove();gate=null}if(r.data.mobile)inp.value=r.data.mobile;inp.readOnly=true;btn.hidden=true;call.hidden=true;
+    const t=$('yauTop');if(t)t.textContent='✅ Verified';
     msg.textContent='✅ Verified · 🔒 Number lock ஆயிடுச்சு';return true};
   btn.onclick=async()=>{
     const n=inp.value.trim();
     if(!/^[6-9]\d{9}$/.test(n)){msg.textContent='சரியான 10 இலக்க number கொடுங்க';return}
     btn.disabled=true;
-    const sv=await sb.from('yau_member_mobile').upsert({user_id:u.id,mobile:n},{onConflict:'user_id'});
+    const sv=await sb.from('yau_member_mobile').upsert({user_id:u.id,mobile:n,created_at:new Date().toISOString()},{onConflict:'user_id'});
     btn.disabled=false;
     if(sv.error){msg.textContent=sv.error.code==='23505'?'இந்த number ஏற்கனவே register ஆகியிருக்கு':'Save ஆகல: '+sv.error.message;return}
     if(!CALL){msg.textContent='✅ Number save ஆச்சு. Verify number இன்னும் set ஆகல (Admin)';return}
@@ -4114,11 +4115,27 @@ const wait=setInterval(async()=>{
     btn.disabled=false;
     if(r.error){const m=r.error.message;msg.textContent=/MISMATCH/.test(m)?'Signup-ல் கொடுத்த number-ஐ மட்டும் போடுங்க':/ALREADY_REGISTERED/.test(m)?'இந்த number ஏற்கனவே register ஆகியிருக்கு':m;return}
     call.href='tel:+'+CALL;call.hidden=false;
-    msg.textContent='இந்த number-ல இருந்து 10 நிமிடத்துக்குள் missed call குடுங்க.';
-    clearInterval(poll);let k=0;poll=setInterval(()=>{if(++k>150)clearInterval(poll);else check()},4000);
+    msg.textContent='இந்த number-ல இருந்து 15 நிமிடத்துக்குள் missed call குடுங்க. Call attend பண்ண மாட்டோம், ring ஆனா போதும்.';
+    clearInterval(poll);let k=0;poll=setInterval(()=>{if(++k>225){clearInterval(poll);call.hidden=true;msg.textContent='⚠️ Unverified · Call வரல. மறுபடி Verify அழுத்துங்க'}else check()},4000);
   };
   sb.from('yau_member_mobile').select('mobile').eq('user_id',u.id).maybeSingle().then(r=>{if(r.data&&!inp.value)inp.value=r.data.mobile});
+  /* Me menu: Verify account */
+  const row=document.querySelector('#yaMe .ya-menu');
+  if(row){
+    const top=document.createElement('button');top.type='button';top.id='yauTop';top.textContent='📱 Verify account';row.prepend(top);
+    top.onclick=e=>{e.stopPropagation();if(gate||$('yauPop'))return;
+      $('yaMe').classList.remove('show');
+      const box=$('yauPhone'),home=document.createComment('');box.before(home);
+      const pop=document.createElement('div');pop.id='yauPop';pop.style.cssText='position:fixed;inset:0;z-index:9500;background:#072021cc;display:flex;padding:16px;overflow:auto';
+      pop.innerHTML='<div style="margin:auto;width:100%;max-width:360px;background:#fff;color:#0b2b27;border-radius:18px;padding:18px"><b>Verify account</b><button type="button" class="btn" style="margin-top:12px">Close</button></div>';
+      const x=pop.querySelector('button');x.before(box);
+      x.onclick=()=>{home.replaceWith(box);pop.remove()};
+      document.body.appendChild(pop);
+      check();
+    };
+  }
   check().then(ok=>{
+    if(!ok&&!msg.textContent)msg.textContent='⚠️ Unverified';
     if(ok||!CALL||!(new Date(u.created_at)>=new Date(NEW_FROM)))return;
     gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#072021;display:flex;padding:16px;overflow:auto';
     gate.innerHTML='<div style="margin:auto;width:100%;max-width:360px;background:#fff;color:#0b2b27;border-radius:18px;padding:18px"><b>Mobile number verify பண்ணுங்க</b><button type="button" class="btn" style="margin-top:12px">Log out</button></div>';

@@ -4084,9 +4084,9 @@ else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுத�
 };
 </script>
 <script id="yau-phone-verify">
-/* Mobile verify + lock. WA = WhatsApp Cloud API number with country code, e.g. 919812345678 */
-(()=>{const WA='';
-if(!WA)return;
+/* Mobile verify + lock. CALL = number of the missed-call verify phone with country code, e.g. 919812345678 */
+(()=>{const CALL='';
+if(!CALL)return;
 let tries=0;const wait=setInterval(async()=>{
   const app=document.getElementById('app');if(!window.__sb||!app||app.classList.contains('hidden'))return;
   const u=(await window.__sb.auth.getSession()).data.session?.user;if(!u){if(++tries>60)clearInterval(wait);return}
@@ -4097,23 +4097,24 @@ let tries=0;const wait=setInterval(async()=>{
   const big='width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;margin-top:10px;font:inherit;';
   const open=mk('button','position:fixed;right:12px;bottom:90px;z-index:9000;min-height:48px;padding:0 16px;border:0;border-radius:99px;background:#f5a623;color:#0b2b27;font-weight:700',document.body,'📱 Mobile verify');
   open.onclick=()=>{
-    const d=mk('div','position:fixed;inset:0;z-index:9001;background:#000a;display:flex;padding:16px',document.body);
+    const d=mk('div','position:fixed;inset:0;z-index:2147483000;background:#072021f2;display:flex;padding:16px',document.body);
     const c=mk('div','margin:auto;width:100%;max-width:360px;background:#fff;color:#0b2b27;border-radius:18px;padding:18px',d);
     mk('b','',c,'Mobile number verify');
     const inp=mk('input',big+'border:1px solid #bbb;padding:0 12px;background:#fff;color:#111',c);inp.inputMode='numeric';inp.maxLength=10;inp.placeholder='10 இலக்க number';
     const msg=mk('div','margin-top:8px',c);msg.setAttribute('role','status');
-    const go=mk('button',big+'border:0;background:#1f8a4c;color:#fff;font-weight:700',c,'Code எடு');
-    const no=mk('button',big+'border:1px solid #bbb;background:#fff;color:#111',c,'Close');
-    let poll=0;const shut=()=>{clearInterval(poll);d.remove()};no.onclick=shut;
+    const go=mk('button',big+'border:0;background:#1f8a4c;color:#fff;font-weight:700',c,'தொடரு');
+    const no=mk('button',big+'border:1px solid #bbb;background:#fff;color:#111',c,'Log out');
+    let poll=0;const shut=()=>{clearInterval(poll);d.remove()};no.onclick=async()=>{shut();await sb.auth.signOut();location.reload()};
     go.onclick=async()=>{go.disabled=true;
       const r=await sb.rpc('yau_phone_start',{p_mobile:inp.value.trim()});
-      if(r.error){go.disabled=false;const m=r.error.message;msg.textContent=/ALREADY_REGISTERED/.test(m)?'இந்த number ஏற்கனவே register ஆகியிருக்கு':/BAD_NUMBER/.test(m)?'சரியான number கொடுங்க':m;return}
-      inp.readOnly=true;go.remove();msg.textContent='இந்த number-ல இருந்து '+r.data+' அனுப்புங்க.';
-      const a=mk('a',big+'display:flex;align-items:center;justify-content:center;background:#1f8a4c;color:#fff;text-decoration:none;font-weight:700',c,'WhatsApp திற');
-      a.href='https://wa.me/'+WA+'?text='+encodeURIComponent(r.data);a.target='_blank';a.rel='noopener';c.insertBefore(a,no);
-      poll=setInterval(async()=>{if(await done()){clearInterval(poll);a.remove();open.remove();msg.textContent='✅ Verify ஆயிடுச்சு. Number lock ஆயிடுச்சு.'}},4000);
+      if(r.error){go.disabled=false;const m=r.error.message;msg.textContent=/MISMATCH/.test(m)?'Signup-ல் கொடுத்த number-ஐ மட்டும் போடுங்க':/ALREADY_REGISTERED/.test(m)?'இந்த number ஏற்கனவே register ஆகியிருக்கு':/BAD_NUMBER/.test(m)?'சரியான number கொடுங்க':m;return}
+      inp.readOnly=true;go.remove();msg.textContent='இந்த number-ல இருந்து 10 நிமிடத்துக்குள் call பண்ணுங்க. Call தானாக cut ஆகும்.';
+      const a=mk('a',big+'display:flex;align-items:center;justify-content:center;background:#1f8a4c;color:#fff;text-decoration:none;font-weight:700',c,'📞 Call பண்ணு');
+      a.href='tel:+'+CALL;c.insertBefore(a,no);
+      poll=setInterval(async()=>{if(await done()){clearInterval(poll);a.remove();open.remove();msg.textContent='✅ Verify ஆயிடுச்சு. Number lock ஆயிடுச்சு.';no.textContent='தொடரு';no.onclick=shut}},4000);
     };
   };
+  open.onclick();
 },1000)})();
 </script>
 </body>

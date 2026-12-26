@@ -493,11 +493,11 @@ async function loadChat(){window.__chatUser=chatUser;window.__loadChat=loadChat;
  if(seq!==chatSeq)return;if(r.error){cm.textContent=r.error.message;return}
  let rows=(r.data||[]).reverse().filter(m=>!(m.is_request&&m.receiver_id===user.id));
  const h=await sb.from('message_hides').select('message_id').eq('user_id',user.id).in('message_id',rows.map(m=>String(m.id)));
- if(seq!==chatSeq)return;const hid=new Set((h.data||[]).map(x=>x.message_id));rows=rows.filter(m=>!hid.has(String(m.id)));
+ if(seq!==chatSeq)return;const hid=new Set((h.data||[]).map(x=>x.message_id));rows=rows.filter(m=>!hid.has(String(m.id))||(window.yaRk.is(m.body)&&m.receiver_id===user.id));
  const bottom=cm.scrollHeight-cm.scrollTop-cm.clientHeight<80||!cm.querySelector('[data-mid]'),pend=[...cm.querySelectorAll('.pend')];let day='';chatMap={};
  cm.innerHTML=rows.map(m=>{chatMap[m.id]=m;const d=new Date(m.created_at),k=d.toLocaleDateString(),mine=m.sender_id===user.id,sep=k===day?'':'<div class="daysep">'+(day=k)+'</div>';
   if(m.body==='[[yau:shot]]')return sep+'<div class="feeditem shot-note" data-mid="'+esc(m.id)+'">📸 '+(mine?'நீங்கள்':'எதிரில் இருப்பவர்')+' இந்த chat-ல் screenshot key (PrintScreen) அழுத்தியது பதிவானது<div class="small">'+d.toLocaleString()+'</div></div>';
-  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+chatBodyHTML(m.body)+'<div class="small">'+d.toLocaleString()+(m.edited_at?' · edited':'')+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
+  return sep+'<div class="feeditem" data-mid="'+esc(m.id)+'" style="text-align:'+(mine?'right':'left')+'">'+(window.yaRk.is(m.body)?window.yaRk.html(m,mine,hid.has(String(m.id)),esc):chatBodyHTML(m.body))+'<div class="small">'+d.toLocaleString()+(m.edited_at?' · edited':'')+(mine?'<span class="ytk'+(m.read_at?' ysn':'')+'">'+(m.read_at?window.__TK2:window.__TK1)+'</span>':'')+'</div></div>'}).join('');
  pend.forEach(p=>{if(p.dataset.to===other)cm.appendChild(p)});if(bottom)cm.scrollTop=cm.scrollHeight;
  if(rows.some(m=>m.receiver_id===user.id&&!m.read_at))sb.rpc('mark_chat_read',{p_other:other}).then(()=>{},()=>{})}
 $('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.trim(),to=chatUser;if(!body||!to)return;const cm=$('chatMessages'),p=document.createElement('div');p.className='feeditem pend';p.dataset.to=to;p.style.textAlign='right';p.innerHTML=esc(body)+'<div class="small">🕓</div>';cm.appendChild(p);cm.scrollTop=cm.scrollHeight;inp.value='';inp.focus();
@@ -505,7 +505,7 @@ $('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.tri
  sb.rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});if(chatUser===to)loadChat()};
 /* long press menu */
 (()=>{const cm=$('chatMessages');let t,x,y,held=0;const stop=()=>clearTimeout(t);
- function menu(m){$('msgMenu')?.remove();const mine=m.sender_id===user.id,text=!String(m.body).startsWith('[[yau:'),o=document.createElement('div');o.id='msgMenu';
+ function menu(m){$('msgMenu')?.remove();if(document.querySelector('#chatMessages [data-mid="'+m.id+'"] [data-rk=ball]'))return;const mine=m.sender_id===user.id,text=!String(m.body).startsWith('[[yau:'),o=document.createElement('div');o.id='msgMenu';
   o.innerHTML='<div>'+(text?'<button data-a="copy">📋 Copy</button>':'')+'<button data-a="me">🗑️ எனக்கு மட்டும் delete</button>'+(mine?'<button data-a="all">❌ இருவருக்கும் delete</button>':'')+'<button data-a="x">Cancel</button></div>';
   o.onclick=async e=>{const a=e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();let r;
    if(a==='copy'){try{await navigator.clipboard.writeText(m.body)}catch(_){alert('Copy ஆகல')}return}
@@ -513,7 +513,8 @@ $('sendMessage').onclick=async()=>{const inp=$('messageBody'),body=inp.value.tri
    else if(a==='all'){if(!confirm('இருவருக்கும் delete பண்ணவா?'))return;r=await sb.from('messages').delete().eq('id',m.id).eq('sender_id',user.id).select('id');
     if(!r.error&&!r.data.length)return alert('Delete ஆகல. SQL policy run பண்ணுங்க.');
     const f=/\/post-photos\/([^?\s]+)/.exec(m.body);if(!r.error&&f&&f[1].startsWith(user.id+'/c'))sb.storage.from('post-photos').remove([f[1]]).then(()=>{},()=>{})}
-   else return;if(r.error)return alert(r.error.message);loadChat()};document.body.appendChild(o)}
+   else return;if(r.error)return alert(r.error.message);if(a==='me'&&window.yaRk.is(m.body)&&m.receiver_id===user.id)await window.yaRk.crumple(cm.querySelector('[data-mid="'+m.id+'"]'));loadChat()};document.body.appendChild(o)}
+ cm.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;const m=chatMap[b.closest('[data-mid]').dataset.mid];if(m)window.yaRk.tap(b,m,loadChat)});
  cm.addEventListener('pointerdown',e=>{held=0;const el=e.target.closest('[data-mid]');if(!el)return;x=e.clientX;y=e.clientY;stop();t=setTimeout(()=>{held=1;const m=chatMap[el.dataset.mid];if(m)menu(m)},500)});
  cm.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()});['pointerup','pointercancel','scroll'].forEach(n=>cm.addEventListener(n,stop));
  window.addEventListener('contextmenu',e=>{if(e.target.closest('#chatMessages'))e.preventDefault()},true);
@@ -2009,7 +2010,7 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      body.innerHTML=media+reactionBar+
        '<div class="story-meta"><span class="small">'+new Date(story.created_at).toLocaleString()+'</span><span class="small">'+(owner?((views.count||0)+' views'):'')+'</span></div>'+
        (owner?'<div class="story-viewers"><b>👀 Seen by</b>'+(views.data||[]).map(x=>'<div class="feeditem">'+esc(names[x.viewer_id]?.username||'Member')+' <span class="small">'+new Date(x.viewed_at).toLocaleString()+'</span></div>').join('')+'</div>':'')+
-       '<div class="story-viewer-actions">'+(currentIndex>0?'<button class="btn secondary" id="storyPrev">← Previous</button>':'')+(currentIndex<g.items.length-1?'<button class="btn secondary" id="storyNext">Next →</button>':'')+(owner?'<button class="btn danger" id="storyDelete">Delete Story</button>':'')+'</div>';
+       '<div class="story-viewer-actions">'+(currentIndex>0?'<button class="btn secondary" id="storyPrev">← Previous</button>':'')+(currentIndex<g.items.length-1?'<button class="btn secondary" id="storyNext">Next →</button>':'')+(owner?'<button class="btn danger" id="storyDelete">Delete Story</button>':'<button class="btn" id="storyMsg">✉️ Message அனுப்புங்க…</button>')+'</div>';
      if(!owner&&!story.seen){
        const v=await sb.from('story_views').upsert({story_id:story.id,viewer_id:me.id},{onConflict:'story_id,viewer_id',ignoreDuplicates:true});
        if(v.error)console.warn('Story view tracking:',v.error.message);else story.seen=true;
@@ -2017,6 +2018,10 @@ const w=setInterval(async()=>{const a=$('app');if(!window.__sb||!a||a.classList.
      $('storyPrev')?.addEventListener('click',()=>{currentIndex--;showCurrent()});
      $('storyNext')?.addEventListener('click',()=>{currentIndex++;showCurrent()});
      $('storyDelete')?.addEventListener('click',deleteCurrent);
+     $('storyMsg')?.addEventListener('click',()=>{const to=story.user_id,name=g.profile.username||'Member';
+       window.yaNote({to:name,from:'',target:$('storyViewerTitle'),send:async text=>{
+         const r=await sb.from('messages').insert({sender_id:me.id,receiver_id:to,body:window.yaRk.K+text});if(r.error)return r.error.message;
+         sb.rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});return ''}})});
      body.querySelectorAll('[data-story-emoji]').forEach(btn=>btn.addEventListener('click',()=>react(story,btn.dataset.storyEmoji)));
    }catch(e){if(e&&(e.code==='VIDEO_EXPIRED'||e.code==='ASSET_NOT_FOUND')){body.innerHTML='';close();load().catch(()=>{});return}body.innerHTML='<div class="empty">Story திறக்க முடியவில்லை: '+esc(e.message||e)+'</div>'}
  }
@@ -2427,7 +2432,7 @@ function swipe(el,fn){let x=0,y=0,t=0;el.addEventListener('touchstart',e=>{const
  el.addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-x,dy=p.clientY-y;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t<700)fn(dx<0?1:-1)},{passive:true})}
 function setTabs(bar,track,i){track.style.transform='translateX('+(-i*50)+'%)';bar.querySelector('i').style.transform='translateX('+(i*100)+'%)';bar.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i))}
 const ago=iso=>{const d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([], {day:'numeric',month:'short'})};
-const prev=b=>b==='[[yau:shot]]'?'📸 Screenshot':/^https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(b||'')||/\/object\/public\//.test(b||'')?'📷 Photo':(b||'').slice(0,60);
+const prev=b=>window.yaRk.is(b)?'🚀 Story message':b==='[[yau:shot]]'?'📸 Screenshot':/^https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(b||'')||/\/object\/public\//.test(b||'')?'📷 Photo':(b||'').slice(0,60);
 const dn=id=>Y.RL(id);
 const TK1='<svg viewBox="0 0 18 11" width="16" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="sent"><path d="M2 6l3.5 3.5L13 1.5"/></svg>',TK2='<svg viewBox="0 0 18 11" width="18" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="seen"><path d="M1 6l3.5 3.5L12 1.5M7 8.5l1 1L16 1.5"/></svg>';
 
@@ -3503,7 +3508,7 @@ function enhance(body){const m=body.querySelector('video.story-video,img.story-m
  const bar=w.querySelector('.ysv-pg i'),isV=m.tagName==='VIDEO';let t0=0,dur=5000,raf=0,paused=false,ended=false;
  const next=()=>{if(ended)return;ended=true;const n=$('storyNext');if(n)n.click();else{const c=document.querySelector('#storyViewerPanel [data-story-close]');c&&c.click()}},
   prev=()=>{const p=$('storyPrev');if(p){ended=true;p.click()}else if(isV)m.currentTime=0;else t0=performance.now()};
- const tick=()=>{if(!paused&&!ended&&!isV){const p=Math.max(0,Math.min(1,(performance.now()-t0)/dur));bar.style.width=p*100+'%';if(p>=1)return next()}raf=requestAnimationFrame(tick)};
+ const tick=()=>{if(document.getElementById('yaNote')){if(isV)m.pause();else if(t0!==Infinity)t0=performance.now()-(parseFloat(bar.style.width)||0)/100*dur;m.dataset.yaHold=1}else if(m.dataset.yaHold){delete m.dataset.yaHold;if(isV)m.play().catch(()=>{})}if(!paused&&!ended&&!isV){const p=Math.max(0,Math.min(1,(performance.now()-t0)/dur));bar.style.width=p*100+'%';if(p>=1)return next()}raf=requestAnimationFrame(tick)};
  if(isV){m.removeAttribute('controls');m.preload='auto';m.playsInline=true;w.classList.add('yh-wait');
   ['playing','canplay'].forEach(e=>m.addEventListener(e,()=>w.classList.remove('yh-wait')));['waiting','seeking'].forEach(e=>m.addEventListener(e,()=>w.classList.add('yh-wait')));
   m.addEventListener('timeupdate',()=>{if(m.duration)bar.style.width=m.currentTime/m.duration*100+'%'});m.addEventListener('ended',next);
@@ -3846,6 +3851,116 @@ document.body.appendChild(d);var b=d.querySelector('button');if(b){b.onclick=fun
 </script>
 <script>(function(){function check(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'),m=+p[0]*60+ +p[1],shut=m<330||m>=1260,o=document.getElementById('yaR');
 if(shut){if(!o){document.querySelectorAll('video,audio').forEach(function(v){v.pause()});yaRules(true)}}else if(o&&!o.querySelector('button'))o.remove()}check();setInterval(check,15000)})()</script>
+<style>
+#yaNote{position:fixed;inset:0;z-index:2147483000;background:#000a;display:flex;overflow:auto;padding:24px 14px}
+#yaNote .sheet{margin:auto;width:100%;max-width:400px;box-sizing:border-box;padding:22px 16px 16px 44px;color:#1b2452;
+ background:linear-gradient(90deg,#0000 32px,#d9534f 32px 34px,#0000 34px),repeating-linear-gradient(#0000 0 29px,#6b8bc055 29px 30px),#fffaf0;box-shadow:0 12px 40px #0006;animation:yaIn .25s ease-out}
+@keyframes yaIn{from{transform:translateY(40px) rotate(3deg);opacity:0}}
+#yaNote .rw{border:0;box-shadow:none;background:none;padding:0}#yaNote textarea{width:100%;box-sizing:border-box;height:180px;border:0;background:none;resize:none;outline-offset:2px;color:#14236e;font:18px/30px "Noto Sans Tamil",sans-serif}
+#yaNote .rw{display:flex;gap:10px;margin-top:10px}#yaNote button{flex:1;min-height:48px;border-radius:12px;border:2px solid #bbb;background:#f6f0e6;font-weight:800}
+#yaNote .ok{background:#0f5132;color:#fff;border-color:#d8a93c}
+.yaStub{position:fixed;z-index:2147483001;height:16px;background:#fffaf0;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 40%,94% 100%,87% 45%,79% 90%,70% 35%,62% 95%,53% 40%,45% 85%,36% 30%,28% 100%,19% 45%,10% 90%,0 50%)}
+.yaPaper{position:fixed;z-index:2147483002;pointer-events:none;background:repeating-linear-gradient(#0000 0 29px,#6b8bc055 29px 30px),#fffaf0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#14236e;padding:22px 16px 16px 44px;box-sizing:border-box;font:18px/30px "Noto Sans Tamil",sans-serif}
+.yaPlane{position:fixed;left:0;top:0;z-index:2147483003;width:96px;height:64px;pointer-events:none;filter:drop-shadow(0 6px 6px #0005)}
+.yaDot{position:fixed;z-index:2147482999;width:6px;height:6px;border-radius:50%;background:#1e5bd8;pointer-events:none}
+.yaToast{position:fixed;z-index:2147483004;left:50%;bottom:24px;transform:translateX(-50%);background:#0f5132;color:#fff;border-radius:24px;padding:10px 20px;width:max-content;max-width:90%}
+
+.yaRk{display:inline-flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;min-height:56px;cursor:pointer;text-align:left}
+.cr{display:block;width:100%;border:0;text-align:left;color:#14236e;padding:26px 24px;white-space:pre-wrap;overflow-wrap:anywhere;
+clip-path:polygon(2% 8%,18% 2%,34% 9%,52% 0,68% 7%,86% 2%,98% 11%,94% 34%,100% 52%,95% 74%,99% 92%,80% 97%,63% 91%,47% 100%,30% 93%,12% 98%,1% 88%,6% 66%,0 45%,5% 25%);
+background:linear-gradient(115deg,#0000 28%,#0002 30%,#fff 31%,#0000 45%),linear-gradient(62deg,#0000 52%,#0002 54%,#fff 55%,#0000 68%),linear-gradient(158deg,#0000 60%,#0000001f 62%,#fff 63%,#0000 75%),linear-gradient(20deg,#0000001a,#0000 30%,#0000001a 50%,#0000 70%),#f3ecda}
+</style>
+<script>
+(function(){
+window.yaNote=function(o){
+if(document.getElementById('yaNote'))return;
+var d=document.createElement('div');d.id='yaNote';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Message '+o.to);
+d.innerHTML='<div class="sheet"><b class="to"></b><textarea maxlength="300" aria-label="Message" placeholder="இங்க எழுதுங்க…"></textarea><div class="from" style="text-align:right"></div><small role="alert" style="color:#b00020"></small><div class="rw"><button type="button" class="no">✕ Cancel</button><button type="button" class="ok">🚀 Send</button></div></div>';
+d.querySelector('.to').textContent='To: '+o.to;d.querySelector('.from').textContent=o.from?'– '+o.from:'';
+document.body.appendChild(d);
+var x=d.querySelector('textarea'),ok=d.querySelector('.ok'),err=d.querySelector('[role=alert]');x.focus();
+d.querySelector('.no').onclick=function(){d.remove()};
+ok.onclick=async function(){var v=x.value.trim();if(!v){err.textContent='ஏதாவது எழுதுங்க';return}
+ok.disabled=true;var e;try{e=await o.send(v)}catch(_){e='Network problem. மறுபடி try பண்ணுங்க.'}
+if(e){err.textContent=e;ok.disabled=false;return}
+var r=d.querySelector('.sheet').getBoundingClientRect();d.remove();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate){toast(o.to);return}
+launch(r,v,o)};
+};
+function toast(to){var t=document.createElement('div');t.className='yaToast';t.setAttribute('role','status');t.textContent='💌 '+to+'-க்கு போயிடுச்சு';document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+function el(cls,css){var n=document.createElement('div');n.className=cls;n.setAttribute('aria-hidden','true');n.style.cssText=css||'';document.body.appendChild(n);return n}
+async function launch(r,text,o){
+var h=Math.min(r.height,innerHeight-60),top=Math.max(16,r.top);
+var box='left:'+r.left+'px;width:'+r.width+'px;';
+var stub=el('yaStub',box+'top:'+top+'px');
+var p=el('yaPaper',box+'top:'+top+'px;height:'+h+'px');p.textContent=text;
+/* 1. tear */
+var dim=el('yaDim','position:fixed;inset:0;z-index:100;background:#0008;pointer-events:none');
+var torn='polygon(0 5%,12% 1%,25% 6%,38% 2%,50% 5%,62% 1%,75% 6%,88% 2%,100% 5%,100% 100%,0 100%)';
+p.style.clipPath=torn;
+await p.animate([{transform:'none'},{transform:'rotate(-2deg)'},{transform:'rotate(2deg) translateY(8px)'},{transform:'translateY(44px)'}],{duration:600,fill:'forwards'}).finished;
+stub.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'}).finished.then(function(){stub.remove()});
+/* 2. fold: corners, then wings */
+function shape(a){return 'polygon('+a.map(function(q){return q[0]+'% '+q[1]+'%'}).join(',')+')'}
+var flat=[[0,0],[50,0],[100,0],[100,100],[50,100],[0,100]],
+corners=[[0,35],[50,0],[100,35],[100,100],[50,100],[0,100]],
+wings=[[30,55],[50,0],[70,55],[96,100],[50,86],[4,100]];
+var y='translateY(44px) ';
+await p.animate([{clipPath:shape(flat),transform:y},{clipPath:shape(corners),transform:y,offset:.4},{clipPath:shape(corners),transform:y,offset:.55},{clipPath:shape(wings),transform:y+'scale(.8)',color:'transparent'}],{duration:900,easing:'ease-in-out',fill:'forwards'}).finished;
+await p.animate([{transform:y+'scale(.8)',opacity:1},{transform:y+'scale(.2) rotate(90deg)',opacity:0}],{duration:250,fill:'forwards'}).finished;
+var start=[r.left+r.width/2,top+44+h/2];p.remove();dim.remove();
+fly(start,o)}
+function fly(start,o){
+var pl=el('yaPlane');pl.innerHTML='<svg viewBox="0 0 96 64" width="96" height="64"><path d="M94 32L4 4L26 32Z" fill="#fffaf0" stroke="#6b8bc0"/><path d="M94 32L4 60L26 32Z" fill="#e9e2cf" stroke="#6b8bc0"/><path d="M26 32L30 48L46 36Z" fill="#cfc6ad"/><path d="M94 32H26" stroke="#d9534f"/></svg>';
+var W=innerWidth,H=innerHeight,t=o.target.getBoundingClientRect(),end=[t.left+t.width/2,t.top+t.height/2];
+var pts=[start,[W*.85,H*.55],[W*.6,H*.2],[W*.15,H*.3],[W*.25,H*.75],[W*.8,H*.8],[W*.65,H*.4],end];
+function at(u){var n=pts.length-1,i=Math.min(n-1,Math.floor(u*n)),k=u*n-i,a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],e=pts[Math.min(n,i+2)];
+return [0,1].map(function(j){return .5*(2*b[j]+(c[j]-a[j])*k+(2*a[j]-5*b[j]+4*c[j]-e[j])*k*k+(3*b[j]-a[j]-3*c[j]+e[j])*k*k*k)})}
+var T=3600,t0=null,last=0;
+function step(now){if(t0===null)t0=now;var u=Math.min(1,(now-t0)/T),q=at(u),z=at(Math.min(1,u+.004)),b=at(Math.max(0,u-.004));
+var ang=Math.atan2(z[1]-b[1],z[0]-b[0]),s=u>.85?1-(u-.85)*4.5:1;
+pl.style.transform='translate('+(q[0]-48)+'px,'+(q[1]-32)+'px) rotate('+ang+'rad) scale('+s+','+(Math.cos(ang)<0?-s:s)+')';
+if(now-last>60){last=now;var dot=el('yaDot','left:'+q[0]+'px;top:'+q[1]+'px');dot.animate([{opacity:.6},{opacity:0}],{duration:700,fill:'forwards'}).finished.then(dot.remove.bind(dot))}
+if(u<1)requestAnimationFrame(step);else{pl.remove();o.target.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:500});toast(o.to)}}
+requestAnimationFrame(step)}
+
+
+/* rocket unfolds: the folding steps in reverse */
+async function unfold(src,text){
+if(still||!src.animate)return;
+var w=Math.min(360,innerWidth-40),h=360,l=(innerWidth-w)/2,t=Math.max(20,(innerHeight-h)/2),r=src.firstElementChild.getBoundingClientRect();
+var dim=el('yaDim','position:fixed;inset:0;z-index:2147483000;background:#0008');
+var p=el('yaPaper','left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px');p.textContent=text;
+function shape(a){return 'polygon('+a.map(function(q){return q[0]+'% '+q[1]+'%'}).join(',')+')'}
+var flat=shape([[0,0],[50,0],[100,0],[100,100],[50,100],[0,100]]),
+corners=shape([[0,35],[50,0],[100,35],[100,100],[50,100],[0,100]]),
+wings=shape([[30,55],[50,0],[70,55],[96,100],[50,86],[4,100]]);
+var from='translate('+(r.left+r.width/2-l-w/2)+'px,'+(r.top+r.height/2-t-h/2)+'px) scale(.2) rotate(90deg)';
+await p.animate([{transform:from,clipPath:wings,color:'transparent'},{transform:'scale(.8)',clipPath:wings,color:'transparent'}],{duration:600,easing:'ease-out',fill:'forwards'}).finished;
+await p.animate([{transform:'scale(.8)',clipPath:wings,color:'transparent'},{transform:'scale(.9)',clipPath:corners,offset:.4},{transform:'scale(.9)',clipPath:corners,offset:.55},{transform:'none',clipPath:flat,color:'#14236e'}],{duration:1100,easing:'ease-in-out',fill:'forwards'}).finished;
+await new Promise(function(ok){setTimeout(ok,1400)});
+p.remove();dim.remove()}
+var BALL='<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M12 16L26 5L42 9L56 18L60 34L52 52L37 60L20 55L7 42L5 27Z" fill="#f3ecda" stroke="#8b846f"/><path d="M12 16L30 24L42 9M30 24L60 34M30 24L22 40L5 27M22 40L37 60M22 40L44 44L52 52M44 44L56 18" fill="none" stroke="#a89f86"/><path d="M30 24L60 34L44 44L22 40Z" fill="#ddd3ba"/></svg>';
+var PLANE='<svg viewBox="0 0 96 64" width="72" height="48" aria-hidden="true"><path d="M94 32L4 4L26 32Z" fill="#fffaf0" stroke="#6b8bc0"/><path d="M94 32L4 60L26 32Z" fill="#e9e2cf" stroke="#6b8bc0"/><path d="M94 32H26" stroke="#d9534f"/></svg>';
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var K='[[yau:rk]]';
+function seen(id){try{return !!localStorage.getItem('ya_rk_'+id)}catch(_){return false}}
+window.yaRk={K:K,
+is:function(b){return String(b||'').indexOf(K)===0},
+html:function(msg,mine,hidden,esc){var t=esc(msg.body.slice(K.length)),id=esc(msg.id);
+ if(mine)return '<div class="small">🚀 Story message</div>'+t;
+ if(hidden)return '<button type="button" class="yaRk" data-rk="ball" aria-label="Open crumpled message">'+BALL+'<span class="small">சுருண்ட paper – தொடுங்க</span></button>';
+ if(!seen(msg.id))return '<button type="button" class="yaRk" data-rk="new">'+PLANE+'<span>Story rocket – தொடுங்க</span></button>';
+ return '<div class="small">📖 Story message</div>'+t},
+tap:async function(btn,msg,redraw){var text=msg.body.slice(K.length);if(btn.dataset.busy)return;btn.dataset.busy=1;
+ if(btn.dataset.rk==='new'){await unfold(btn,text);try{localStorage.setItem('ya_rk_'+msg.id,1)}catch(_){}redraw();return}
+ var c=document.createElement('button'),t;c.type='button';c.className='cr';c.textContent=text;var box=btn.parentNode;box.replaceChild(c,btn);
+ if(!still&&c.animate)c.animate([{transform:'scale(.15) rotate(-180deg)'},{transform:'none'}],{duration:500});
+ function back(e){if(e)e.stopPropagation();clearTimeout(t);if(c.isConnected){delete btn.dataset.busy;box.replaceChild(btn,c)}}
+ c.onclick=back;t=setTimeout(back,5000)},
+crumple:async function(n){if(!n||still||!n.animate)return;await n.animate([{transform:'none'},{transform:'scale(.5,.6) rotate(20deg) skew(-10deg)',borderRadius:'40%',offset:.6},{transform:'scale(.1) rotate(200deg)'}],{duration:600,fill:'forwards'}).finished}};
+})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Courier+Prime&display=swap" rel="stylesheet">
 <style>
 #yaEd{position:fixed;inset:0;z-index:2147483000;background:#000c;overflow:auto;padding:50px 12px 24px;display:flex}

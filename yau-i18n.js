@@ -51,10 +51,14 @@ const D={
 'உங்களுக்கு விருப்பமான மொழியைத் தேர்வு செய்யுங்கள்.':['உங்களுக்கு விருப்பமான மொழியைத் தேர்வு செய்யுங்கள்.','Choose your preferred language.','अपनी पसंदीदा भाषा चुनें।','మీకు ఇష్టమైన భాషను ఎంచుకోండి.','നിങ്ങളുടെ ഇഷ്ട ഭാഷ തിരഞ്ഞെടുക്കുക.','ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆರಿಸಿ.','तुमची पसंतीची भाषा निवडा.','আপনার পছন্দের ভাষা বেছে নিন।','તમારી પસંદગીની ભાષા પસંદ કરો.','ਆਪਣੀ ਪਸੰਦੀਦਾ ਭਾਸ਼ਾ ਚੁਣੋ।']
 };
 const ATTR=['placeholder','title','aria-label','alt'];
-const orig=new WeakMap(); let cur=localStorage.getItem('yau_lang')||'ta', busy=false;
+const orig=new WeakMap(); let cur=localStorage.getItem('yau_lang_pick')||'', busy=false;
 const tr=(s,l)=>{const r=D[s.trim()];return r?r[L.indexOf(l)]??null:null};
+/* Member-written text must stay as typed: short words are translated only inside buttons, labels, headings and menus */
+const ui=n=>{const p=n.parentElement;if(!p||p.closest('[translate="no"],textarea,[contenteditable="true"]'))return false;
+  return n.nodeValue.trim().length>25||!!p.closest('button,label,h1,h2,h3,h4,nav,summary,.lang-pref-tag')};
 function node(n,l){
   if(n.nodeType===3){
+    if(!ui(n)) return;
     if(!orig.has(n)) orig.set(n,{t:n.nodeValue,s:null});
     const o=orig.get(n); if(o.s!==null&&n.nodeValue!==o.s&&n.nodeValue!==o.t)o.t=n.nodeValue; if(o.t.trim()===''||n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;
     const v=tr(o.t,l); if(v!==null){const next=o.t.replace(o.t.trim(),v); if(n.nodeValue!==next)n.nodeValue=next; o.s=next} else if(n.nodeValue!==o.t&&D[o.t.trim()]===undefined&&n._yau)n.nodeValue=o.t;
@@ -65,60 +69,26 @@ function node(n,l){
     n.childNodes.forEach(c=>node(c,l));
   }
 }
-function apply(){busy=true;try{node(document.body,cur)}finally{busy=false}
+/* Default: put back the text the app was written with, without reloading */
+function restore(n){
+  if(n.nodeType===3){const o=orig.get(n); if(o){if(o.s!==null&&n.nodeValue===o.s)n.nodeValue=o.t; orig.delete(n)} return}
+  if(n.nodeType!==1)return;
+  for(const a of ATTR){const k='_o_'+a; if(n[k]!==undefined){n.setAttribute(a,n[k]); delete n[k]}}
+  n.childNodes.forEach(restore);
+}
+function apply(){if(!cur)return;busy=true;try{node(document.body,cur)}finally{busy=false}
   document.documentElement.lang=cur}
-function set(l){ if(!L.includes(l))return; cur=l; const pl=document.getElementById('profileLang'); if(pl)pl.value=l; try{localStorage.setItem('yau_lang',l)}catch(e){} apply() }
+function set(l){
+  if(l===''){ if(!cur)return; try{localStorage.removeItem('yau_lang_pick')}catch(e){} cur=''; restore(document.body); document.documentElement.lang='en'; const s=document.getElementById('profileLang'); if(s)s.value=''; return }
+  if(!L.includes(l))return; cur=l; const pl=document.getElementById('profileLang'); if(pl)pl.value=l; try{localStorage.setItem('yau_lang_pick',l)}catch(e){} apply() }
 new MutationObserver(()=>{ if(!busy) apply() }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
-// Load saved choice from the account once the user is signed in
-const poll=setInterval(async()=>{ const sb=window.__sb; if(!sb)return;
-  const u=(await sb.auth.getUser()).data.user; if(!u)return; clearInterval(poll);
-  const r=await sb.from('yau_member_details').select('preferred_language').eq('user_id',u.id).maybeSingle();
-  if(r.data&&L.includes(r.data.preferred_language))set(r.data.preferred_language) },1000);
 window.YAU_I18N={set,get:()=>cur,dict:D,langs:L};
 if(document.readyState!=='loading')apply(); else document.addEventListener('DOMContentLoaded',apply);
 })();
 
-/* Google Translate fallback: translates everything the dictionary above does not cover */
+/* stop old Google Translate cookies and the browser's auto-translate */
 (function(){
-  const api=window.YAU_I18N; if(!api)return;
-  const dictSet=api.set; let timer=null;
-  function cookie(l){
-    const v='googtrans=/auto/'+l+';path=/';
-    document.cookie=v; document.cookie=v+';domain=.'+location.hostname;
-  }
-  function push(l,tries){
-    clearTimeout(timer);
-    const c=document.querySelector('.goog-te-combo');
-    if(c&&c.options.length){ c.value=l; c.dispatchEvent(new Event('change')); return; }
-    if(tries<40) timer=setTimeout(()=>push(l,tries+1),250);
-  }
-  api.set=function(l){
-    if(!api.langs.includes(l))return;
-    const changed=l!==api.get();
-    cookie(l); dictSet(l); if(changed)push(l,0);
-  };
-  window.yauGoogleInit=function(){
-    new google.translate.TranslateElement({pageLanguage:'auto',includedLanguages:api.langs.join(','),autoDisplay:false},'yauGoogle');
-    push(api.get(),0);
-  };
-  function start(){
-    cookie(api.get());
-    const box=document.createElement('div'); box.id='yauGoogle'; box.style.display='none';
-    document.body.appendChild(box);
-    const st=document.createElement('style');
-    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}[class*="VIpgJd-ZVi9od"],.goog-te-spinner-pos{display:none!important}';
-    document.head.appendChild(st);
-    const s=document.createElement('script');
-    s.src='https://translate.google.com/translate_a/element.js?cb=yauGoogleInit';
-    document.body.appendChild(s);
-  }
-  if(document.readyState!=='loading')start(); else document.addEventListener('DOMContentLoaded',start);
-})();
-
-/* Keep usernames and the language list exactly as written */
-(function(){
-  const S='#languageChoices,#profileLang,.meta>b,.feeditem b,.nt>b,.pvh h3';
-  const mark=()=>document.querySelectorAll(S).forEach(e=>{if(e.getAttribute('translate')!=='no'){e.setAttribute('translate','no');e.classList.add('notranslate')}});
-  new MutationObserver(mark).observe(document.documentElement,{childList:true,subtree:true});
-  mark(); document.addEventListener('DOMContentLoaded',mark);
+  const gone='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  document.cookie=gone;document.cookie=gone+';domain=.'+location.hostname;
+  const m=document.createElement('meta');m.name='google';m.content='notranslate';document.head.appendChild(m);
 })();

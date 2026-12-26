@@ -73,7 +73,13 @@ function start(){
     if(sid!==id)return;if(r.error){list.textContent=r.error.message;return}
     const n=await names(r.data.map(c=>c.user_id));if(sid!==id)return;
     list.textContent=r.data.length?'':'இன்னும் message இல்ல';
-    r.data.forEach((c,i)=>{const row=el('div','',list);row.className='ysm'+(c.user_id===me?' me':'');row.style.animationDelay=Math.min(i,8)*90+'ms';el('b',n[c.user_id]||'Member',row);el('div',c.body,row);
+    r.data.forEach((c,i)=>{const row=el('div','',list);row.className='ysm'+(c.user_id===me?' me':'');row.style.animationDelay=Math.min(i,8)*90+'ms';el('b',n[c.user_id]||'Member',row);const text=el('div',c.body,row),key='sc'+c.id;
+      let opened=false;try{opened=!!localStorage.getItem('ya_rk_'+key)}catch(_){}
+      if(owner===me&&c.user_id!==me&&!opened&&window.yaRk){
+        text.hidden=true;const b=el('button','',row);b.type='button';b.className='yaRk';b.dataset.rk='new';
+        b.innerHTML='<svg viewBox="0 0 96 64" width="72" height="48" aria-hidden="true"><path d="M94 32L4 4L26 32Z" fill="#fffaf0" stroke="#6b8bc0"/><path d="M94 32L4 60L26 32Z" fill="#e9e2cf" stroke="#6b8bc0"/><path d="M94 32H26" stroke="#d9534f"/></svg><span>Story rocket – தொடுங்க</span>';
+        b.onclick=()=>window.yaRk.tap(b,{id:key,body:window.yaRk.K+c.body},()=>{b.remove();text.hidden=false});
+      }
       if(c.user_id===me||owner===me){const d=el('button','🗑️',row);d.type='button';d.setAttribute('aria-label','Delete message');d.onclick=async()=>{if(!confirm('Delete பண்ணவா?'))return;const z=await sb().from('story_comments').delete().eq('id',c.id);if(z.error)say(z.error.message);chat()}}});
     list.scrollTop=list.scrollHeight;
   }
@@ -83,32 +89,20 @@ function start(){
     list.textContent=r.data?.length?'':'இன்னும் views இல்ல';(r.data||[]).forEach(v=>el('div',n[v.viewer_id]||'Member',list).className='ysm');
   }
   const openSheet=(t,fn,typing)=>{menu.classList.remove('on');title.textContent=t;form.style.display=typing?'':'none';list.textContent='⏳';sheet.classList.add('on');fn()};
-  openBtn.onclick=plus.onclick=()=>{if(!id||!me)return;if(owner===me)return openSheet('Messages',chat,true);note()};
+  openBtn.onclick=plus.onclick=()=>{if(!id||!me)return;if(owner===me)return openSheet('Messages',chat,false);note()};
   /* others' story: note paper -> fold -> rocket flight, sent as a private message */
   async function note(){
-    const to=owner,from=me,title=document.getElementById('storyViewerTitle'),name=title.textContent.trim()||'Member';
+    const sid=id,to=owner,from=me,title=document.getElementById('storyViewerTitle'),name=title.textContent.trim()||'Member';
     const p=await sb().from('profiles_public').select('username').eq('id',from).maybeSingle();
     if(owner!==to||!window.yaNote)return;
     shut();hold(true);
     window.yaNote({to:name,from:p.data?.username||'',target:title,send:async text=>{
-      const r=await sb().from('messages').insert({sender_id:from,receiver_id:to,body:window.yaRk.K+text});if(r.error)return r.error.message;
-      sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent you a message'}).then(()=>{},()=>{});return ''}});
+      const r=await sb().from('story_comments').insert({story_id:sid,user_id:from,body:text});if(r.error)return r.error.message;
+      sb().rpc('create_notification',{p_user_id:to,p_kind:'message',p_content:'sent a rocket to your story'}).then(()=>{},()=>{});return ''}});
     const watch=new MutationObserver(()=>{if(!document.getElementById('yaNote')){watch.disconnect();hold(false)}});
     watch.observe(document.body,{childList:true});
   }
   eye.onclick=()=>openSheet('Views',views,false);
-  form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t||!id)return;send.disabled=true;
-    const r=await sb().from('story_comments').insert({story_id:id,user_id:me,body:t});send.disabled=false;
-    if(r.error)return say(r.error.message);input.value='';rocket(t);chat()};
-  async function rocket(text){
-    if(!document.body.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const p=el('div',text,box);
-    p.style.cssText='position:absolute;left:10%;width:80%;top:38%;height:180px;box-sizing:border-box;padding:20px;overflow:hidden;z-index:20;pointer-events:none;color:#14236e;font-size:18px;line-height:30px;background:repeating-linear-gradient(#0000 0 29px,#6b8bc055 29px 30px),#fffaf0';
-    const flat='polygon(0% 0%,50% 0%,100% 0%,100% 100%,50% 100%,0% 100%)',corners='polygon(0% 35%,50% 0%,100% 35%,100% 100%,50% 100%,0% 100%)',wings='polygon(30% 55%,50% 0%,70% 55%,96% 100%,50% 86%,4% 100%)';
-    await p.animate([{clipPath:flat},{clipPath:corners,offset:.45},{clipPath:wings,color:'transparent'}],{duration:900,fill:'forwards'}).finished;
-    await p.animate([{clipPath:wings,color:'transparent',transform:'none'},{clipPath:wings,color:'transparent',transform:'scale(.3) rotate(45deg)',offset:.2},{clipPath:wings,color:'transparent',transform:'translate(-30%,30%) scale(.35) rotate(-60deg)',offset:.5},{clipPath:wings,color:'transparent',transform:'translate(70%,-260%) scale(.1) rotate(50deg)',opacity:0}],{duration:1800,easing:'ease-in-out',fill:'forwards'}).finished;
-    p.remove();
-  }
   const next=()=>{const b=document.getElementById('storyNext');b?b.click():x.click()};
   const item=(label,fn)=>{el('button',label,menu).onclick=()=>{menu.classList.remove('on');fn()}};
   const hide=hours=>{const h=get('hide');h[owner]=Date.now()+hours*36e5;put('hide',h);x.click();arrange()};

@@ -469,7 +469,7 @@ visible=visible.slice(0,window.__FN||15);
  // Resolve each R2 video through the Worker. It checks can_view_post() using the viewer JWT.
  for(const v of $('feed').querySelectorAll('video.post-video[data-asset]')){(async()=>{const card=v.closest('.post-video-wrap'),status=card&&card.querySelector('.video-status'),asset=v.dataset.asset;try{const src=await window.YAU_MEDIA.playUrl(asset);if(!src)throw Error('Video URL unavailable');v.src=src;const owner=visible.find(x=>String(x.image_url||'')==='yau-media://'+asset+'.mp4'||String(x.image_url||'')==='yau-media://'+asset);if(owner){const path=owner.user_id+'/vt-'+asset+'.jpg';const poster=await sb.storage.from('post-photos').createSignedUrl(path,3600);if(!poster.error&&poster.data?.signedUrl)v.poster=poster.data.signedUrl}v.load();if(status)status.remove()}catch(e){if(status)status.textContent='இந்த வீடியோவை பார்க்க அனுமதி இல்லை அல்லது வீடியோ கிடைக்கவில்லை.';console.warn('Feed video playback failed',asset,e)}})()}
  $('feed').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{let id=b.closest('.post').dataset.id;if(!confirm('Delete this post?'))return;let pr=await sb.from('posts').select('image_url').eq('id',id).maybeSingle();let aid=String(pr.data?.image_url||'').startsWith('yau-media://')?String(pr.data.image_url).slice(12).replace(/\.mp4$/i,''):null;let x=await sb.from('posts').delete().eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else{if(aid)await window.YAU_MEDIA.cancelAsset(aid).catch(()=>{});loadFeed()}});
- $('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext').textContent,n=prompt('Edit post',text);if(n===null)return;let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id);if(x.error)alert(x.error.message);else loadFeed()});
+ $('feed').querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{let el=b.closest('.post'),id=el.dataset.id;let text=el.querySelector('.bodytext')?.textContent||'';let reg='';try{let r=await sb.rpc('get_reg_nos',{p_ids:[user.id]});reg=String(r.data?.[0]?.reg_no??'').replace(/^YAU[\s-]*/i,'')}catch(_){}let name=profile?.username||user.email.split('@')[0];let count=0;try{let c=await sb.from('posts').select('id',{count:'exact',head:true}).eq('user_id',user.id);count=c.count||0}catch(_){}window.yaEdit(text,'★ '+name+(reg?' – YAU '+reg:'')+' ★',user.id,async n=>{let x=await sb.from('posts').update({body:n}).eq('id',id).eq('user_id',user.id).select('id');if(x.error)return x.error.message;if(!x.data.length)return 'Save ஆகல. இது உங்க post தானா?';loadFeed();return ''},count)});
  $('feed').querySelectorAll('.followpost').forEach(b=>b.onclick=()=>follow(b.dataset.user,b));
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} window.__yauLoadFeed=()=>loadFeed();$('createPost').onclick=async()=>{let body=$('postBody').value.trim(),f=$('postFile').files[0];if(!body&&!f){$('status').textContent='Text or photo சேர்க்கவும்';return}let b=$('createPost'),assetId=null,postId=null,assetLinked=false;b.disabled=true;$('status').textContent='Posting…';window.__yauPendingMediaAssetId=null;window.__yauPendingMediaDuration=null;try{let image_url=await uploadPostPhoto(f);assetId=window.__yauPendingMediaAssetId||null;const payload={user_id:user.id,body,image_url,...(assetId?{media_duration_seconds:Math.floor(Number(window.__yauPendingMediaDuration)||0)}:{}),...(window.__vis&&window.__vis!=='public'?{visibility:window.__vis}:{}),...(window.__songId?{song_id:window.__songId,song_start:window.__songStart||0,song_len:window.__songLen||20}:{})};let r=await sb.from('posts').insert(payload).select('id').single();if(r.error&&payload.media_duration_seconds!=null){console.warn('insert with duration failed',r.error);delete payload.media_duration_seconds;r=await sb.from('posts').insert(payload).select('id').single()}if(r.error)throw r.error;postId=r.data.id;if(window.__yauAfterPost)await window.__yauAfterPost(postId);if(assetId){await window.YAU_MEDIA.linkAsset(assetId,{post_id:postId}).catch(linkError=>console.warn('Media link will be repaired by worker',linkError));assetLinked=true}window.__yauPendingMediaAssetId=null;yauRegUpload(f);window.yauSongClear&&window.yauSongClear();$('postBody').value='';$('postFile').value='';$('status').textContent='Posted!';await loadFeed()}catch(e){if(assetId&&!assetLinked){if(postId)await sb.from('posts').delete().eq('id',postId).eq('user_id',user.id);await window.YAU_MEDIA.cancelAsset(assetId,true).catch(()=>{});}window.__yauPendingMediaAssetId=null;$('status').textContent=e.message}finally{b.disabled=false}};
@@ -3834,5 +3834,62 @@ sel=document.getElementById('sState');btn=document.getElementById('sStateSave');
 </script>
 <script src="./yau-chat-extra.js?v=15"></script>
 <script src="./yau-story-extra.js?v=16"></script>
+<script>
+function yaRules(closed){if(document.getElementById('yaR'))return;var d=document.createElement('div');d.id='yaR';
+d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#06143ff2;overflow:auto;padding:24px;display:flex;font:16px/1.8 "Noto Sans Tamil",sans-serif;text-shadow:none';
+d.innerHTML='<div lang="ta" style="margin:auto;max-width:420px;background:#fff;color:#101a3a;border-radius:20px;padding:24px;text-align:left">'
++(closed?'<h2>🌙 இப்போது ஓய்வு நேரம்</h2><p>Yenga Area காலை 5.30 மணிக்கு மீண்டும் திறக்கும்.</p>':'<h2>📢 நம்ம ஏரியா விதிகள்</h2>')
++'<ul style="padding-left:20px"><li>⏰ காலை 5.30 முதல் இரவு 9.00 வரை மட்டுமே செயல்படும். நல்ல தூக்கம் முக்கியம்.</li><li>🚫 ஆபாச, தவறான வார்த்தைகள் மற்றும் அது சம்பந்தமான எதுவும் கூடாது.</li><li>⚖️ சட்டவிரோதமான, தடை செய்யப்பட்ட எதுவும் கூடாது.</li><li>🤝 80s, 90s நண்பர்கள் ஒவ்வொருவருக்கும் பாதுகாப்பான, தொந்தரவு இல்லாத இடம்.</li></ul>'
++(closed?'<a href="/home.html">Home</a>':'<button type="button" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#ffd51f;font-weight:700">சரி</button>')+'</div>';
+document.body.appendChild(d);var b=d.querySelector('button');if(b){b.onclick=function(){d.remove()};b.focus()}}
+</script>
+<script>(function(){function check(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':'),m=+p[0]*60+ +p[1],shut=m<330||m>=1260,o=document.getElementById('yaR');
+if(shut){if(!o){document.querySelectorAll('video,audio').forEach(function(v){v.pause()});yaRules(true)}}else if(o&&!o.querySelector('button'))o.remove()}check();setInterval(check,15000)})()</script>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Courier+Prime&display=swap" rel="stylesheet">
+<style>
+#yaEd{position:fixed;inset:0;z-index:2147483000;background:#000c;overflow:auto;padding:50px 12px 24px;display:flex}
+#yaEd .pp{position:relative;margin:auto;width:100%;max-width:430px;border:3px solid #e2b76b;border-radius:18px;padding:42px 14px 16px 38px;color:#1b2452;background:repeating-linear-gradient(#0000 0 29px,#6b8bc040 29px 30px),#fbeed3;box-shadow:0 0 34px #ffcf7a66}
+#yaEd .pp:before{content:"";position:absolute;left:22px;top:0;bottom:0;width:3px;border-inline:1px solid #d9534f}
+#yaEd .pen{position:absolute;left:34px;right:4px;top:-32px;transform:rotate(-4deg)}#yaEd .pen svg{display:block;width:100%}
+#yaEd .clip{position:absolute;left:8px;top:-12px;width:40px;height:30px;background:#222;border:3px solid #c9a13b;border-radius:4px 4px 10px 10px}
+#yaEd h2{margin:0;text-align:center;font:700 3.2rem/1 Caveat,cursive;color:#14236e;text-decoration:underline #d9534f}
+#yaEd .sb{display:flex;align-items:center;justify-content:space-between;text-align:center;font:.8rem/1.5 "Courier Prime",monospace;margin:8px 0}
+#yaEd .sb svg{width:46px;fill:none;stroke:#3a4a80;stroke-width:2}
+#yaEd textarea{width:100%;box-sizing:border-box;height:150px;border:3px solid #1d2f73;border-radius:12px;background:#fff7;color:#111;padding:8px 12px;font:18px/30px "Noto Sans Tamil",sans-serif}
+#yaEd .rw{display:flex;gap:10px;margin-top:10px;align-items:center;justify-content:space-between}
+#yaEd button{min-height:48px;border-radius:12px;border:2px solid #bbb;background:#f6f0e6;color:#111;font-weight:800;padding:0 12px}
+#yaEd .rw.act button{flex:1}#yaEd .ok{background:#0f5132;color:#fff;border-color:#d8a93c}
+</style>
+<script>
+window.yaEdit=function(text,label,uid,save,count){
+var lv=!count||count<25?1:count<75?2:count<125?3:count<175?4:5;
+if(document.getElementById('yaEd'))return;
+var cols=['#f2c200','#d32f2f','#2e7d32','#1e5bd8','#ef6c00','#7b2fbf'],i=0;
+try{i=+localStorage.getItem('ya_pen_'+uid)||0;localStorage.setItem('ya_pen_'+uid,i+1)}catch(e){}
+var s=label.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]});
+var d=document.createElement('div');d.id='yaEd';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Edit post');
+d.innerHTML='<div class="pp"><div class="clip"></div><div class="pen"><svg viewBox="0 0 420 60"><path d="M6 30L62 12V48Z" fill="#dfa66a"/><path d="M6 30L24 24V36Z" fill="#222"/><rect x="62" y="12" width="298" height="36" fill="'+cols[i%6]+'"/><rect x="62" y="17" width="298" height="26" fill="#111"/><rect x="360" y="11" width="26" height="38" fill="#b8423a"/><rect x="386" y="12" width="28" height="36" rx="10" fill="#e3a862"/><text x="211" y="35" text-anchor="middle" fill="#ffd51f" font-size="15" font-weight="bold" textLength="'+Math.min(280,label.length*9)+'" lengthAdjust="spacingAndGlyphs">'+s+'</text></svg></div>'
++'<h2>Edit Post</h2><div class="sb"><svg viewBox="0 0 48 32"><rect x="2" y="3" width="44" height="26" rx="3"/><circle cx="15" cy="15" r="4"/><circle cx="33" cy="15" r="4"/><path d="M12 29l4-6h16l4 6"/></svg><span><b>Yenga Area</b><br>80’s &amp; 90’s Kids Community</span><svg viewBox="0 0 48 40"><rect x="4" y="12" width="40" height="26" rx="4"/><rect x="9" y="16" width="24" height="18" rx="3"/><path d="M14 2l10 10 10-10"/></svg></div>'
++'<div class="rw"><span style="font-family:Courier Prime,monospace">Update your post</span><span><button type="button" data-a="er">🧽 Erase</button> <button type="button" data-a="rs" aria-label="Restore">↩</button></span></div>'
++'<textarea maxlength="5000" aria-label="Post text"></textarea><div class="rw"><span role="alert" style="color:#b00020"></span><small></small></div>'
++'<div class="rw act"><button type="button" data-a="no">✕ Cancel</button><button type="button" class="ok" data-a="ok">💾 Save Changes</button></div></div>';
+document.body.appendChild(d);
+if(lv>1){var nm=['','','Vintage Pen','HERO Fountain Pen','Colour Writing','Special Collection'][lv],body=['','','#5a3320','#111','#7a1f3d','#14236e'][lv];
+d.querySelector('.pen').innerHTML='<svg viewBox="0 0 420 60" role="img" aria-label="'+nm+'"><path d="M6 30L62 17V43Z" fill="#d9b14a"/><path d="M8 30H45" stroke="#222" stroke-width="2"/><rect x="62" y="12" width="'+(lv>2?290:340)+'" height="36" rx="14" fill="'+body+'"/><rect x="250" y="11" width="14" height="38" fill="#c9a13b"/><text x="155" y="35" text-anchor="middle" fill="#ffd51f" font-size="13" font-weight="bold" textLength="'+Math.min(175,label.length*8)+'" lengthAdjust="spacingAndGlyphs">'+s+'</text>'+(lv>2?'<rect x="366" y="16" width="46" height="40" rx="9" fill="#14236e"/><rect x="376" y="5" width="26" height="12" fill="#222"/>':'')+'</svg>';
+d.querySelector('[data-a=er]').hidden=true}
+var ta=d.querySelector('textarea'),book='';
+if(lv<4){var k=i%3;book=['2-line','4-line','Rough'][k];ta.style.lineHeight=['40px','42px','30px'][k];ta.style.backgroundAttachment='local';
+ta.style.background=['repeating-linear-gradient(#0000 0 30px,#6b8bc066 30px 31px,#0000 31px 38px,#6b8bc066 38px 39px,#0000 39px 40px) local,#fffaf0','repeating-linear-gradient(#0000 0 8px,#d9534f66 8px 9px,#0000 9px 18px,#6b8bc066 18px 19px,#0000 19px 29px,#6b8bc066 29px 30px,#0000 30px 39px,#d9534f66 39px 40px,#0000 40px 42px) local,#fffaf0','#e9dcc0'][k]}
+else{var inks=document.createElement('div');inks.className='rw';
+[['Blue','#14236e'],['Black','#111111'],['Red','#c62828'],['Green','#2e7d32'],['Purple','#7b2fbf']].forEach(function(q){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',q[0]+' ink');b.style.cssText='width:48px;border-radius:50%;background:'+q[1];b.onclick=function(e){e.stopPropagation();ta.style.color=q[1]};inks.appendChild(b)});ta.after(inks)}
+var tag=document.createElement('div');tag.style.cssText='text-align:center;font-weight:700';tag.textContent='Level '+lv+' · '+count+' posts'+(book?' · '+book+' notebook':'');d.querySelector('h2').after(tag);
+var x=d.querySelector('textarea'),n=d.querySelector('small'),m=d.querySelector('[role=alert]');
+function c(){n.textContent=x.value.length+' / 5000'}x.value=text;x.oninput=c;c();
+d.onclick=async function(e){e.stopPropagation();var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+if(a==='er'){x.value='';c();x.focus()}else if(a==='rs'){x.value=text;c()}else if(a==='no')d.remove();
+else{var v=x.value.trim();if(!v){m.textContent='ஏதாவது எழுதுங்க';return}b.disabled=true;var err;try{err=await save(v)}catch(_){err='Network problem. மறுபடி try பண்ணுங்க.'}if(err){m.textContent=err;b.disabled=false}else d.remove()}}
+};
+</script>
 </body>
 </html>

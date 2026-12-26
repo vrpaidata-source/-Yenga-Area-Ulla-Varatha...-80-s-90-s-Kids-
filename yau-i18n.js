@@ -86,9 +86,54 @@ window.YAU_I18N={set,get:()=>cur,dict:D,langs:L};
 if(document.readyState!=='loading')apply(); else document.addEventListener('DOMContentLoaded',apply);
 })();
 
-/* stop old Google Translate cookies and the browser's auto-translate */
+/* Google Translate fallback: translates everything the dictionary above does not cover */
 (function(){
-  const gone='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
-  document.cookie=gone;document.cookie=gone+';domain=.'+location.hostname;
-  const m=document.createElement('meta');m.name='google';m.content='notranslate';document.head.appendChild(m);
+  const api=window.YAU_I18N; if(!api)return;
+  const dictSet=api.set; let timer=null;
+  function cookie(l){
+    const v='googtrans=/auto/'+l+';path=/';
+    document.cookie=v; document.cookie=v+';domain=.'+location.hostname;
+  }
+  function push(l,tries){
+    clearTimeout(timer);
+    const c=document.querySelector('.goog-te-combo');
+    if(c&&c.options.length){ c.value=l; c.dispatchEvent(new Event('change')); return; }
+    if(tries<40) timer=setTimeout(()=>push(l,tries+1),250);
+  }
+  let loaded=false;
+  function clearCookie(){
+    const gone='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    document.cookie=gone; document.cookie=gone+';domain=.'+location.hostname;
+  }
+  api.set=function(l){
+    if(l===''){ clearCookie(); dictSet(''); if(loaded)location.reload(); return; }
+    if(!api.langs.includes(l))return;
+    cookie(l); dictSet(l); if(loaded)push(l,0); else start();
+  };
+  window.yauGoogleInit=function(){
+    new google.translate.TranslateElement({pageLanguage:'auto',includedLanguages:api.langs.join(','),autoDisplay:false},'yauGoogle');
+    push(api.get(),0);
+  };
+  function start(){
+    if(loaded||!api.get())return; loaded=true;
+    cookie(api.get());
+    const box=document.createElement('div'); box.id='yauGoogle'; box.style.display='none';
+    document.body.appendChild(box);
+    const st=document.createElement('style');
+    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}[class*="VIpgJd-ZVi9od"],.goog-te-spinner-pos{display:none!important}';
+    document.head.appendChild(st);
+    const s=document.createElement('script');
+    s.src='https://translate.google.com/translate_a/element.js?cb=yauGoogleInit';
+    document.body.appendChild(s);
+  }
+  if(!api.get())clearCookie();
+  if(document.readyState!=='loading')start(); else document.addEventListener('DOMContentLoaded',start);
+})();
+
+/* Keep usernames and the language list exactly as written */
+(function(){
+  const S='#languageChoices,#profileLang,.meta>b,.feeditem b,.nt>b,.pvh h3';
+  const mark=()=>document.querySelectorAll(S).forEach(e=>{if(e.getAttribute('translate')!=='no'){e.setAttribute('translate','no');e.classList.add('notranslate')}});
+  new MutationObserver(mark).observe(document.documentElement,{childList:true,subtree:true});
+  mark(); document.addEventListener('DOMContentLoaded',mark);
 })();

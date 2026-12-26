@@ -483,20 +483,11 @@ a,button,.btn,.link,nav,.tabs,.eye{-webkit-tap-highlight-color:transparent;-webk
 a[data-href]{cursor:pointer}.tick a[data-href],.foot a[data-href]{text-decoration:underline}nav a[data-href]{text-decoration:none}
 img,video,audio,canvas{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}
 </style>
-<!-- Google Tag Manager: Yenga Area -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-TX4499P7');</script>
-<!-- End Google Tag Manager -->
+
 <style>.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:8px 0;border:1px solid #dadce0;border-radius:12px;background:#fff;color:#1f1f1f;font:600 15px system-ui,sans-serif;cursor:pointer}</style>
 </head>
 <body>
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TX4499P7"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
+
 <script>
 /* ===== VIDEO CONTROL: slow speed + play once (3s), replay only on touch ===== */
 window.YAV=(function(){
@@ -1260,5 +1251,20 @@ html:not(.fit):not(.fitm) .hero{flex:1 0 auto!important;min-height:auto!importan
 <style id="yau-size-fix2">.hero h1{zoom:.85}.badge{zoom:.765}</style>
 <style id="yau-size-fix3">.card{zoom:.95}#yauLang{left:8px!important;right:auto!important;bottom:calc(4px + env(safe-area-inset-bottom,0px))!important;zoom:.9}.foot{padding-bottom:36px!important}</style>
 <script>if(location.hash==='#up'){var b=document.getElementById('t-up');if(b)b.click()}</script>
+<script id="yau-consent">
+(function(){var K='yau_analytics_ok',v=null;try{v=localStorage.getItem(K)}catch(e){}
+function load(){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TX4499P7');}
+if(v==='1')return load();if(v==='0')return;
+var b=document.createElement('div');b.setAttribute('role','dialog');b.setAttribute('aria-label','Analytics consent');
+b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:40;background:#fff;color:#101a3a;border-radius:14px;padding:12px;font:14px/1.6 system-ui;box-shadow:0 8px 30px #0008;text-align:left';
+b.innerHTML='<p style="margin:0 0 8px">எத்தனை பேர் வருகிறார்கள் என அறிய Google Analytics பயன்படுத்தலாமா? <a href="privacy.html">Privacy</a></p><button type="button" data-v="1">சரி</button> <button type="button" data-v="0">வேண்டாம்</button>';
+[].forEach.call(b.querySelectorAll('button'),function(k){k.style.cssText='min-height:44px;padding:0 20px;border:0;border-radius:10px;font-weight:700;background:#ffd51f;color:#101a3a';
+k.onclick=function(){var a=k.getAttribute('data-v');try{localStorage.setItem(K,a)}catch(e){}b.remove();if(a==='1')load()}});
+document.body.appendChild(b)})();
+</script>
 </body>
 </html>

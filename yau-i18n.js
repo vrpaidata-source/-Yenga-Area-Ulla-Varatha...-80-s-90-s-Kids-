@@ -1,6 +1,6 @@
 /* Yenga Area - UI language layer. Usage: YAU_I18N.set('ml') */
 (function(){
-const L=['ta','en','hi','te','ml','kn','mr','bn','gu','pa','ur','or','as','ne','sa','gom','mai','doi','mni-Mtei','sd'];
+const L=['ta','en','hi','te','ml','kn','mr','bn','gu','pa'];
 // key = text exactly as in the app (trimmed). value = [ta,en,hi,te,ml,kn,mr,bn,gu,pa]
 const D={
 'Following ✓':['பின்தொடர்கிறீர்கள் ✓', 'Following ✓', 'फ़ॉलो कर रहे हैं ✓', 'ఫాలో అవుతున్నారు ✓', 'ഫോളോ ചെയ്യുന്നു ✓', 'ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ ✓', 'फॉलो करत आहात ✓', 'ফলো করছেন ✓', 'ફોલો કરો છો ✓', 'ਫਾਲੋ ਕਰ ਰਹੇ ਹੋ ✓'],
@@ -86,49 +86,11 @@ window.YAU_I18N={set,get:()=>cur,dict:D,langs:L};
 if(document.readyState!=='loading')apply(); else document.addEventListener('DOMContentLoaded',apply);
 })();
 
-/* Google Translate fallback: translates everything the dictionary above does not cover */
-(function(){
-  const api=window.YAU_I18N; if(!api)return;
-  const dictSet=api.set; let timer=null;
-  function cookie(l){
-    const v='googtrans=/auto/'+l+';path=/';
-    document.cookie=v; document.cookie=v+';domain=.'+location.hostname;
-  }
-  function push(l,tries){
-    clearTimeout(timer);
-    const c=document.querySelector('.goog-te-combo');
-    if(c&&c.options.length){ c.value=l; c.dispatchEvent(new Event('change')); return; }
-    if(tries<40) timer=setTimeout(()=>push(l,tries+1),250);
-  }
-  let loaded=false;
-  function clearCookie(){
-    const gone='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
-    document.cookie=gone; document.cookie=gone+';domain=.'+location.hostname;
-  }
-  api.set=function(l){
-    if(l===''){ clearCookie(); dictSet(''); if(loaded)location.reload(); return; }
-    if(!api.langs.includes(l))return;
-    cookie(l); dictSet(l); if(loaded)push(l,0); else start();
-  };
-  window.yauGoogleInit=function(){
-    new google.translate.TranslateElement({pageLanguage:'auto',includedLanguages:api.langs.join(','),autoDisplay:false},'yauGoogle');
-    push(api.get(),0);
-  };
-  function start(){
-    if(loaded||!api.get())return; loaded=true;
-    cookie(api.get());
-    const box=document.createElement('div'); box.id='yauGoogle'; box.style.display='none';
-    document.body.appendChild(box);
-    const st=document.createElement('style');
-    st.textContent='.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt{display:none!important}body{top:0!important}[class*="VIpgJd-ZVi9od"],.goog-te-spinner-pos{display:none!important}';
-    document.head.appendChild(st);
-    const s=document.createElement('script');
-    s.src='https://translate.google.com/translate_a/element.js?cb=yauGoogleInit';
-    document.body.appendChild(s);
-  }
-  if(!api.get())clearCookie();
-  if(document.readyState!=='loading')start(); else document.addEventListener('DOMContentLoaded',start);
-})();
+/* Google Translate removed: member text never leaves the app. Clear its old cookie. */
+(function(){const g='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';document.cookie=g;document.cookie=g+';domain=.'+location.hostname;
+  /* show only the languages that the built-in dictionary has */
+  const hide=()=>document.querySelectorAll('#languageChoices [data-lang],#yaLangGrid [data-lang],#profileLang option').forEach(e=>{const v=e.dataset.lang!==undefined?e.dataset.lang:e.value;if(v&&!window.YAU_I18N.langs.includes(v))e.remove()});
+  new MutationObserver(hide).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',hide)})();
 
 /* Keep usernames and the language list exactly as written */
 (function(){

@@ -43,6 +43,7 @@
       if (!seen) { try { localStorage.setItem(key, b); } catch (e) {} return; }
       if (seen === b) return;
       try { localStorage.setItem(key, b); } catch (e) {}
+      if (window.YAU_UPD_BAR) return; /* dashboard shows its own Update bar */
       Promise.all([wipeCaches(), refreshHttpCache()]).then(function () { location.reload(); });
     }).catch(function () {});
   }

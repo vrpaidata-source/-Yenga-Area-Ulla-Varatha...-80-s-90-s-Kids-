@@ -96,7 +96,7 @@ new MutationObserver(()=>{ if(!busy) apply() }).observe(document.documentElement
 /* prompt / confirm / alert are outside the page, so translate their message here */
 ['alert','confirm','prompt'].forEach(f=>{const real=window[f].bind(window);
   window[f]=(msg,...rest)=>real(cur&&typeof msg==='string'?(tr(msg,cur)??msg):msg,...rest)});
-window.YAU_I18N={tr,set,get:()=>cur,dict:D,langs:L};
+window.YAU_I18N={words:()=>Object.assign({},X,D),tr,set,get:()=>cur,dict:D,langs:L};
 if(document.readyState!=='loading')apply(); else document.addEventListener('DOMContentLoaded',apply);
 })();
 

@@ -29,7 +29,7 @@ img.pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin-t
 <section id="vEnroll" class="card hidden center"><h1>Set up 2-step verification</h1><p class="small">Authenticator app-ல் (Google Authenticator / Authy) இந்த QR scan பண்ணுங்க.</p><img id="qr" class="qr" alt="QR code"><p class="small">Scan ஆகலைன்னா key: <code id="sec"></code></p><input id="enCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="enGo" style="width:100%">Verify &amp; continue</button></section>
 <section id="vMfa" class="card hidden center"><h1>2-step verification</h1><p class="small">Authenticator app-ல் உள்ள 6-digit code போடுங்க.</p><input id="mfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6 digit code"><button id="mfGo" style="width:100%">Verify</button></section>
 <section id="vApp" class="hidden">
-<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="vol">🤝 Volunteers</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button><button data-t="falseinfo">🚫 False Info</button><button data-t="mediareview">🎞 Media Review</button></div>
+<div class="tabs" role="tablist"><button data-t="stats" class="on">📊 Stats</button><button data-t="approve">✅ Approve</button><button data-t="vol">🤝 Volunteers</button><button data-t="books">📚 Books</button><button data-t="songs">🎵 Songs</button><button data-t="alerts">⚠️ Alerts</button><button data-t="reports">Reports</button><button data-t="handled">Handled</button><button data-t="gender">Gender</button><button data-t="users">Users</button><button data-t="log">Log</button><button data-t="falseinfo">🚫 False Info</button><button data-t="mediareview">🎞 Media Review</button></div>
 <div id="list"></div></section>
 </main>
 <script>
@@ -123,7 +123,20 @@ async function mediaReview(){
  ${x.image_url?`<video class="pv" controls playsinline preload="metadata" src="${esc(x.image_url)}"></video>`:''}
  <div class="body">${esc(x.body||'')}</div></div>`).join('')||'<div class="card small center">Video posts இல்லை.</div>');
 }
-async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');if(tab==='falseinfo')return falseInfo();if(tab==='mediareview')return mediaReview();
+let aiSt='new';
+async function aiApi(path,body){const s=await sb.auth.getSession(),t=s.data.session&&s.data.session.access_token;
+ const r=await fetch('https://yenga-area-agent.vrpaidata.workers.dev'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+t},body:body?JSON.stringify(body):undefined});
+ const j=await r.json();if(!r.ok)throw new Error(j.error||'Error '+r.status);return j}
+async function alertsTab(){const L=$('list');let rows,users;
+ try{[rows,users]=await Promise.all([aiApi('/api/alerts?status='+aiSt),aiApi('/api/users')])}catch(e){if(tab==='alerts'){L.innerHTML='';say(e.message)}return}
+ if(tab!=='alerts')return;const by=Object.fromEntries(users.map(u=>[u.user_id,u]));
+ L.innerHTML='<div class="row"><button data-st="new" class="'+(aiSt==='new'?'':'s')+'">புதுசு</button><button data-st="done" class="'+(aiSt==='done'?'':'s')+'">முடிச்சவை</button></div>'+(rows.map(a=>{const u=by[a.user_id],content=a.source==='posts'||a.source==='comments';
+  const btns=content?[['restore','✅ Approve'],['remove','Remove'],['warn','Warning'],['suspend','Suspend 7d'],['block','Block']]:a.status==='new'?[['done','பார்த்தாச்சு']]:[];
+  return `<div class="card">${u&&u.critical?'<span class="pill hi">🚨 Critical user</span> ':''}<b>${esc(a.severity)} · ${esc(a.category)} · ${esc(a.source)}</b><p class="small">${esc(new Date(a.created_at).toLocaleString())} · ${esc(a.email||a.user_id)} · count ${u?Number(u.total):0}${a.outcome?' · '+esc(a.outcome):''}${a.user_deleted?' · User delete பண்ணிட்டார்':''}</p><p>${esc(a.summary)}</p><div class="body">${esc(a.message)}</div><div class="row">${btns.map(([k,l])=>`<button data-ai="${k}" data-id="${Number(a.id)}" class="${k==='remove'||k==='block'?'d':'s'}">${l}</button>`).join('')}</div></div>`}).join('')||'<div class="card small">எதுவும் இல்லை</div>');
+ L.querySelectorAll('[data-st]').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();aiSt=x.dataset.st;alertsTab()}));
+ L.querySelectorAll('[data-ai]').forEach(x=>x.addEventListener('click',async e=>{e.stopPropagation();if(!confirm(x.textContent+' - உறுதியா?'))return;x.disabled=true;
+  try{await aiApi('/api/alerts',{id:Number(x.dataset.id),action:x.dataset.ai});say('Done ✓',1);alertsTab()}catch(err){x.disabled=false;say(err.message)}}))}
+async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');if(tab==='alerts')return alertsTab();if(tab==='falseinfo')return falseInfo();if(tab==='mediareview')return mediaReview();
   if(tab==='reports'||tab==='handled'){const r=await sb.rpc('admin_reports',{p_status:tab==='reports'?'open':'actioned'});if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill ${x.priority===1?'hi':''}">${x.priority===1?'URGENT':'Normal'}</span> <span class="pill">${esc(x.reason)}</span> ${x.post_hidden?'<span class="pill warn">Hidden</span>':''}${x.banned?' <span class="pill hi">Banned</span>':''}
     <p class="small">${x.report_count} report(s) · reported by ${esc(x.reporter_name||'?')} · ${ago(x.created_at)}</p><b>${esc(x.reported_name||'Member')}</b>

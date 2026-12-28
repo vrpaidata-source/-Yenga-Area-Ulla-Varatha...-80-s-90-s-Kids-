@@ -60,7 +60,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();view('vLogin')};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));load()};
 const ago=d=>new Date(d).toLocaleString();
 async function act(args,ask){if(ask&&!confirm(ask))return;let note=null;if(args.p_kind!=='dismiss'&&args.p_kind!=='restore'&&args.p_kind!=='unban'){note=prompt('Note (காரணம்):','');if(note===null)return}
-  const r=await sb.rpc('admin_act',{...args,p_note:note});if(r.error)return say(r.error.message);say('Done ✓',1);load()}
+  const r=await sb.rpc('admin_act',{...args,p_note:note});if(r.error)return say(r.error.message);let msg='Done ✓';if(args.p_kind==='remove'&&args.p_post){try{msg=await hardDelete(args.p_post)}catch(e){return say(e.message)}}await load();say(msg,1)}
 async function books(){const L=$('list');
   const r=await sb.from('yau_books').select('*').order('created_at',{ascending:false});if(r.error)return say(r.error.message);
   const cn={story:'கதை',novel:'நாவல்',tnpsc:'TNPSC',cartoon:'கார்ட்டூன்'},pc={pending:'warn',approved:'',rejected:'hi'};
@@ -120,7 +120,7 @@ async function mediaReview(){
  const rows=r.data||[];
  L.innerHTML=`<div class="card"><h2>🎞 Video Media Review</h2><p class="small">கடைசி 100 video posts. Duration மற்றும் upload நேரம் காட்டப்படும். Match %, views, shares, comments ஆகியவற்றை நம்பகமாகக் காட்ட backend review RPC தேவை; அவை இங்கே ஊகித்து காட்டப்படாது.</p><p class="small">Approve / Remove செய்ய ⚠️ Alerts tab.</p></div>`+
  (rows.map(x=>`<div class="card"><b>Post #${esc(x.id)}</b> <span class="pill">${esc(x.review_status||x.visibility||'—')}</span>${(x.hidden||x.is_hidden)?' <span class="pill hi">Hidden</span>':''}
- <p><a href="./dashboard.html#post/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">▶ Video பார்</a> · Approve / Remove: ⚠️ Alerts tab-ல Post #${esc(x.id)}</p><p class="small">User: ${esc(x.user_id)}<br>Uploaded: ${ago(x.created_at)}<br>Duration: ${x.media_duration_seconds==null?'—':esc(x.media_duration_seconds+' sec')}<br>Match: Backend fingerprint pending<br>Views / Shares / Comments: Backend admin metrics pending</p>
+ <p><button data-view="${esc(x.id)}" class="s">▶ Video பார்</button> · Approve / Remove: ⚠️ Alerts tab-ல Post #${esc(x.id)}</p><p class="small">User: ${esc(x.user_id)}<br>Uploaded: ${ago(x.created_at)}<br>Duration: ${x.media_duration_seconds==null?'—':esc(x.media_duration_seconds+' sec')}<br>Match: Backend fingerprint pending<br>Views / Shares / Comments: Backend admin metrics pending</p>
  ${x.image_url?`<video class="pv" controls playsinline preload="metadata" src="${esc(x.image_url)}"></video>`:''}
  <div class="body">${esc(x.body||'')}</div></div>`).join('')||'<div class="card small center">Video posts இல்லை.</div>');
 }
@@ -128,16 +128,29 @@ let aiSt='new';
 async function aiApi(path,body){const s=await sb.auth.getSession(),t=s.data.session&&s.data.session.access_token;
  const r=await fetch('https://yenga-area-agent.vrpaidata.workers.dev'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+t},body:body?JSON.stringify(body):undefined});
  const j=await r.json();if(!r.ok)throw new Error(j.error||'Error '+r.status);return j}
+async function hardDelete(id){const r=await sb.rpc('yau_admin_delete_post',{p_id:String(id)});if(r.error)throw new Error('Post delete ஆகல: '+r.error.message);
+  if(!r.data)return 'Post ஏற்கனவே delete ஆகிடுச்சு';
+  const m=/\/storage\/v1\/object\/(?:public|sign)\/(post-photos)\/([^?#]+)/.exec(r.data.image_url||'');
+  if(m){const d=await sb.storage.from(m[1]).remove([decodeURIComponent(m[2])]);if(d.error||!d.data?.length)return 'Post delete ஆச்சு, ஆனா photo file delete ஆகல'}
+  return 'Post நிரந்தரமா delete ஆச்சு ✓'}
+async function showPost(b){const card=b.closest('.card'),old=card.querySelector('.peek');if(old){old.remove();return}
+  b.disabled=true;const r=await sb.rpc('yau_admin_get_post',{p_id:b.dataset.view});b.disabled=false;if(r.error)return say(r.error.message);
+  const x=r.data,d=document.createElement('div');d.className='peek';
+  if(!x)d.innerHTML='<p class="small">Post delete ஆகிடுச்சு / இல்லை</p>';
+  else{const u=esc(x.image_url||''),st='style="max-width:100%"';
+    const media=!u?'':x.post_type==='video'||/\.(mp4|webm|mov|m4v)(\?|$)/i.test(x.image_url)?`<video class="pv" controls playsinline src="${u}" ${st}></video>`:/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(x.image_url)?`<audio class="pv" controls src="${u}"></audio>`:`<img class="pv" src="${u}" alt="" ${st}>`;
+    d.innerHTML=`<div class="body">${esc(x.body||'')}</div>${media}`}
+  card.appendChild(d);signImgs()}
 async function alertsTab(){const L=$('list');let rows,users;
  try{[rows,users]=await Promise.all([aiApi('/api/alerts?status='+aiSt),aiApi('/api/users')])}catch(e){if(tab==='alerts'){L.innerHTML='';say(e.message)}return}
  if(tab!=='alerts')return;const by=Object.fromEntries(users.map(u=>[u.user_id,u]));
  L.innerHTML='<div class="row"><button data-st="new" class="'+(aiSt==='new'?'':'s')+'">புதுசு</button><button data-st="done" class="'+(aiSt==='done'?'':'s')+'">முடிச்சவை</button></div>'+(rows.map(a=>{const u=by[a.user_id],content=a.source==='posts'||a.source==='comments',banned=a.outcome==='suspend'||a.outcome==='block';
   const btns=content&&a.status==='done'?(a.outcome==='restore'||a.outcome==='mistake'?[]:[['restore','✅ Restore']].concat(banned?[['unban','Unban']]:a.outcome==='warn'?[['remove','Remove'],['suspend','Suspend 7d'],['block','Block']]:[])):content?[['restore','✅ Approve'],['remove','Remove'],['warn','Warning'],['suspend','Suspend 7d'],['block','Block']]:a.status==='new'?[['done','பார்த்தாச்சு']]:[];
-  return `<div class="card">${u&&u.critical?'<span class="pill hi">🚨 Critical user</span> ':''}<b>${esc(a.severity)} · ${esc(a.category)} · ${esc(a.source)}</b>${content&&a.ref_id?` <a href="./dashboard.html#post/${encodeURIComponent(a.ref_id)}" target="_blank" rel="noopener">${a.source==='posts'?'▶ Post #'+esc(a.ref_id)+' பார்':''}</a>`:''}<p class="small">${esc(new Date(a.created_at).toLocaleString())} · ${esc(a.email||a.user_id)} · count ${u?Number(u.total):0}${a.outcome?' · '+esc(a.outcome):''}${a.user_deleted?' · User delete பண்ணிட்டார்':''}</p><p>${esc(a.summary)}</p><div class="body">${esc(a.message)}</div><div class="row">${btns.map(([k,l])=>`<button data-ai="${k}" data-id="${Number(a.id)}" data-uid="${esc(a.user_id)}" class="${k==='remove'||k==='block'?'d':'s'}">${l}</button>`).join('')}</div></div>`}).join('')||'<div class="card small">எதுவும் இல்லை</div>');
+  return `<div class="card">${u&&u.critical?'<span class="pill hi">🚨 Critical user</span> ':''}<b>${esc(a.severity)} · ${esc(a.category)} · ${esc(a.source)}</b>${a.source==='posts'&&a.ref_id?` <button data-view="${esc(a.ref_id)}" class="s">▶ Post #${esc(a.ref_id)} பார்</button>`:''}<p class="small">${esc(new Date(a.created_at).toLocaleString())} · ${esc(a.email||a.user_id)} · count ${u?Number(u.total):0}${a.outcome?' · '+esc(a.outcome):''}${a.user_deleted?' · User delete பண்ணிட்டார்':''}</p><p>${esc(a.summary)}</p><div class="body">${esc(a.message)}</div><div class="row">${btns.map(([k,l])=>`<button data-ai="${k}" data-id="${Number(a.id)}" data-uid="${esc(a.user_id)}" data-post="${a.source==='posts'?esc(a.ref_id||''):''}" class="${k==='remove'||k==='block'?'d':'s'}">${l}</button>`).join('')}</div></div>`}).join('')||'<div class="card small">எதுவும் இல்லை</div>');
  const m=await sb.rpc('admin_ban_matches');if(tab!=='alerts')return;if(m.data&&m.data.length)L.insertAdjacentHTML('beforeend','<div class="card"><b>👁 Block ஆனவரோட ஒத்துப்போற accounts (உறுதி இல்லை, பார்த்து முடிவு எடுங்க)</b>'+m.data.map(x=>`<p class="small">${esc(x.other_email)} ↔ ${esc(x.banned_email)} · ${esc(x.reason)}</p>`).join('')+'</div>');
  L.querySelectorAll('[data-st]').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();aiSt=x.dataset.st;alertsTab()}));
- L.querySelectorAll('[data-ai]').forEach(x=>x.addEventListener('click',async e=>{e.stopPropagation();if(!confirm(x.textContent+' - உறுதியா?'))return;x.disabled=true;
-  try{await aiApi('/api/alerts',x.dataset.ai==='unban'?{action:'unban',user_id:x.dataset.uid}:{id:Number(x.dataset.id),action:x.dataset.ai});say('Done ✓',1);alertsTab()}catch(err){x.disabled=false;say(err.message)}}))}
+ L.querySelectorAll('[data-ai]').forEach(x=>x.addEventListener('click',async e=>{e.stopPropagation();const del=x.dataset.ai==='remove'&&x.dataset.post;if(!confirm(del?'Post-ஐ நிரந்தரமா delete பண்ணவா? திரும்ப கொண்டு வர முடியாது.':x.textContent+' - உறுதியா?'))return;x.disabled=true;
+  try{await aiApi('/api/alerts',x.dataset.ai==='unban'?{action:'unban',user_id:x.dataset.uid}:{id:Number(x.dataset.id),action:x.dataset.ai});const msg=del?await hardDelete(x.dataset.post):'Done ✓';await alertsTab();say(msg,1)}catch(err){x.disabled=false;say(err.message)}}))}
 async function load(){const L=$('list');L.innerHTML='<div class="card small">Loading…</div>';say('');if(tab==='alerts')return alertsTab();if(tab==='falseinfo')return falseInfo();if(tab==='mediareview')return mediaReview();
   if(tab==='reports'||tab==='handled'){const r=await sb.rpc('admin_reports',{p_status:tab==='reports'?'open':'actioned'});if(r.error)return say(r.error.message);
     L.innerHTML=(r.data||[]).map(x=>`<div class="card"><span class="pill ${x.priority===1?'hi':''}">${x.priority===1?'URGENT':'Normal'}</span> <span class="pill">${esc(x.reason)}</span> ${x.post_hidden?'<span class="pill warn">Hidden</span>':''}${x.banned?' <span class="pill hi">Banned</span>':''}
@@ -163,7 +176,7 @@ async function signImgs(){const RX=/\/storage\/v1\/object\/public\/(post-photos|
   for(const im of document.querySelectorAll('.pv')){const m=RX.exec(im.getAttribute('src')||'');if(!m)continue;const r=await sb.storage.from(m[1]).createSignedUrl(decodeURIComponent(m[2]),3600);if(r.data?.signedUrl)im.src=r.data.signedUrl;else im.alt='(photo unavailable)'}}
 async function users(){const r=await sb.rpc('admin_users',{p_q:$('uq').value.trim()});if(r.error)return say(r.error.message);
   $('ur').innerHTML=(r.data||[]).map(x=>`<div class="card"><b>${esc(x.username||'Member')}</b> ${x.banned?'<span class="pill hi">Banned</span>':''}<div class="small">${esc(x.area||'')}</div><div class="row" data-u="${x.id}">${x.banned?'<button data-k="unban" class="s">Unban</button>':'<button data-k="suspend" class="s">Suspend 7d</button><button data-k="ban" class="d">Ban</button>'}</div></div>`).join('')||'<div class="small">யாரும் இல்லை</div>'}
-$('list').onclick=async e=>{const rv=e.target.closest('button[data-rv]');if(rv){rv.disabled=true;const r=await sb.rpc('admin_review_post',{p_id:rv.closest('[data-id]').dataset.id,p_ok:rv.dataset.rv==='1',...(rv.dataset.rv==='f'?{p_flag:true}:{})});if(r.error){rv.disabled=false;return say(r.error.message)}say('Done ✓',1);return load()}
+$('list').onclick=async e=>{const vw=e.target.closest('button[data-view]');if(vw)return showPost(vw);const rv=e.target.closest('button[data-rv]');if(rv){rv.disabled=true;const r=await sb.rpc('admin_review_post',{p_id:rv.closest('[data-id]').dataset.id,p_ok:rv.dataset.rv==='1',...(rv.dataset.rv==='f'?{p_flag:true}:{})});if(r.error){rv.disabled=false;return say(r.error.message)}say('Done ✓',1);return load()}
   const b=e.target.closest('button[data-k]');if(!b)return;const w=b.closest('[data-r],[data-u],[data-p],[data-g]'),k=b.dataset.k;
   if(k==='gok'||k==='gno'){if(!confirm(k==='gok'?'Gender மாற்ற approve பண்ணவா?':'Reject பண்ணவா?'))return;const r=await sb.rpc('admin_review_gender_correction',{p_id:w.dataset.g,p_approve:k==='gok'});if(r.error)return say(r.error.message);say('Done ✓',1);return load()}
   const d=w.dataset,args={p_kind:k,p_report:d.r||null,p_user:d.u||null,p_post:d.p||null,p_days:7};

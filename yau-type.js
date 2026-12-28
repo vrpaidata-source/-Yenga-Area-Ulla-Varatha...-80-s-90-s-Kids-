@@ -47,6 +47,7 @@ const compact=s=>normalize(s).replace(/[^\p{L}\p{M}\p{N}]/gu,'');
 
 const PAIRS=[
   ['#postBody','#createPost'],
+  ['#crTxt','#crGo'],
   ['#cmtBody','#cmtSend'],
   ['#messageBody','#sendMessage'],
   ['#pdIn','[data-a="send"]'],

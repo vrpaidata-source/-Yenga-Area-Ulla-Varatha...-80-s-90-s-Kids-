@@ -1,5 +1,5 @@
 /* Yenga Area - client-side abuse warning filter
-   WARNING ONLY: flags text and prevents submit until the user edits it.
+   WARNING ONLY: leaves buttons enabled; blocks only a flagged submission.
    Keep the same selectors used by the current dashboard. Server-side validation is still required.
 */
 (()=>{'use strict';
@@ -41,6 +41,10 @@ const MASKED = [
   /k[*._-]{1,5}o[*._-]{0,3}o[*._-]{0,3}t[*._-]{0,3}h[*._-]{0,3}i/i
 ];
 
+/* Tamil-script masking: strip inserted symbols/stars before checking these roots. */
+const MASKED_TAMIL = ['புண்டை','புண்ட','தேவிடியா','தேவடியா','சுன்னி','சுன்ணி','கூதி','கூதிமவன்','ஓத்த','ஒத்த','மயிரு','தாயோளி'];
+const compact=s=>normalize(s).replace(/[^\p{L}\p{M}\p{N}]/gu,'');
+
 const PAIRS=[
   ['#postBody','#createPost'],
   ['#cmtBody','#cmtSend'],
@@ -69,6 +73,8 @@ const bad=value=>{
   const t=normalize(value);
   if(!t.trim()) return false;
   if(MASKED.some(r=>r.test(t))) return true;
+  const tight=compact(t);
+  if(MASKED_TAMIL.some(term=>tight.includes(compact(term)))) return true;
   return compiled.some(r=>r.test(t));
 };
 
@@ -81,12 +87,12 @@ function check(input){
   const blocked=isBad(s.root,p[0]);
   let pop=s.root.querySelector(':scope > .ytw');
   if(blocked){
-    s.b.disabled=true;s.b.dataset.ytw='1';s.b.style.opacity='.45';
+    s.b.dataset.ytw='1';s.b.setAttribute('aria-invalid','true');
     if(!pop){pop=document.createElement('div');pop.className='ytw';pop.setAttribute('role','alert');
       pop.textContent='⚠️ நீங்கள் எழுதிய உரையில் தவறான அல்லது இழிவான சொல் இருக்கலாம். தயவுசெய்து திருத்தவும்.';
       pop.style.cssText='background:#fff3d6;color:#3a2600;border:1.5px solid #e0a100;border-radius:12px;padding:8px 12px;margin:8px 0;font:600 14px system-ui';s.root.appendChild(pop)}
   }else{
-    if(s.b.dataset.ytw){s.b.disabled=false;delete s.b.dataset.ytw;s.b.style.opacity=''}
+    if(s.b.dataset.ytw){delete s.b.dataset.ytw;s.b.removeAttribute('aria-invalid')}
     if(pop)pop.remove();
   }
   return blocked;

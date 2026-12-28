@@ -19,19 +19,19 @@
    const smallOriginal=file.size>=150*1024 && file.size<=350*1024;
    const goal=smallOriginal?Math.min(SOFT,file.size*.75):TARGET;
    let best=null, bestSize=Infinity;
-   for(let pass=0;pass<9;pass++){
+   for(let pass=0;pass<5;pass++){
     const w=Math.max(1,Math.round(origW*scale)),h=Math.max(1,Math.round(origH*scale));
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const ctx=c.getContext('2d',{alpha:true});if(!ctx)throw new Error('Image canvas கிடைக்கவில்லை.');
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(bmp,0,0,w,h);
-    for(const q of [.88,.82,.76,.70,.64,.58,.52,MINQ]){
+    for(const q of [.76,.60,MINQ]){
      const b=await blob(c,q);if(!b)continue;
      if(b.size<bestSize){best=b;bestSize=b.size}
      if(b.size<=goal)break;
     }
     if(best && best.size<=goal)break;
     if(best && best.size<=HARD && scale<=.55)break;
-    scale*=.82;
+    scale*=.72;
    }
    if(!best)throw new Error('Compressed image உருவாக்க முடியவில்லை.');
    // Keep the best clone even when a very complex image cannot reach the target.

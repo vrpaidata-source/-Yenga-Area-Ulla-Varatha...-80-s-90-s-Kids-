@@ -89,8 +89,30 @@ async function volunteers(){const L=$('list');
   L.querySelectorAll('[data-vk]').forEach(b=>b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;const r=await sb.rpc('yau_admin_volunteer_review',{p_user:b.parentNode.dataset.u,p_approve:b.dataset.vk==='1'});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);volunteers()}));
   L.querySelectorAll('[data-ha]').forEach(b=>b.addEventListener('click',async e=>{e.stopPropagation();if(b.dataset.ha==='view'){const card=b.closest('.card');let bx=card.querySelector('.msgs');if(bx){bx.remove();return}const r=await sb.rpc('yau_help_admin_msgs',{p_post:Number(b.parentNode.dataset.p)});bx=document.createElement('div');bx.className='msgs';bx.innerHTML=r.error?esc(r.error.message):((r.data||[]).map(m=>`<p class="small"><b>${esc(m.actor_name||'-')}</b> · ${ago(m.created_at)}<br>${esc(m.kind==='accepted'?'✅ Accept: '+(m.body||''):m.kind==='closed'?'⏹ முடிந்தது':(m.body||''))}</p>`).join('')||'<p class="small">இல்ல</p>');card.appendChild(bx);return}
 if(b.dataset.ha==='block_helper'&&!confirm('Volunteer-ஐ block பண்ணவா?'))return;b.disabled=true;const r=await sb.rpc('yau_help_admin_act',{p_post:Number(b.parentNode.dataset.p),p_action:b.dataset.ha});if(r.error){b.disabled=false;return say(r.error.message)}say('Done ✓',1);volunteers()}))}
+async function yauDhash(blob){const im=await createImageBitmap(blob),c=document.createElement("canvas");c.width=72;c.height=64;const g=c.getContext("2d");g.drawImage(im,0,0,72,64);const d=g.getImageData(0,0,72,64).data;let h=0n;for(let y=0;y<8;y++){const v=[];for(let x=0;x<9;x++){let s=0;for(let j=0;j<8;j++)for(let i=0;i<8;i++){const p=((y*8+j)*72+x*8+i)*4;s+=d[p]*3+d[p+1]*6+d[p+2]}v.push(s)}for(let x=0;x<8;x++)h=(h<<1n)|(v[x]>v[x+1]?1n:0n)}return h.toString(16).padStart(16,"0")}
+async function findLive(btn,blk){const card=btn.closest('.card');card.querySelector('.hits')?.remove();const box=document.createElement('div');box.className='hits';card.appendChild(box);
+ if(blk.content_kind==='video'){box.innerHTML='<p class="small">Video தேடல் இன்னும் இல்லை</p>';return}
+ btn.disabled=true;box.innerHTML='<p class="small">தேடுது…</p>';
+ try{const q=await sb.from('posts').select('id,body,image_url,created_at').order('created_at',{ascending:false}).limit(blk.content_kind==='text'?1000:200);if(q.error)throw q.error;
+  const hex=async buf=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const big=v=>/^[0-9a-f]{16}$/i.test(String(v))?BigInt('0x'+v):BigInt(v);
+  const token=(await sb.auth.getSession()).data.session?.access_token,hits=[];let failed=0,done=0;
+  for(const p of q.data){
+   if(blk.content_kind==='text'){const t=String(p.body||'').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();if(t&&await hex(new TextEncoder().encode(t))===blk.normalized_text_hash)hits.push(p);continue}
+   const inl=String(p.body||'').match(/^\[\[yau:img\]\](https:\/\/\S+)/),url=inl?inl[1]:p.image_url||'';if(!/\.(jpe?g|png|webp)(\?|$)/i.test(url))continue;
+   box.innerHTML='<p class="small">Photo check… '+(++done)+'</p>';
+   try{const m=/\/storage\/v1\/object\/(?:public|sign)\/(post-photos)\/([^?#]+)/.exec(url);if(!m){failed++;continue}
+    const d=await sb.storage.from(m[1]).download(decodeURIComponent(m[2]));if(d.error)throw d.error;
+    if(blk.sha256_hex&&await hex(await d.data.arrayBuffer())===blk.sha256_hex){hits.push(p);continue}
+    if(!blk.yau_dhash)continue;
+    let x=BigInt('0x'+await yauDhash(d.data))^BigInt('0x'+blk.yau_dhash),n=0;while(x){n+=Number(x&1n);x>>=1n}
+    if(n<=10){p.diff=n;hits.push(p)}}catch(e){failed++}}
+  box.innerHTML=`<p class="small">${hits.length} post கிடைச்சது${failed?' · '+failed+' check ஆகல':''}</p>`+(hits.length>1?'<button class="d" data-delall>எல்லாத்தையும் Delete ('+hits.length+')</button>':'')+hits.map(p=>`<div class="body">Post #${esc(p.id)}${p.diff!=null?' · ஒத்துமை '+Math.round((64-p.diff)/64*100)+'%':''} <a href="./dashboard.html#post/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">பார்</a><br>${esc(String(p.body||'').slice(0,120))}<br><button class="d" data-del="${esc(p.id)}">Delete</button></div>`).join('');
+  box.querySelector('[data-delall]')?.addEventListener('click',async e=>{e.stopPropagation();if(!confirm(hits.length+' post-ஐயும் நிரந்தரமா delete பண்ணவா? முதல்ல ஒவ்வொண்ணையும் பாருங்க.'))return;e.target.disabled=true;let ok=0;for(const p of hits){try{await hardDelete(p.id);ok++}catch(err){say(err.message)}}box.innerHTML='<p class="small">'+ok+' / '+hits.length+' delete ஆச்சு</p>'});
+  box.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async e=>{e.stopPropagation();if(!confirm('Post #'+x.dataset.del+' நிரந்தரமா delete பண்ணவா?'))return;x.disabled=true;try{say(await hardDelete(x.dataset.del),1);x.closest('.body').remove()}catch(err){x.disabled=false;say(err.message)}}))
+ }catch(e){box.innerHTML='<p class="small">'+esc(e.message)+'</p>'}finally{btn.disabled=false}}
 async function falseInfo(){const L=$('list');
- const r=await sb.from('yau_global_content_blocks').select('id,content_kind,sha256_hex,perceptual_hash,normalized_text_hash,admin_message,admin_reason,is_active,created_at').order('created_at',{ascending:false}).limit(200);
+ const r=await sb.from('yau_global_content_blocks').select('id,yau_dhash,content_kind,sha256_hex,perceptual_hash,normalized_text_hash,admin_message,admin_reason,is_active,created_at').order('created_at',{ascending:false}).limit(200);
  if(r.error)return say('False Info table: '+r.error.message);
  L.innerHTML=`<div class="card"><h2>🚫 Admin Verified False Information</h2><p class="small">ஆதாரத்துடன் Admin உறுதிப்படுத்திய உள்ளடக்கத்தை மட்டும் சேர்க்கவும். சாதாரண ஒரே மாதிரியான media-வை தவறுதலாக block செய்ய வேண்டாம்.</p>
  <label>Content type</label><select id="fiKind"><option value="image">Image</option><option value="video">Video</option><option value="text">Text post</option></select>
@@ -99,16 +121,15 @@ async function falseInfo(){const L=$('list');
  <label>Admin verification reason</label><input id="fiReason" placeholder="ஆதாரம் / காரணம்">
  <label>User message</label><input id="fiMessage" value="இந்த உள்ளடக்கம் தவறான தகவல் என Admin உறுதிப்படுத்தியதால் நீக்கப்பட்டுள்ளது. இதை மீண்டும் பதிவேற்ற அனுமதி இல்லை.">
  <button id="fiAdd" style="width:100%;margin-top:8px">Confirm &amp; Add to Block List</button><p class="small">குறிப்பு: இங்கே fingerprint மட்டும் Block Table-ல் சேமிக்கப்படும். Text: புதிய பதிவு தடுக்கப்படும், பழையது மறையும். Image: புதிய upload மட்டும் தடுக்கப்படும். Video இன்னும் check ஆகாது.</p></div>`+
- (r.data||[]).map(x=>`<div class="card"><b>#${x.id} · ${esc(x.content_kind.toUpperCase())}</b> <span class="pill ${x.is_active?'':'hi'}">${x.is_active?'ACTIVE':'INACTIVE'}</span><p class="small">${ago(x.created_at)}<br>${esc(x.admin_reason||'')}<br>SHA-256: ${esc(x.sha256_hex||'—')}<br>pHash: ${esc(x.perceptual_hash??'—')}<br>Text hash: ${esc(x.normalized_text_hash||'—')}</p><div class="row"><button class="s" data-fi-toggle="${x.id}" data-active="${x.is_active}">${x.is_active?'Disable':'Enable'}</button></div></div>`).join('')||'<div class="card small">Block list காலியாக உள்ளது.</div>';
+ (r.data||[]).map(x=>`<div class="card"><b>#${x.id} · ${esc(x.content_kind.toUpperCase())}</b> <span class="pill ${x.is_active?'':'hi'}">${x.is_active?'ACTIVE':'INACTIVE'}</span><p class="small">${ago(x.created_at)}<br>${esc(x.admin_reason||'')}<br>SHA-256: ${esc(x.sha256_hex||'—')}<br>pHash: ${esc(x.perceptual_hash??'—')}<br>Text hash: ${esc(x.normalized_text_hash||'—')}</p><div class="row"><button class="s" data-fi-toggle="${x.id}" data-active="${x.is_active}">${x.is_active?'Disable':'Enable'}</button><button data-find="${Number(x.id)}">🔍 Live posts தேடு</button></div></div>`).join('')||'<div class="card small">Block list காலியாக உள்ளது.</div>';
+ L.querySelectorAll('[data-find]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();findLive(b,r.data.find(x=>Number(x.id)===Number(b.dataset.find)))}));
  $('fiKind').onchange=()=>{$('fiFile').disabled=$('fiKind').value==='text';$('fiText').disabled=$('fiKind').value!=='text'};$('fiKind').onchange();
- $('fiAdd').onclick=async()=>{const b=$('fiAdd');b.disabled=true;try{const kind=$('fiKind').value,reason=$('fiReason').value.trim();if(!reason)throw Error('Admin காரணம் தேவை');let sha=null,ph=null,th=null;
+ $('fiAdd').onclick=async()=>{const b=$('fiAdd');b.disabled=true;try{const kind=$('fiKind').value,reason=$('fiReason').value.trim();if(!reason)throw Error('Admin காரணம் தேவை');let sha=null,ph=null,th=null,dh=null;
   const hash=async buf=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(v=>v.toString(16).padStart(2,'0')).join('');
   if(kind==='text'){const t=$('fiText').value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();if(!t)throw Error('Text தேவை');th=await hash(new TextEncoder().encode(t))}
   else{const f=$('fiFile').files[0];if(!f)throw Error('Original file தேர்வு செய்யவும்');if(kind==='image'&&!f.type.startsWith('image/'))throw Error('Image file தேவை');if(kind==='video'&&!f.type.startsWith('video/'))throw Error('Video file தேவை');sha=await hash(await f.arrayBuffer());
-   if(kind==='image'){const t=(await sb.auth.getSession()).data.session?.access_token;
-    const res=await fetch('https://yenga-area-agent.vrpaidata.workers.dev/api/imagehash',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':f.type},body:f});
-    const out=await res.json();if(!res.ok)throw Error(out.error||'Error '+res.status);ph=out.hash}}
-  const {data:userData}=await sb.auth.getUser();const q=await sb.from('yau_global_content_blocks').insert({content_kind:kind,sha256_hex:sha,perceptual_hash:ph,normalized_text_hash:th,admin_reason:reason,admin_message:$('fiMessage').value.trim(),is_active:true,created_by:userData.user.id});if(q.error)throw q.error;await load();say('Block List-ல் சேமிக்கப்பட்டது ✓',1)
+   if(kind==='image')dh=await yauDhash(f)}
+  const {data:userData}=await sb.auth.getUser();const q=await sb.from('yau_global_content_blocks').insert({content_kind:kind,sha256_hex:sha,perceptual_hash:ph,...(dh?{yau_dhash:dh}:{}),normalized_text_hash:th,admin_reason:reason,admin_message:$('fiMessage').value.trim(),is_active:true,created_by:userData.user.id});if(q.error)throw q.error;await load();say('Block List-ல் சேமிக்கப்பட்டது ✓',1)
  }catch(e){say('Save failed: '+e.message)}finally{b.disabled=false}};
  L.querySelectorAll('[data-fi-toggle]').forEach(b=>b.onclick=async()=>{b.disabled=true;const q=await sb.from('yau_global_content_blocks').update({is_active:b.dataset.active!=='true'}).eq('id',b.dataset.fiToggle);if(q.error)say(q.error.message);else load()})
 }

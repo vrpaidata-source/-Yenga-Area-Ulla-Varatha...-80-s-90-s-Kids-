@@ -767,12 +767,12 @@ document.getElementById('f-up').addEventListener('submit',async function(e){
  if(!oauthUser)return;e.preventDefault();e.stopImmediatePropagation();
  var d=v('up-dob');
  if(!v('up-name'))return fail(F.up,'Enter your name.','Name is missing.');
- if(!/^\+?[0-9 ]{7,15}$/.test(v('up-mob')))return fail(F.up,'Enter a valid mobile number.','Mobile number looks invalid.');
+ if(!/^(\+91|91|0)?[6-9][0-9]{9}$/.test(v('up-mob').replace(/ /g,'')))return fail(F.up,'Enter a valid 10-digit mobile number.','Mobile number looks invalid.');
  if(!d)return fail(F.up,'Date of birth please.','Date of birth missing.');
  if(dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');return cuffs(d.slice(0,4))}
  if(!$('up-terms').checked)return fail(F.up,'Please tick the Terms & Privacy box.','Please accept the terms.');
  var btn=F.up.querySelector('.btn');btn.disabled=true;
- try{var r=await sb.auth.updateUser({data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}});
+ try{var r=await sb.auth.updateUser({data:{full_name:v('up-name'),mobile:v('up-mob').replace(/ /g,'').slice(-10),date_of_birth:d,terms_accepted_at:new Date().toISOString()}});
   if(r.error)throw r.error;await oauthEnter(r.data.user)}
  catch(x){msg(F.up,x.message||'Sign-up failed.','err');btn.disabled=false}
 },true);
@@ -815,7 +815,7 @@ if(TS_KEY){window.onTsLoad=function(){inSync();if(F.up.classList.contains('on'))
  var tsS=document.createElement('script');tsS.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad';tsS.async=true;tsS.defer=true;document.head.appendChild(tsS)}
 F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-dob');
  if(!v('up-name')||!em.test(v('up-email')))return fail(F.up,'Enter your name and a valid email.','Name or email is missing.');
- if(!/^\+?[0-9 ]{7,15}$/.test(v('up-mob')))return fail(F.up,'Enter a valid mobile number.','Mobile number looks invalid.');
+ if(!/^(\+91|91|0)?[6-9][0-9]{9}$/.test(v('up-mob').replace(/ /g,'')))return fail(F.up,'Enter a valid 10-digit mobile number.','Mobile number looks invalid.');
  if(!d)return fail(F.up,'Date of birth please. The guards need to check!','Date of birth missing.');
  if(dobBad(d)){msg(F.up,'Sorry da! Only people born 1980 to 1999 get past the guards.','err');return cuffs(d.slice(0,4))}
  if($('up-pass').value.length<8)return fail(F.up,'Password needs at least 8 characters.','Password too short. Minimum eight characters.');
@@ -825,7 +825,7 @@ F.up.addEventListener('submit',async function(e){e.preventDefault();var d=v('up-
  if(!initSb())return fail(F.up,LIB_ERR,'Sign up library failed to load. Refresh the page.');
  var btn=F.up.querySelector('.btn'),old=btn.innerHTML;btn.disabled=true;btn.textContent='Creating account…';
  try{
-  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob'),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
+  var r=await sb.auth.signUp({email:v('up-email'),password:$('up-pass').value,options:{emailRedirectTo:referralEmailRedirect(),captchaToken:tsToken||undefined,data:{full_name:v('up-name'),mobile:v('up-mob').replace(/ /g,'').slice(-10),date_of_birth:d,terms_accepted_at:new Date().toISOString()}}});
   if(r.error)throw r.error;
   var claimed=false;if(r.data.session){await claimDeviceLock();claimed=await claimPendingReferral();}
   msg(F.up,r.data.session?(claimed?'Account created! Referral connected.':'Account created!'):'Account created. Check your email to confirm it.','ok');

@@ -1263,6 +1263,8 @@ if(v==='1')return load();})();
 <style>
 /* video/guards must never block taps on the menu row */
 .guards,.guards *{pointer-events:none!important}
+/* raise the guard video on phones; change 40px to move it more or less */
+@media (max-width:899px){.guards{translate:0 -40px}}
 .feats{position:relative;z-index:8}
 #socialBox{position:fixed;z-index:49;display:flex;flex-direction:column;gap:10px;transform:translateX(-50%)}
 #socialBox[hidden]{display:none}

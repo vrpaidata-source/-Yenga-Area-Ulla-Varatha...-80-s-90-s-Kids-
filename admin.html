@@ -107,7 +107,7 @@ async function findLive(btn,blk){const card=btn.closest('.card');card.querySelec
     if(!blk.yau_dhash)continue;
     let x=BigInt('0x'+await yauDhash(d.data))^BigInt('0x'+blk.yau_dhash),n=0;while(x){n+=Number(x&1n);x>>=1n}
     if(n<=10){p.diff=n;hits.push(p)}}catch(e){failed++}}
-  box.innerHTML=`<p class="small">${hits.length} post கிடைச்சது${failed?' · '+failed+' check ஆகல':''}</p>`+(hits.length>1?'<button class="d" data-delall>எல்லாத்தையும் Delete ('+hits.length+')</button>':'')+hits.map(p=>`<div class="body">Post #${esc(p.id)}${p.diff!=null?' · ஒத்துமை '+Math.round((64-p.diff)/64*100)+'%':''} <a href="./dashboard.html#post/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">பார்</a><br>${esc(String(p.body||'').slice(0,120))}<br><button class="d" data-del="${esc(p.id)}">Delete</button></div>`).join('');
+  box.innerHTML=`<p class="small">${hits.length} post கிடைச்சது${failed?' · '+failed+' check ஆகல':''}</p>`+(hits.length>1?'<button class="d" data-delall>எல்லாத்தையும் Delete ('+hits.length+')</button>':'')+hits.map(p=>`<div class="body">Post #${esc(p.id)}${p.diff!=null?' · ஒத்துமை '+Math.round((64-p.diff)/64*100)+'%':''} <button data-view="${esc(p.id)}" class="s">▶ பார்</button><br>${esc(String(p.body||'').slice(0,120))}<br><button class="d" data-del="${esc(p.id)}">Delete</button></div>`).join('');
   box.querySelector('[data-delall]')?.addEventListener('click',async e=>{e.stopPropagation();if(!confirm(hits.length+' post-ஐயும் நிரந்தரமா delete பண்ணவா? முதல்ல ஒவ்வொண்ணையும் பாருங்க.'))return;e.target.disabled=true;let ok=0;for(const p of hits){try{await hardDelete(p.id);ok++}catch(err){say(err.message)}}box.innerHTML='<p class="small">'+ok+' / '+hits.length+' delete ஆச்சு</p>'});
   box.querySelectorAll('[data-del]').forEach(x=>x.addEventListener('click',async e=>{e.stopPropagation();if(!confirm('Post #'+x.dataset.del+' நிரந்தரமா delete பண்ணவா?'))return;x.disabled=true;try{say(await hardDelete(x.dataset.del),1);x.closest('.body').remove()}catch(err){x.disabled=false;say(err.message)}}))
  }catch(e){box.innerHTML='<p class="small">'+esc(e.message)+'</p>'}finally{btn.disabled=false}}
@@ -154,9 +154,9 @@ async function hardDelete(id){const r=await sb.rpc('yau_admin_delete_post',{p_id
   const m=/\/storage\/v1\/object\/(?:public|sign)\/(post-photos)\/([^?#]+)/.exec(r.data.image_url||'');
   if(m){const d=await sb.storage.from(m[1]).remove([decodeURIComponent(m[2])]);if(d.error||!d.data?.length)return 'Post delete ஆச்சு, ஆனா photo file delete ஆகல'}
   return 'Post நிரந்தரமா delete ஆச்சு ✓'}
-async function showPost(b){const card=b.closest('.card'),old=card.querySelector('.peek');if(old){old.remove();return}
+async function showPost(b){const card=b.closest('.body')||b.closest('.card'),old=card.querySelector('.peek');if(old){old.remove();return}
   b.disabled=true;const r=await sb.rpc('yau_admin_get_post',{p_id:b.dataset.view});b.disabled=false;if(r.error)return say(r.error.message);
-  const x=r.data,d=document.createElement('div');d.className='peek';
+  const x=r.data,d=document.createElement('div');const im=x&&!x.image_url&&String(x.body||'').match(/^\[\[yau:img\]\](https:\/\/\S+)/);if(im){x.image_url=im[1];x.body=String(x.body).slice(im[0].length).trim()}d.className='peek';
   if(!x)d.innerHTML='<p class="small">Post delete ஆகிடுச்சு / இல்லை</p>';
   else{const u=esc(x.image_url||''),st='style="max-width:100%"';
     const media=!u?'':x.post_type==='video'||/\.(mp4|webm|mov|m4v)(\?|$)/i.test(x.image_url)?`<video class="pv" controls playsinline src="${u}" ${st}></video>`:/\.(mp3|m4a|wav|ogg|aac)(\?|$)/i.test(x.image_url)?`<audio class="pv" controls src="${u}"></audio>`:`<img class="pv" src="${u}" alt="" ${st}>`;

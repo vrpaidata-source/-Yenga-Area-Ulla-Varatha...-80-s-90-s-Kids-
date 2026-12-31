@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Yenga Area</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B3B3C;font-family:sans-serif">
+<a id="go" style="padding:16px 28px;border-radius:14px;background:#F5A524;color:#0B3B3C;font-weight:700;text-decoration:none">App-க்கு திரும்புங்க</a>
+<script>
+(function () {
+  var home = 'https://yengaarea.in/';
+  var q = new URLSearchParams(location.search), next;
+  try { next = new URL(q.get('next') || home); } catch (e) { next = new URL(home); }
+  if (next.origin !== 'https://yengaarea.in') next = new URL(home);
+  q.delete('next');
+  q.forEach(function (v, k) { next.searchParams.set(k, v); });
+  next.searchParams.set('app', '1');
+  if (location.hash) next.hash = location.hash;
+  var link = 'intent://auth?u=' + encodeURIComponent(next.href) + '#Intent;scheme=yengaarea;package=in.yengaarea.app;end';
+  document.getElementById('go').href = link;
+  location.replace(link);
+})();
+</script>

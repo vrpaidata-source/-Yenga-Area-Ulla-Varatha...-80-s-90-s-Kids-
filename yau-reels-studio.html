@@ -1,0 +1,165 @@
+<!doctype html><html lang="ta"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YAU Reels Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;800&family=Catamaran:wght@900&family=Kavivanar&family=Pavanam&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Baloo Thambi 2',sans-serif}
+html,body{margin:0;height:100%;background:#000;color:#fff}
+body{display:flex;flex-direction:column;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,label.b{border:0;border-radius:12px;background:#1d2b2c;color:#fff;padding:10px 14px;font-size:15px;font-weight:800;cursor:pointer}
+.go{background:#F5A524;color:#0B3B3C}.on{background:#FFD21F;color:#000}
+header{display:flex;justify-content:space-between;padding:8px 12px}
+main{flex:1;min-height:0;display:flex;justify-content:center;position:relative}
+canvas{height:100%;max-width:100%;object-fit:contain;touch-action:none}
+#pick{position:absolute;top:45%}
+#time{display:flex;justify-content:space-between;padding:4px 14px;font-size:13px}
+#line{position:relative;height:54px;margin:0 14px;display:flex;background:#111;border-radius:10px}
+#line canvas{flex:1;width:0;height:54px;object-fit:cover}
+#sel{position:absolute;top:0;bottom:0;border:3px solid #FFD21F;border-radius:10px;pointer-events:none}
+.h{position:absolute;top:-3px;bottom:-3px;width:22px;margin-left:-11px;background:#FFD21F;border-radius:7px;touch-action:none}
+#panel{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;min-height:66px}
+#panel button{white-space:nowrap}
+nav{display:flex;gap:6px;padding:0 10px 10px}nav button{flex:1;padding:12px 0;font-size:13px}
+html,body{background:#07130f}body{background:radial-gradient(120% 60% at 50% 0,#14463f,#07130f 70%)}
+button,label.b{background:#ffffff14;border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff2a,0 3px 0 #0007}
+button:active{transform:translateY(2px);box-shadow:none}
+.go{background:linear-gradient(#FFD21F,#F59A0B);color:#201200}.on{background:#FFD21F;color:#000}
+header{align-items:center}header b{font-size:19px;letter-spacing:.5px}
+main canvas{border-radius:22px;border:2px solid #ffffff30}
+nav{background:#0006;padding-top:8px;overflow-x:auto}nav button{min-width:66px}
+html,body{background:#000}body{position:relative;overflow:hidden;height:100dvh}
+main{position:absolute;inset:0;align-items:center}main canvas{width:100%;height:100%;border:0;border-radius:0}
+header{position:relative;z-index:3;padding:14px;text-shadow:0 1px 6px #000}
+header button{border-radius:30px;background:#0008}header .go{background:#fff;color:#000}
+nav{position:absolute;right:8px;top:80px;z-index:3;flex-direction:column;background:none;padding:0;gap:10px;overflow:visible}
+nav button{flex:none;width:62px;height:62px;min-width:0;padding:0;border-radius:50%;background:#0009;font-size:12px}
+nav button.on{background:#fff;color:#000}
+#time{margin-top:auto;position:relative;z-index:3;text-shadow:0 1px 6px #000}
+#line{z-index:3}#line canvas{border:0;border-radius:0}.h{background:#fff}#sel{border-color:#fff}
+#panel{position:relative;z-index:3;background:linear-gradient(transparent,#000d 30%);padding-bottom:18px}
+#panel button,#panel label.b{border-radius:30px}
+#pick{z-index:2;border-radius:30px;background:#fff;color:#000}
+[hidden]{display:none!important}
+nav{max-height:calc(100dvh - 190px);overflow-y:auto!important;scrollbar-width:none;touch-action:pan-y;padding-bottom:12px}
+#done{display:none}body.tool #done{display:block}body.tool #save,body.tool nav{display:none}
+#time,#line,#panel{display:none}#time{margin-top:auto}
+body.tool #panel{display:flex}body.tool.scrub #time{display:flex}body.Trim #line{display:flex}
+#spacer{flex:1}body.scrub #spacer{display:none}
+#panel input[type=range]{flex:1}
+#cam{position:fixed;inset:0;z-index:10;background:#000;max-width:480px;margin:auto}
+#live{width:100%;height:100%;object-fit:cover}#cam>*:not(video){position:absolute}
+#rec{bottom:34px;left:50%;margin-left:-38px;width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#E8463C;padding:0}
+#rec.on{border-radius:22px}#gal{left:20px;bottom:48px}#flip{right:20px;bottom:48px}
+#camMsg{top:40%;width:100%;text-align:center;padding:0 20px;text-shadow:0 1px 6px #000}
+body.Text #panel{flex-direction:column;overflow:visible}.row{display:flex;gap:8px;overflow-x:auto;flex:none}.row input{flex:1;min-width:0;border:0;border-radius:30px;padding:10px 14px;font-size:16px}
+.row .dot{width:34px;height:34px;flex:none;border:3px solid #fff;padding:0}
+</style>
+<div id="cam"><video id="live" playsinline muted autoplay></video><div id="camMsg" role="status"></div><button id="quit" aria-label="Close" style="top:14px;left:14px" hidden>✕</button><button id="write" style="top:14px;right:14px" hidden>✍️ Text / Photo post</button>
+<label id="gal" class="b">🖼 Gallery<input id="file" type="file" accept="video/*" hidden></label><button id="rec" aria-label="Record"></button><button id="flip">🔄</button></div>
+<header><button id="back" aria-label="Camera">✕</button><button id="play">Play</button><b>Reels</b><button id="save" class="go">Export</button><button id="done" class="go">Done</button></header>
+<main><canvas id="c" width="720" height="1280"></canvas></main>
+<div id="spacer"></div><div id="time"><span id="range">0.0 – 0.0 s</span><span id="msg" role="status"></span></div>
+<div id="line"><div id="sel"></div><div class="h" id="hs" aria-label="Start"></div><div class="h" id="he" aria-label="End"></div></div>
+<div id="panel"></div><div id="toast" role="status" style="position:absolute;left:0;right:0;top:70px;text-align:center;z-index:4;text-shadow:0 1px 6px #000"></div>
+<nav></nav>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d'),v=document.createElement('video');
+v.playsInline=true;v.preload='auto';
+let a=0,b=0,filter='none',speed=1,items=[],drag=null,rec=null,cover=null,sel=null,theme='',ac,dest;
+const music=new Audio();music.loop=true;
+function audio(){if(ac){ac.resume();return}ac=new AudioContext();dest=ac.createMediaStreamDestination();[v,music].forEach(m=>{const n=ac.createMediaElementSource(m);n.connect(ac.destination);n.connect(dest)})}
+const FILTERS={Normal:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.2)','90s':'sepia(.6) contrast(.9) brightness(1.1)',Mono:'grayscale(1)',Pop:'saturate(1.8) contrast(1.15)'};
+const STICK=[['செம்ம!','#E8463C'],['அடேங்கப்பா','#7B3FE4'],['நம்ம ஊரு','#147A7C'],['மாஸ்','#FF7A00'],['90’s Kid','#111'],['வணக்கம்','#1E63D6'],['❤️'],['🔥'],['😂']];
+let anim='';
+function add(t,bg,more){items.push(sel={...more,t,bg,anim,x:360,y:400+items.length*90%600,s:bg?64:130})}
+function btn(t,f,on){const e=document.createElement('button');e.textContent=t;if(on)e.className='on';e.onclick=f;$('panel').append(e);return e}
+const THEMES={'Plain':'Normal','VHS 1995':'90s','Film':'Mono','Thiruvizha':'Pop','Golden':'Warm'};
+const TABS={
+ Trim:()=>{v.pause();if(v.duration)v.currentTime=a;btn('Reset',()=>{a=0;b=v.duration;v.currentTime=0;handles()})},
+ Themes:()=>Object.keys(THEMES).forEach(k=>btn(k,()=>{theme=k;filter=FILTERS[THEMES[k]];show('Themes')},theme===k)),
+ Animate:()=>[['Still',''],['Bounce','b'],['Pulse','p'],['Swing','s']].forEach(([n,k])=>btn(n,()=>{anim=k;const l=items.at(-1);if(l)l.anim=k;show('Animate')},anim===k)),
+ Music:()=>{const l=document.createElement('label');l.className='b';l.textContent='🎵 பாட்டு சேர்';const i=document.createElement('input');i.type='file';i.accept='audio/*';i.hidden=true;i.onchange=()=>{if(i.files[0]){music.src=URL.createObjectURL(i.files[0]);say('Music சேர்ந்தது')}};l.append(i);$('panel').append(l);btn('Music நீக்கு',()=>{music.pause();music.removeAttribute('src')})},
+ Filter:()=>Object.keys(FILTERS).forEach(k=>btn(k,()=>{filter=FILTERS[k];show('Filter')},filter===FILTERS[k])),
+ Speed:()=>[.5,1,1.5,2].forEach(s=>btn(s+'×',()=>{speed=v.playbackRate=s;show('Speed')},speed===s)),
+ Sticker:()=>{STICK.forEach(([t,bg])=>{const e=btn(t,()=>add(t,bg));if(bg)e.style.cssText='background:'+bg+';border:3px solid #fff'});btn('Undo',()=>items.pop())},
+ Text:textTool,
+ Audio:()=>btn(v.muted?'Sound off':'Sound on',()=>{v.muted=!v.muted;show('Audio')},!v.muted),
+ Cover:()=>{v.pause();const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.step=.05;r.value=v.currentTime;r.setAttribute('aria-label','Cover frame');r.oninput=()=>v.currentTime=+r.value;$('panel').append(r);btn('Cover ஆக்கு',()=>{cover=c.toDataURL('image/jpeg',.85);say('Cover set')})}
+};
+let mode='';
+const say=t=>{$('msg').textContent=t;$('toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('toast').textContent='',2000)};
+function show(k){sel=['Sticker','Text','Animate'].includes(k)?sel:null;if(!v.videoWidth){say('முதல்ல video தேர்வு செய்யுங்க');return}mode=k;document.body.className='tool '+k+(k==='Trim'?' scrub':'');$('panel').innerHTML='';TABS[k]()}
+function home(){mode='';document.body.className='';$('panel').innerHTML='';drag=null}
+$('done').onclick=home;
+Object.keys(TABS).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.onclick=()=>show(k);document.querySelector('nav').append(e)});
+function handles(){const d=v.duration||1,s=a/d*100,e=b/d*100;$('hs').style.left=s+'%';$('he').style.left=e+'%';$('sel').style.left=s+'%';$('sel').style.width=(e-s)+'%';$('range').textContent=a.toFixed(1)+' – '+b.toFixed(1)+' s'}
+['hs','he'].forEach(id=>{const h=$(id);h.onpointerdown=e=>h.setPointerCapture(e.pointerId);h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId)||!v.duration)return;const r=$('line').getBoundingClientRect(),t=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*v.duration;if(id==='hs')a=Math.min(t,b-.5);else b=Math.max(t,a+.5);a=Math.max(0,a);v.pause();v.currentTime=id==='hs'?a:b;handles()}});
+const seek=t=>new Promise(r=>{v.onseeked=r;v.currentTime=t});
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
+async function load(f){closeCam();home();v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
+ await new Promise(r=>v.onloadeddata=r);
+ if(!isFinite(v.duration)){await new Promise(r=>{v.ondurationchange=()=>{if(isFinite(v.duration))r()};v.currentTime=1e101});v.ondurationchange=null}a=0;b=v.duration;items=[];sel=null;
+ $('line').querySelectorAll('canvas').forEach(n=>n.remove());
+ for(let i=0;i<7;i++){await seek(v.duration*(i+.5)/7);const t=document.createElement('canvas');t.width=90;t.height=108;const s=Math.max(90/v.videoWidth,108/v.videoHeight);t.getContext('2d').drawImage(v,(90-v.videoWidth*s)/2,(108-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);$('line').prepend(t);$('line').insertBefore(t,$('sel'))}
+ await seek(0);handles()}
+function draw(){x.fillStyle='#000';x.fillRect(0,0,720,1280);
+ if(v.videoWidth){const s=Math.min(720/v.videoWidth,1280/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;x.filter=filter;x.drawImage(v,(720-w)/2,(1280-h)/2,w,h);x.filter='none'}
+ for(const o of items){const T=performance.now()/1000,dy=o.anim==='b'?-Math.abs(Math.sin(T*4))*40:0,k=o.anim==='p'?1+Math.sin(T*6)*.1:1,r=o.anim==='s'?Math.sin(T*3)*.18:0;x.save();x.translate(o.x,o.y+dy);x.rotate(r);x.scale(k,k);x.translate(-o.x,-o.y);x.font=(o.font==='Kavivanar'||o.font==='Pavanam'?'400 ':'900 ')+o.s+"px '"+(o.font||'Baloo Thambi 2')+"',sans-serif";x.textAlign='center';x.textBaseline='middle';o.w=x.measureText(o.t).width+50;
+  if(o.st){text(o)}else{if(o.bg){x.fillStyle=o.bg;x.strokeStyle='#fff';x.lineWidth=10;x.shadowColor='#0008';x.shadowBlur=20;x.beginPath();x.roundRect(o.x-o.w/2,o.y-o.s*.75,o.w,o.s*1.5,28);x.fill();x.shadowBlur=0;x.stroke()}
+  x.fillStyle='#fff';x.fillText(o.t,o.x,o.y)}x.restore()}
+ if(theme==='VHS 1995'){x.fillStyle='#0002';for(let y=0;y<1280;y+=8)x.fillRect(0,y,720,3);x.font='bold 40px monospace';x.textAlign='left';x.fillStyle='#fff';x.fillText('PLAY ▶',36,70);x.fillStyle='#FFD21F';x.fillText('31.12.1995  '+v.currentTime.toFixed(1),36,1220)}
+ if(theme==='Film'){x.fillStyle='#000';x.fillRect(0,0,56,1280);x.fillRect(664,0,56,1280);x.fillStyle='#eee';for(let y=20;y<1280;y+=70){x.fillRect(14,y,28,38);x.fillRect(678,y,28,38)}}
+ if(theme==='Thiruvizha'){const n=performance.now()/200|0;for(let i=0;i<14;i++){x.fillStyle=['#FFD21F','#E8463C','#2EE6A6','#4DA3FF'][(i+n)%4];for(const y of[22,1258]){x.beginPath();x.arc(26+i*51.5,y,13,0,7);x.fill()}}}
+ if(sel&&!rec&&editable()){const[L,T,R,B]=bounds(sel);x.setLineDash([14,10]);x.lineWidth=4;x.strokeStyle='#fff';x.strokeRect(L,T,R-L,B-T);x.setLineDash([]);const K=knobs(sel);knob(...K.del,'✕','#E8463C');knob(...K.size,'⤡','#1E63D6')}
+ if(v.paused)music.pause();else if(music.src&&music.paused)music.play().catch(()=>{});
+ if(!v.paused&&v.currentTime>=b){if(rec)rec.stop(),v.pause();else v.currentTime=a}
+ $('play').textContent=v.paused?'Play':'Pause';requestAnimationFrame(draw)}
+const pt=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/720,r.height/1280);return[(e.clientX-r.left-(r.width-720*s)/2)/s,(e.clientY-r.top-(r.height-1280*s)/2)/s]};
+const editable=()=>['','Sticker','Text','Animate'].includes(mode);
+const bounds=o=>[o.x-o.w/2-12,o.y-o.s*.75-12,o.x+o.w/2+12,o.y+o.s*.75+12];
+const knobs=o=>{const[L,T,R,B]=bounds(o),cl=(n,hi)=>Math.max(34,Math.min(hi-34,n));return{del:[cl(R,720),cl(T,1280)],size:[cl(R,720),cl(B,1280)]}};
+function knob(px,py,t,col){x.fillStyle=col;x.beginPath();x.arc(px,py,30,0,7);x.fill();x.fillStyle='#fff';x.font='bold 32px sans-serif';x.textAlign='center';x.fillText(t,px,py)}
+const near=(px,py,qx,qy)=>Math.hypot(px-qx,py-qy)<45;
+c.onpointerdown=e=>{if(!editable())return;const[px,py]=pt(e);drag=null;
+ if(sel){const K=knobs(sel);if(near(px,py,...K.del)){items.splice(items.indexOf(sel),1);sel=null;return}
+  if(near(px,py,...K.size))drag={o:sel,size:sel.s,d:Math.hypot(px-sel.x,py-sel.y)}}
+ if(!drag){sel=[...items].reverse().find(o=>Math.abs(px-o.x)<o.w/2&&Math.abs(py-o.y)<o.s)||null;if(sel)drag={o:sel,dx:px-sel.x,dy:py-sel.y}}
+ if(drag)c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;const[px,py]=pt(e),o=drag.o;if(drag.d)o.s=Math.max(24,Math.min(300,drag.size*Math.hypot(px-o.x,py-o.y)/drag.d));else{o.x=px-drag.dx;o.y=py-drag.dy}};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+let ts={st:'Box',font:'Baloo Thambi 2',col:'#FFD21F'};
+function text(o){const{st,col}=o,dark=col==='#000000'?'#fff':'#000';
+ if(st==='Box'){x.fillStyle=col;x.beginPath();x.roundRect(o.x-o.w/2,o.y-o.s*.72,o.w,o.s*1.44,24);x.fill();x.fillStyle=col==='#ffffff'||col==='#FFD21F'?'#000':'#fff'}
+ else if(st==='Neon'){x.shadowColor=col;x.shadowBlur=36;x.fillStyle=col;x.fillText(o.t,o.x,o.y);x.fillStyle='#fff'}
+ else if(st==='Outline'){x.lineWidth=o.s/7;x.lineJoin='round';x.strokeStyle=dark;x.strokeText(o.t,o.x,o.y);x.fillStyle=col}
+ else if(st==='3D'){x.fillStyle=dark;for(let i=Math.round(o.s/8);i>0;i--)x.fillText(o.t,o.x+i,o.y+i);x.fillStyle=col}
+ else x.fillStyle=col;
+ x.fillText(o.t,o.x,o.y);x.shadowBlur=0}
+function textTool(){const row=()=>{const d=document.createElement('div');d.className='row';$('panel').append(d);return d};
+ const put=(d,t,f,on)=>{const e=document.createElement('button');e.textContent=t;if(on)e.className='on';e.onclick=f;d.append(e);return e};
+ const cur=()=>sel&&sel.st?sel:ts;
+ const set=(k,val)=>{ts[k]=val;if(sel&&sel.st)sel[k]=val;document.fonts.load("40px '"+ts.font+"'",'தமிழ்');const t=$('tx').value;$('panel').innerHTML='';textTool();$('tx').value=t};
+ let d=row();const i=document.createElement('input');i.id='tx';i.placeholder='உங்க text';d.append(i);put(d,'சேர்',()=>{if(i.value.trim())add(i.value.trim(),null,{...ts});i.value=''});
+ d=row();['Plain','Box','Neon','Outline','3D'].forEach(n=>put(d,n,()=>set('st',n),cur().st===n));
+ d=row();[['Baloo','Baloo Thambi 2'],['Bold','Catamaran'],['கையெழுத்து','Kavivanar'],['Classic','Pavanam']].forEach(([n,f])=>put(d,n,()=>set('font',f),cur().font===f));
+ d=row();['#ffffff','#000000','#FFD21F','#E8463C','#2EE6A6','#1E63D6','#E0328C','#7B3FE4'].forEach(k=>{const e=put(d,'',()=>set('col',k));e.className='dot';e.style.background=k;e.setAttribute('aria-label','Colour '+k)})}
+let stream,cr,facing='environment';
+function closeCam(){$('cam').hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+async function openCam(){v.pause();$('cam').hidden=false;if(stream)stream.getTracks().forEach(t=>t.stop());$('camMsg').textContent='';
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});$('live').srcObject=stream}
+ catch(e){$('camMsg').textContent='Camera open ஆகல. Permission கொடுங்க, இல்லை Gallery-ல் தேர்வு செய்யுங்க.'}}
+$('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];cr=new MediaRecorder(stream);cr.ondataavailable=e=>parts.push(e.data);
+ cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);load(new Blob(parts,{type:cr.mimeType}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
+$('flip').onclick=()=>{if(cr&&cr.state==='recording')return;facing=facing==='user'?'environment':'user';openCam()};
+$('back').onclick=()=>{if(!rec){home();openCam()}};
+$('play').onclick=()=>{if(!v.src||rec)return;if(v.paused){audio();if(v.currentTime<a||v.currentTime>=b-.1)v.currentTime=a;v.playbackRate=speed;v.play()}else v.pause()};
+$('save').onclick=async()=>{if(!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}if(rec)return;if(!window.MediaRecorder){$('msg').textContent='இந்த browser-ல் export இல்லை';return}
+ audio();v.pause();music.currentTime=0;await seek(a);const st=c.captureStream(30);
+ dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+ const parts=[];const mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2';rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(MediaRecorder.isTypeSupported(mp4)&&{mimeType:mp4})});rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{const blob=new Blob(parts,{type:rec.mimeType}),l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='yau-video.'+(rec.mimeType.includes('mp4')?'mp4':'webm');if(host)host.done(blob);else l.click();rec=null;say('Export முடிந்தது')};
+ say('Export ஆகுது…');v.playbackRate=speed;rec.start();v.play().catch(()=>rec.stop())};
+const host=window.parent!==window&&window.parent.YAUStudio;
+if(host){$('save').textContent='Next';for(const id of['quit','write'])$(id).hidden=false;$('quit').onclick=()=>{closeCam();host.close()};$('write').onclick=()=>{closeCam();host.write()}}
+v.onended=()=>{if(rec)rec.stop();else{v.currentTime=a;v.play()}};
+draw();openCam();
+</script>

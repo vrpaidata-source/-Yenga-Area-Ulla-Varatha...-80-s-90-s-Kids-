@@ -6,7 +6,7 @@
   function open(start) {
     if (frame) return;
     frame = document.createElement('iframe');
-    frame.src = './yau-reels-studio.html?v=4' + (start ? '#' + start : '');
+    frame.src = './yau-reels-studio.html?v=5' + (start ? '#' + start : '');
     frame.allow = 'camera; microphone';
     frame.title = 'YAU Studio';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#000';
@@ -17,6 +17,8 @@
     return new Promise(function (resolve, reject) {
       var st = $('status'), go = $('createPost'), input = $('postFile'), M = window.YAU_MEDIA;
       if (!st || !go || go.disabled) return reject(new Error('கொஞ்சம் பொறுத்து மறுபடி முயற்சிக்கவும்.'));
+      /* words drawn on the picture get the same check as typed text */
+      if (o.words && window.YAU_TYPE_CHECK && window.YAU_TYPE_CHECK(o.words)) return reject(new Error('உரையில் தவறான சொல் இருக்கு. திருத்தி மறுபடி Post பண்ணுங்க.'));
       var dt = new DataTransfer();
       if (file) dt.items.add(file);
       input.files = dt.files;

@@ -10,7 +10,6 @@ button,label.b{border:0;border-radius:12px;background:#1d2b2c;color:#fff;padding
 header{display:flex;justify-content:space-between;padding:8px 12px}
 main{flex:1;min-height:0;display:flex;justify-content:center;position:relative}
 canvas{height:100%;max-width:100%;object-fit:contain;touch-action:none}
-#pick{position:absolute;top:45%}
 #time{display:flex;justify-content:space-between;padding:4px 14px;font-size:13px}
 #line{position:relative;height:54px;margin:0 14px;display:flex;background:#111;border-radius:10px}
 #line canvas{flex:1;width:0;height:54px;object-fit:cover}
@@ -37,7 +36,6 @@ nav button.on{background:#fff;color:#000}
 #line{z-index:3}#line canvas{border:0;border-radius:0}.h{background:#fff}#sel{border-color:#fff}
 #panel{position:relative;z-index:3;background:linear-gradient(transparent,#000d 30%);padding-bottom:18px}
 #panel button,#panel label.b{border-radius:30px}
-#pick{z-index:2;border-radius:30px;background:#fff;color:#000}
 [hidden]{display:none!important}
 nav{max-height:calc(100dvh - 190px);overflow-y:auto!important;scrollbar-width:none;touch-action:pan-y;padding-bottom:12px}
 #done{display:none}body.tool #done{display:block}body.tool #save,body.tool nav{display:none}
@@ -54,26 +52,25 @@ body.Text #panel{flex-direction:column;overflow:visible}.row{display:flex;gap:8p
 .row .dot{width:34px;height:34px;flex:none;border:3px solid #fff;padding:0}
 #opts{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:480px;margin:auto;max-height:85%;overflow:auto;background:#10201f;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
 #opts label{display:flex;justify-content:space-between;align-items:center;flex:none}#opts input{width:22px;height:22px}#opts textarea{min-height:70px;flex:none;border-radius:12px;padding:10px;font-size:16px}#opts select{font-size:15px;padding:6px;border-radius:8px}
-#capbar{position:relative;z-index:3;padding:8px 12px}#capbar textarea{width:100%;height:64px;border-radius:14px;border:1px solid #ffffff40;background:#000a;color:#fff;padding:10px 12px;font-size:16px;resize:none}
 body.post #play,body.post #time,body.post #line,body.post nav .vid,body.post .vonly{display:none!important}
-body.post main{top:70px;bottom:96px}body.post.tool main{bottom:230px}body.tool #capbar{display:none}body:not(.post) #capbar,body:not(.post) nav label.pho{display:none}
+body.post main{top:70px;bottom:20px}body.post.tool main{bottom:170px}body.post.tool.Text main{bottom:250px}body:not(.post) nav .pho{display:none!important}
 nav .pho{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;background:#0009}
-body.post #pick{top:auto;bottom:18%}
 #busy{position:fixed;inset:0;z-index:30;background:#000d;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
 </style>
 <div id="cam"><video id="live" playsinline muted autoplay></video><div id="camMsg" role="status"></div><button id="quit" aria-label="Close" style="top:14px;left:14px" hidden>✕</button><button id="write" style="top:14px;right:14px" hidden>✍️ Text / Photo post</button>
 <label id="gal" class="b">🖼 Gallery<input id="file" type="file" accept="video/*" hidden></label><button id="rec" aria-label="Record"></button><button id="flip">🔄</button></div>
 <header><button id="back" aria-label="Camera">✕</button><button id="play">Play</button><b id="title">Reels</b><button id="save" class="go">Export</button><button id="done" class="go">Done</button><button id="more" aria-label="Post settings" hidden>⋮</button></header>
-<div id="opts" hidden><textarea id="oCap" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label class="vonly">Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label>Sensitive content<input type="checkbox" id="oSens"></label><label>AI-generated or edited<input type="checkbox" id="oAi"></label><label>Allow comments<input type="checkbox" id="oCom" checked></label><label>Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Upload ஆகுது…</div>
-<main><canvas id="c" width="720" height="1280"></canvas><label id="pick" class="b" hidden>🖼 Photo சேர்<input type="file" accept="image/*" hidden></label></main>
+<div id="opts" hidden><textarea id="oCap" class="vonly" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label class="vonly">Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label>Sensitive content<input type="checkbox" id="oSens"></label><label>AI-generated or edited<input type="checkbox" id="oAi"></label><label>Allow comments<input type="checkbox" id="oCom" checked></label><label>Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Upload ஆகுது…</div>
+<main><canvas id="c" width="720" height="1280"></canvas></main>
 <div id="spacer"></div><div id="time"><span id="range">0.0 – 0.0 s</span><span id="msg" role="status"></span></div>
 <div id="line"><div id="sel"></div><div class="h" id="hs" aria-label="Start"></div><div class="h" id="he" aria-label="End"></div></div>
 <div id="panel"></div><div id="toast" role="status" style="position:absolute;left:0;right:0;top:70px;text-align:center;z-index:4;text-shadow:0 1px 6px #000"></div>
-<nav></nav><div id="capbar"></div>
+<nav></nav>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d'),v=document.createElement('video');
 v.playsInline=true;v.preload='auto';
-let post=false,img=null,file=null,coverT=null,shot=false,W=720,H=1280;
+const BGS=[['#14787A','#0B3B3C'],['#000000','#000000'],['#ffffff','#ffffff'],['#E8463C','#E8463C'],['#FFD21F','#FFD21F'],['#1E63D6','#1E63D6'],['#2E9E5B','#2E9E5B'],['#7B3FE4','#7B3FE4'],['#E0328C','#E0328C'],['#FF7A00','#E0328C'],['#1E63D6','#7B3FE4'],['#0F2027','#2C5364']];
+let post=false,bg=BGS[0],scale=1,file=null,coverT=null,shot=false,W=720,H=1280;
 let a=0,b=0,filter='none',speed=1,items=[],drag=null,rec=null,cover=null,sel=null,theme='',ac,dest;
 const music=new Audio();music.loop=true;
 const voice=new Audio(),vol=[1,1,1],gains=[];let rot=0,vrec=null;
@@ -81,8 +78,8 @@ function audio(){if(ac){ac.resume();return}ac=new AudioContext();dest=ac.createM
 const FILTERS={Normal:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.2)','90s':'sepia(.6) contrast(.9) brightness(1.1)',Mono:'grayscale(1)',Pop:'saturate(1.8) contrast(1.15)'};
 const STICK=[['செம்ம!','#E8463C'],['அடேங்கப்பா','#7B3FE4'],['நம்ம ஊரு','#147A7C'],['மாஸ்','#FF7A00'],['90’s Kid','#111'],['வணக்கம்','#1E63D6'],['❤️'],['🔥'],['😂']];
 let anim='';
-function add(t,bg,more){items.push(sel={...more,t,bg,anim,x:W/2,y:H*.3+items.length*90%(H*.5),s:bg?64:130})}
-function size(w,h){W=c.width=w;H=c.height=h}
+function add(t,bg,more){let s=bg?64:130;x.font="900 "+s+"px '"+((more&&more.font)||'Baloo Thambi 2')+"',sans-serif";s=Math.max(24,Math.min(s,s*W*.9/(x.measureText(t).width+50)));items.push(sel={...more,t,bg,anim,x:W/2,y:H*.3+items.length*90%(H*.5),s})}
+function size(w,h,k=1){W=w;H=h;scale=k;c.width=w*k;c.height=h*k}
 function btn(t,f,on){const e=document.createElement('button');e.textContent=t;if(on)e.className='on';e.onclick=f;$('panel').append(e);return e}
 const THEMES={'Plain':'Normal','VHS 1995':'90s','Film':'Mono','Thiruvizha':'Pop','Golden':'Warm'};
 const TABS={
@@ -94,43 +91,46 @@ const TABS={
  Speed:()=>[.5,1,1.5,2].forEach(s=>btn(s+'×',()=>{speed=v.playbackRate=s;show('Speed')},speed===s)),
  Sticker:()=>{STICK.forEach(([t,bg])=>{const e=btn(t,()=>add(t,bg));if(bg)e.style.cssText='background:'+bg+';border:3px solid #fff'});btn('Undo',()=>items.pop())},
  Text:textTool,
+ BG:()=>BGS.forEach((g,i)=>{const e=btn('',()=>{bg=g;show('BG')});e.setAttribute('aria-label','Background '+(i+1));e.style.cssText='flex:none;width:42px;height:42px;border-radius:50%;border:'+(bg===g?'4px solid #FFD21F':'2px solid #fff')+';background:linear-gradient(135deg,'+g[0]+','+g[1]+')'}),
  Sound:()=>['Video','Music','Voice'].forEach((n,i)=>{const l=document.createElement('label');l.textContent=n;l.style.cssText='flex:1;text-align:center';const r=document.createElement('input');r.type='range';r.min=0;r.max=1.5;r.step=.05;r.value=vol[i];r.style.width='100%';r.oninput=()=>{audio();vol[i]=+r.value;gains[i].gain.value=vol[i]};l.append(r);$('panel').append(l)}),
- Rotate:()=>{btn('↻ 90° திருப்பு',()=>{rot=(rot+90)%360});btn('Reset',()=>{rot=0})},
+ Rotate:()=>{const turn=d=>{const o=post&&(sel&&sel.img?sel:items.filter(i=>i.img).at(-1));if(post){if(!o){say('முதல்ல photo சேருங்க');return}o.turn=d?((o.turn||0)+d)%360:0}else rot=d?(rot+d)%360:0};btn('↻ 90° திருப்பு',()=>turn(90));btn('Reset',()=>turn(0))},
  Voice:()=>{btn(vrec?'⏹ நிறுத்து':'🎙️ Record',()=>vrec?stopVoice():startVoice(),!!vrec);if(voice.getAttribute('src'))btn('Voice நீக்கு',()=>{voice.pause();voice.removeAttribute('src');show('Voice')})},
  Cover:()=>{v.pause();const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.step=.05;r.value=v.currentTime;r.setAttribute('aria-label','Cover frame');r.oninput=()=>v.currentTime=+r.value;$('panel').append(r);btn('Cover ஆக்கு',()=>{cover=c.toDataURL('image/jpeg',.85);coverT=v.currentTime;say('Cover set')})}
 };
 let mode='';
 const say=t=>{$('msg').textContent=t;$('toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('toast').textContent='',2000)};
-function show(k){sel=['Sticker','Text','Animate'].includes(k)?sel:null;if(!post&&!v.videoWidth){say('முதல்ல video தேர்வு செய்யுங்க');return}mode=k;document.body.className='tool '+k+(k==='Trim'?' scrub':'');$('panel').innerHTML='';TABS[k]()}
-function home(){mode='';document.body.className='';$('panel').innerHTML='';drag=null}
+function show(k){sel=post||['Sticker','Text','Animate'].includes(k)?sel:null;if(!post&&!v.videoWidth){say('முதல்ல video தேர்வு செய்யுங்க');return}mode=k;document.body.className=(post?'post ':'')+'tool '+k+(k==='Trim'?' scrub':'');$('panel').innerHTML='';TABS[k]()}
+function home(){mode='';document.body.className=post?'post':'';$('panel').innerHTML='';drag=null}
 $('done').onclick=home;
-Object.keys(TABS).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.onclick=()=>show(k);if(!['Themes','Filter','Sticker','Text','Rotate'].includes(k))e.className='vid';document.querySelector('nav').append(e)});
-const photoBtn=document.createElement('label');photoBtn.className='b pho';photoBtn.textContent='Photo';
-const again=document.createElement('input');again.type='file';again.accept='image/*';again.hidden=true;photoBtn.append(again);document.querySelector('nav').prepend(photoBtn);
+Object.keys(TABS).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.onclick=()=>show(k);if(k==='BG')e.className='pho';else if(!['Themes','Filter','Sticker','Text','Rotate'].includes(k))e.className='vid';document.querySelector('nav').append(e)});
+const photoBtn=document.createElement('label');photoBtn.className='b pho';photoBtn.setAttribute('aria-label','Photo சேர்');photoBtn.textContent='Photo';
+const again=document.createElement('input');again.type='file';again.accept='image/*';again.hidden=true;photoBtn.append(again);document.querySelector('nav').prepend([...document.querySelectorAll('nav button')].find(e=>e.textContent==='BG'),photoBtn);
 function handles(){const d=v.duration||1,s=a/d*100,e=b/d*100;$('hs').style.left=s+'%';$('he').style.left=e+'%';$('sel').style.left=s+'%';$('sel').style.width=(e-s)+'%';$('range').textContent=a.toFixed(1)+' – '+b.toFixed(1)+' s'}
 ['hs','he'].forEach(id=>{const h=$(id);h.onpointerdown=e=>h.setPointerCapture(e.pointerId);h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId)||!v.duration)return;const r=$('line').getBoundingClientRect(),t=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*v.duration;if(id==='hs')a=Math.min(t,b-.5);else b=Math.max(t,a+.5);a=Math.max(0,a);v.pause();v.currentTime=id==='hs'?a:b;handles()}});
 const seek=t=>new Promise(r=>{v.onseeked=r;v.currentTime=t});
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
 const onPhoto=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f)};
-$('pick').querySelector('input').onchange=again.onchange=onPhoto;
-function fresh(){home();items=[];sel=null;rot=0;filter='none';theme='';anim='';speed=1;cover=null;coverT=null;file=null;img=null;voice.removeAttribute('src');music.pause();music.removeAttribute('src')}
-function setMode(p){post=p;$('title').textContent=p?'Post':'Reels';$('title').style.visibility=p?'hidden':'';document.body.classList.toggle('post',p);(p?$('capbar'):$('opts')).prepend($('oCap'))}
+again.onchange=onPhoto;
+function fresh(){home();items=[];sel=null;rot=0;filter='none';theme='';anim='';speed=1;cover=null;coverT=null;file=null;bg=BGS[0];voice.removeAttribute('src');music.pause();music.removeAttribute('src')}
+function setMode(p){post=p;$('title').textContent=p?'Post':'Reels';$('title').style.visibility=p?'hidden':'';document.body.classList.toggle('post',p);}
 /* photo / text post: same tools as video */
-function postMode(){closeCam();v.pause();v.removeAttribute('src');v.load();fresh();setMode(true);size(720,900);$('pick').hidden=false}
+function postMode(){closeCam();v.pause();v.removeAttribute('src');v.load();fresh();setMode(true);size(720,900,1.5)}
 async function loadPhoto(f){const i=new Image();i.src=URL.createObjectURL(f);try{await i.decode()}catch(_){say('இந்த photo open ஆகல');return}
- file=f;img=i;const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight));size(Math.round(i.naturalWidth*k),Math.round(i.naturalHeight*k));items=[];sel=null;rot=0;$('pick').hidden=true}
-async function load(f){closeCam();fresh();setMode(false);size(720,1280);$('pick').hidden=true;file=f;v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
+ home();const r=i.naturalWidth/i.naturalHeight,h=Math.min(H*.7,W*.9/r);
+ /* photos go under the text and stickers */
+ items.splice(items.filter(o=>o.img).length,0,sel={img:i,r,t:'',x:W/2,y:H/2,s:h/1.5})}
+async function load(f){closeCam();fresh();setMode(false);size(720,1280);file=f;v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
  await new Promise(r=>v.onloadeddata=r);
  if(!isFinite(v.duration)){await new Promise(r=>{v.ondurationchange=()=>{if(isFinite(v.duration))r()};v.currentTime=1e101});v.ondurationchange=null}a=0;b=v.duration;
  $('line').querySelectorAll('canvas').forEach(n=>n.remove());
  for(let i=0;i<7;i++){await seek(v.duration*(i+.5)/7);const t=document.createElement('canvas');t.width=90;t.height=108;const s=Math.max(90/v.videoWidth,108/v.videoHeight);t.getContext('2d').drawImage(v,(90-v.videoWidth*s)/2,(108-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);$('line').prepend(t);$('line').insertBefore(t,$('sel'))}
  await seek(0);handles()}
-function paint(){x.fillStyle='#000';x.fillRect(0,0,W,H);
- if(post){const turn=rot%180!==0;if(img){const iw=img.naturalWidth,ih=img.naturalHeight,s=Math.min(W/(turn?ih:iw),H/(turn?iw:ih));x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);x.filter=filter;x.drawImage(img,-iw*s/2,-ih*s/2,iw*s,ih*s);x.restore()}
-  else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#14787A');g.addColorStop(1,'#0B3B3C');x.save();x.filter=filter;x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}}
+function paint(){x.setTransform(scale,0,0,scale,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);
+ if(post){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,bg[0]);g.addColorStop(1,bg[1]);x.fillStyle=g;x.filter=filter;x.fillRect(0,0,W,H);x.filter='none'}
  if(!post&&v.videoWidth){const side=rot%180!==0,s=Math.min(W/(side?v.videoHeight:v.videoWidth),H/(side?v.videoWidth:v.videoHeight)),w=v.videoWidth*s,h=v.videoHeight*s;x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);x.filter=filter;x.drawImage(v,-w/2,-h/2,w,h);x.restore()}
- for(const o of items){const T=performance.now()/1000,dy=o.anim==='b'?-Math.abs(Math.sin(T*4))*40:0,k=o.anim==='p'?1+Math.sin(T*6)*.1:1,r=o.anim==='s'?Math.sin(T*3)*.18:0;x.save();x.translate(o.x,o.y+dy);x.rotate(r);x.scale(k,k);x.translate(-o.x,-o.y);x.font=(o.font==='Kavivanar'||o.font==='Pavanam'?'400 ':'900 ')+o.s+"px '"+(o.font||'Baloo Thambi 2')+"',sans-serif";x.textAlign='center';x.textBaseline='middle';o.w=x.measureText(o.t).width+50;
-  if(o.st){text(o)}else{if(o.bg){x.fillStyle=o.bg;x.strokeStyle='#fff';x.lineWidth=10;x.shadowColor='#0008';x.shadowBlur=20;x.beginPath();x.roundRect(o.x-o.w/2,o.y-o.s*.75,o.w,o.s*1.5,28);x.fill();x.shadowBlur=0;x.stroke()}
+ for(const o of items){const T=performance.now()/1000,dy=o.anim==='b'?-Math.abs(Math.sin(T*4))*40:0,k=o.anim==='p'?1+Math.sin(T*6)*.1:1,r=o.anim==='s'?Math.sin(T*3)*.18:0;x.save();x.translate(o.x,o.y+dy);x.rotate(r);x.scale(k,k);x.translate(-o.x,-o.y);x.font=(o.font==='Kavivanar'||o.font==='Pavanam'?'400 ':'900 ')+o.s+"px '"+(o.font||'Baloo Thambi 2')+"',sans-serif";x.textAlign='center';x.textBaseline='middle';o.w=o.img?o.s*1.5*o.r:x.measureText(o.t).width+50;
+  if(o.img){const h=o.s*1.5,q=(o.turn||0)%180!==0;o.w=q?h:h*o.r;x.translate(o.x,o.y);x.rotate((o.turn||0)*Math.PI/180);x.filter=filter;x.drawImage(o.img,-h*o.r/2,-h/2,h*o.r,h)}
+  else if(o.st){text(o)}else{if(o.bg){x.fillStyle=o.bg;x.strokeStyle='#fff';x.lineWidth=10;x.shadowColor='#0008';x.shadowBlur=20;x.beginPath();x.roundRect(o.x-o.w/2,o.y-o.s*.75,o.w,o.s*1.5,28);x.fill();x.shadowBlur=0;x.stroke()}
   x.fillStyle='#fff';x.fillText(o.t,o.x,o.y)}x.restore()}
  if(theme==='VHS 1995'){x.fillStyle='#0002';for(let y=0;y<H;y+=8)x.fillRect(0,y,W,3);x.font='bold 40px monospace';x.textAlign='left';x.fillStyle='#fff';x.fillText('PLAY ▶',36,70);x.fillStyle='#FFD21F';x.fillText('31.12.1995'+(post?'':'  '+v.currentTime.toFixed(1)),36,H-60)}
  if(theme==='Film'){x.fillStyle='#000';x.fillRect(0,0,56,H);x.fillRect(W-56,0,56,H);x.fillStyle='#eee';for(let y=20;y<H;y+=70){x.fillRect(14,y,28,38);x.fillRect(W-42,y,28,38)}}
@@ -142,17 +142,18 @@ function draw(){paint();
  if(!v.paused&&v.currentTime>=b){if(rec)rec.stop(),v.pause();else v.currentTime=a}
  $('play').textContent=v.paused?'Play':'Pause';requestAnimationFrame(draw)}
 const pt=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return[(e.clientX-r.left-(r.width-W*s)/2)/s,(e.clientY-r.top-(r.height-H*s)/2)/s]};
-const editable=()=>['','Sticker','Text','Animate'].includes(mode);
-const bounds=o=>[o.x-o.w/2-12,o.y-o.s*.75-12,o.x+o.w/2+12,o.y+o.s*.75+12];
+const editable=()=>post||['','Sticker','Text','Animate'].includes(mode);
+const half=o=>o.img&&(o.turn||0)%180?o.s*.75*o.r:o.s*.75;
+const bounds=o=>[o.x-o.w/2-12,o.y-half(o)-12,o.x+o.w/2+12,o.y+half(o)+12];
 const knobs=o=>{const[L,T,R,B]=bounds(o),cl=(n,hi)=>Math.max(34,Math.min(hi-34,n));return{del:[cl(R,W),cl(T,H)],size:[cl(R,W),cl(B,H)]}};
 function knob(px,py,t,col){x.fillStyle=col;x.beginPath();x.arc(px,py,30,0,7);x.fill();x.fillStyle='#fff';x.font='bold 32px sans-serif';x.textAlign='center';x.fillText(t,px,py)}
 const near=(px,py,qx,qy)=>Math.hypot(px-qx,py-qy)<45;
 c.onpointerdown=e=>{if(!editable())return;const[px,py]=pt(e);drag=null;
  if(sel){const K=knobs(sel);if(near(px,py,...K.del)){items.splice(items.indexOf(sel),1);sel=null;return}
   if(near(px,py,...K.size))drag={o:sel,size:sel.s,d:Math.hypot(px-sel.x,py-sel.y)}}
- if(!drag){sel=[...items].reverse().find(o=>Math.abs(px-o.x)<o.w/2&&Math.abs(py-o.y)<o.s)||null;if(sel)drag={o:sel,dx:px-sel.x,dy:py-sel.y}}
+ if(!drag){sel=[...items].reverse().find(o=>Math.abs(px-o.x)<o.w/2&&Math.abs(py-o.y)<(o.img?half(o):o.s))||null;if(sel)drag={o:sel,dx:px-sel.x,dy:py-sel.y}}
  if(drag)c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(!drag)return;const[px,py]=pt(e),o=drag.o;if(drag.d)o.s=Math.max(24,Math.min(300,drag.size*Math.hypot(px-o.x,py-o.y)/drag.d));else{o.x=px-drag.dx;o.y=py-drag.dy}};
+c.onpointermove=e=>{if(!drag)return;const[px,py]=pt(e),o=drag.o;if(drag.d)o.s=Math.max(24,Math.min(o.img?1600:300,drag.size*Math.hypot(px-o.x,py-o.y)/drag.d));else{o.x=px-drag.dx;o.y=py-drag.dy}};
 c.onpointerup=c.onpointercancel=()=>drag=null;
 let ts={st:'Box',font:'Baloo Thambi 2',col:'#FFD21F'};
 function text(o){const{st,col}=o,dark=col==='#000000'?'#fff':'#000';
@@ -178,7 +179,7 @@ async function openCam(){v.pause();$('cam').hidden=false;if(stream)stream.getTra
 $('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));cr=new MediaRecorder(stream,mt?{mimeType:mt}:{});cr.ondataavailable=e=>parts.push(e.data);
  cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);const type=(cr.mimeType||'video/webm').split(';')[0];load(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
 $('flip').onclick=()=>{if(cr&&cr.state==='recording')return;facing=facing==='user'?'environment':'user';openCam()};
-$('back').onclick=()=>{if(!rec){fresh();setMode(false);$('pick').hidden=true;v.removeAttribute('src');v.load();openCam()}};
+$('back').onclick=()=>{if(!rec){fresh();setMode(false);v.removeAttribute('src');v.load();openCam()}};
 $('play').onclick=()=>{if(!v.src||rec)return;if(v.paused){audio();if(v.currentTime<a||v.currentTime>=b-.1)v.currentTime=a;v.playbackRate=speed;v.play()}else v.pause()};
 const host=window.parent!==window&&window.parent.YAUStudio;
 const busy=t=>{$('busy').textContent=t;$('busy').hidden=!t};
@@ -198,19 +199,19 @@ function snapshot(){return new Promise(r=>{shot=true;paint();shot=false;c.toBlob
 function download(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click()}
 let sending=false;
 $('save').onclick=async()=>{if(sending||rec)return;
- const text=$('oCap').value.trim();
+ const text=post?'':$('oCap').value.trim();
  if(!post&&!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}
- if(post&&!img&&!items.length&&!text){say('Text எழுதுங்க, இல்லை photo சேருங்க');return}
+ if(post&&!items.length){say('Text எழுதுங்க, இல்லை photo சேருங்க');return}
  sending=true;$('opts').hidden=true;v.pause();home();
  try{let out=null,from=0,cv=null;
-  if(post){if(img&&plain())out=file;else if(img||items.length)out=await snapshot()}
+  if(post)out=await snapshot();
   else{if(!window.MediaRecorder&&!untouched())throw new Error('இந்த browser-ல் edit export இல்லை');
    if(untouched()){out=file;cv=coverT}
    else{if(host){from=50;progress(0)}else say('Export ஆகுது…');out=await record(p=>host&&progress(Math.max(0,Math.min(50,p/2))));cv=coverT===null?null:Math.max(0,(coverT-a)/speed)}}
   if(!host){if(out)download(out);return}
   progress(from);
-  await host.post(out,{text,vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked,coverT:cv},p=>progress(from+p*(100-from)/100));
-  try{localStorage.removeItem('yau_post_draft')}catch(_){}
+  await host.post(out,{text,words:post?items.map(o=>o.t).join(' '):'',vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked,coverT:cv},p=>progress(from+p*(100-from)/100));
+  if(!post)try{localStorage.removeItem('yau_post_draft')}catch(_){}
   busy('Post ஆச்சு ✓');setTimeout(()=>host.close(),700);return}
  catch(e){busy('');say(e.message||'Post ஆகல');$('msg').textContent=e.message||''}
  sending=false};

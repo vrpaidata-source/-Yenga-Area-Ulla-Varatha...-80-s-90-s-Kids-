@@ -54,28 +54,35 @@ body.Text #panel{flex-direction:column;overflow:visible}.row{display:flex;gap:8p
 .row .dot{width:34px;height:34px;flex:none;border:3px solid #fff;padding:0}
 #opts{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:480px;margin:auto;max-height:85%;overflow:auto;background:#10201f;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
 #opts label{display:flex;justify-content:space-between;align-items:center;flex:none}#opts input{width:22px;height:22px}#opts textarea{min-height:70px;flex:none;border-radius:12px;padding:10px;font-size:16px}#opts select{font-size:15px;padding:6px;border-radius:8px}
-#busy{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+#capbar{position:relative;z-index:3;padding:8px 12px}#capbar textarea{width:100%;height:64px;border-radius:14px;border:1px solid #ffffff40;background:#000a;color:#fff;padding:10px 12px;font-size:16px;resize:none}
+body.post #play,body.post #time,body.post #line,body.post nav .vid,body.post .vonly{display:none!important}
+body.post main{top:70px;bottom:96px}body.post.tool main{bottom:230px}body.tool #capbar{display:none}body:not(.post) #capbar,body:not(.post) nav label.pho{display:none}
+nav .pho{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;background:#0009}
+body.post #pick{top:auto;bottom:18%}
+#busy{position:fixed;inset:0;z-index:30;background:#000d;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
 </style>
 <div id="cam"><video id="live" playsinline muted autoplay></video><div id="camMsg" role="status"></div><button id="quit" aria-label="Close" style="top:14px;left:14px" hidden>✕</button><button id="write" style="top:14px;right:14px" hidden>✍️ Text / Photo post</button>
 <label id="gal" class="b">🖼 Gallery<input id="file" type="file" accept="video/*" hidden></label><button id="rec" aria-label="Record"></button><button id="flip">🔄</button></div>
-<header><button id="back" aria-label="Camera">✕</button><button id="play">Play</button><b>Reels</b><button id="save" class="go">Export</button><button id="done" class="go">Done</button><button id="more" aria-label="Post settings" hidden>⋮</button></header>
-<div id="opts" hidden><textarea id="oCap" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label>Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label>Sensitive content<input type="checkbox" id="oSens"></label><label>AI-generated or edited<input type="checkbox" id="oAi"></label><label>Allow comments<input type="checkbox" id="oCom" checked></label><label>Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Video தயாராகுது…</div>
-<main><canvas id="c" width="720" height="1280"></canvas></main>
+<header><button id="back" aria-label="Camera">✕</button><button id="play">Play</button><b id="title">Reels</b><button id="save" class="go">Export</button><button id="done" class="go">Done</button><button id="more" aria-label="Post settings" hidden>⋮</button></header>
+<div id="opts" hidden><textarea id="oCap" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label class="vonly">Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label>Sensitive content<input type="checkbox" id="oSens"></label><label>AI-generated or edited<input type="checkbox" id="oAi"></label><label>Allow comments<input type="checkbox" id="oCom" checked></label><label>Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Upload ஆகுது…</div>
+<main><canvas id="c" width="720" height="1280"></canvas><label id="pick" class="b" hidden>🖼 Photo சேர்<input type="file" accept="image/*" hidden></label></main>
 <div id="spacer"></div><div id="time"><span id="range">0.0 – 0.0 s</span><span id="msg" role="status"></span></div>
 <div id="line"><div id="sel"></div><div class="h" id="hs" aria-label="Start"></div><div class="h" id="he" aria-label="End"></div></div>
 <div id="panel"></div><div id="toast" role="status" style="position:absolute;left:0;right:0;top:70px;text-align:center;z-index:4;text-shadow:0 1px 6px #000"></div>
-<nav></nav>
+<nav></nav><div id="capbar"></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d'),v=document.createElement('video');
 v.playsInline=true;v.preload='auto';
+let post=false,img=null,file=null,coverT=null,shot=false,W=720,H=1280;
 let a=0,b=0,filter='none',speed=1,items=[],drag=null,rec=null,cover=null,sel=null,theme='',ac,dest;
 const music=new Audio();music.loop=true;
 const voice=new Audio(),vol=[1,1,1],gains=[];let rot=0,vrec=null;
-let mon;function audio(){if(ac){ac.resume();return}ac=new AudioContext();mon=ac.createGain();mon.connect(ac.destination);dest=ac.createMediaStreamDestination();[v,music,voice].forEach((m,i)=>{const n=ac.createMediaElementSource(m),g=gains[i]=ac.createGain();g.gain.value=vol[i];n.connect(g);g.connect(mon);g.connect(dest)})}
+function audio(){if(ac){ac.resume();return}ac=new AudioContext();dest=ac.createMediaStreamDestination();[v,music,voice].forEach((m,i)=>{const n=ac.createMediaElementSource(m),g=gains[i]=ac.createGain();g.gain.value=vol[i];n.connect(g);g.connect(ac.destination);g.connect(dest)})}
 const FILTERS={Normal:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.2)','90s':'sepia(.6) contrast(.9) brightness(1.1)',Mono:'grayscale(1)',Pop:'saturate(1.8) contrast(1.15)'};
 const STICK=[['செம்ம!','#E8463C'],['அடேங்கப்பா','#7B3FE4'],['நம்ம ஊரு','#147A7C'],['மாஸ்','#FF7A00'],['90’s Kid','#111'],['வணக்கம்','#1E63D6'],['❤️'],['🔥'],['😂']];
 let anim='';
-function add(t,bg,more){items.push(sel={...more,t,bg,anim,x:360,y:400+items.length*90%600,s:bg?64:130})}
+function add(t,bg,more){items.push(sel={...more,t,bg,anim,x:W/2,y:H*.3+items.length*90%(H*.5),s:bg?64:130})}
+function size(w,h){W=c.width=w;H=c.height=h}
 function btn(t,f,on){const e=document.createElement('button');e.textContent=t;if(on)e.className='on';e.onclick=f;$('panel').append(e);return e}
 const THEMES={'Plain':'Normal','VHS 1995':'90s','Film':'Mono','Thiruvizha':'Pop','Golden':'Warm'};
 const TABS={
@@ -90,40 +97,54 @@ const TABS={
  Sound:()=>['Video','Music','Voice'].forEach((n,i)=>{const l=document.createElement('label');l.textContent=n;l.style.cssText='flex:1;text-align:center';const r=document.createElement('input');r.type='range';r.min=0;r.max=1.5;r.step=.05;r.value=vol[i];r.style.width='100%';r.oninput=()=>{audio();vol[i]=+r.value;gains[i].gain.value=vol[i]};l.append(r);$('panel').append(l)}),
  Rotate:()=>{btn('↻ 90° திருப்பு',()=>{rot=(rot+90)%360});btn('Reset',()=>{rot=0})},
  Voice:()=>{btn(vrec?'⏹ நிறுத்து':'🎙️ Record',()=>vrec?stopVoice():startVoice(),!!vrec);if(voice.getAttribute('src'))btn('Voice நீக்கு',()=>{voice.pause();voice.removeAttribute('src');show('Voice')})},
- Cover:()=>{v.pause();const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.step=.05;r.value=v.currentTime;r.setAttribute('aria-label','Cover frame');r.oninput=()=>v.currentTime=+r.value;$('panel').append(r);btn('Cover ஆக்கு',()=>{cover=c.toDataURL('image/jpeg',.85);say('Cover set')})}
+ Cover:()=>{v.pause();const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.step=.05;r.value=v.currentTime;r.setAttribute('aria-label','Cover frame');r.oninput=()=>v.currentTime=+r.value;$('panel').append(r);btn('Cover ஆக்கு',()=>{cover=c.toDataURL('image/jpeg',.85);coverT=v.currentTime;say('Cover set')})}
 };
 let mode='';
 const say=t=>{$('msg').textContent=t;$('toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('toast').textContent='',2000)};
-function show(k){sel=['Sticker','Text','Animate'].includes(k)?sel:null;if(!v.videoWidth){say('முதல்ல video தேர்வு செய்யுங்க');return}mode=k;document.body.className='tool '+k+(k==='Trim'?' scrub':'');$('panel').innerHTML='';TABS[k]()}
+function show(k){sel=['Sticker','Text','Animate'].includes(k)?sel:null;if(!post&&!v.videoWidth){say('முதல்ல video தேர்வு செய்யுங்க');return}mode=k;document.body.className='tool '+k+(k==='Trim'?' scrub':'');$('panel').innerHTML='';TABS[k]()}
 function home(){mode='';document.body.className='';$('panel').innerHTML='';drag=null}
 $('done').onclick=home;
-Object.keys(TABS).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.onclick=()=>show(k);document.querySelector('nav').append(e)});
+Object.keys(TABS).forEach(k=>{const e=document.createElement('button');e.textContent=k;e.onclick=()=>show(k);if(!['Themes','Filter','Sticker','Text','Rotate'].includes(k))e.className='vid';document.querySelector('nav').append(e)});
+const photoBtn=document.createElement('label');photoBtn.className='b pho';photoBtn.textContent='Photo';
+const again=document.createElement('input');again.type='file';again.accept='image/*';again.hidden=true;photoBtn.append(again);document.querySelector('nav').prepend(photoBtn);
 function handles(){const d=v.duration||1,s=a/d*100,e=b/d*100;$('hs').style.left=s+'%';$('he').style.left=e+'%';$('sel').style.left=s+'%';$('sel').style.width=(e-s)+'%';$('range').textContent=a.toFixed(1)+' – '+b.toFixed(1)+' s'}
 ['hs','he'].forEach(id=>{const h=$(id);h.onpointerdown=e=>h.setPointerCapture(e.pointerId);h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId)||!v.duration)return;const r=$('line').getBoundingClientRect(),t=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*v.duration;if(id==='hs')a=Math.min(t,b-.5);else b=Math.max(t,a+.5);a=Math.max(0,a);v.pause();v.currentTime=id==='hs'?a:b;handles()}});
 const seek=t=>new Promise(r=>{v.onseeked=r;v.currentTime=t});
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
-async function load(f){closeCam();home();v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
+const onPhoto=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f)};
+$('pick').querySelector('input').onchange=again.onchange=onPhoto;
+function fresh(){home();items=[];sel=null;rot=0;filter='none';theme='';anim='';speed=1;cover=null;coverT=null;file=null;img=null;voice.removeAttribute('src');music.pause();music.removeAttribute('src')}
+function setMode(p){post=p;$('title').textContent=p?'Post':'Reels';$('title').style.visibility=p?'hidden':'';document.body.classList.toggle('post',p);(p?$('capbar'):$('opts')).prepend($('oCap'))}
+/* photo / text post: same tools as video */
+function postMode(){closeCam();v.pause();v.removeAttribute('src');v.load();fresh();setMode(true);size(720,900);$('pick').hidden=false}
+async function loadPhoto(f){const i=new Image();i.src=URL.createObjectURL(f);try{await i.decode()}catch(_){say('இந்த photo open ஆகல');return}
+ file=f;img=i;const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight));size(Math.round(i.naturalWidth*k),Math.round(i.naturalHeight*k));items=[];sel=null;rot=0;$('pick').hidden=true}
+async function load(f){closeCam();fresh();setMode(false);size(720,1280);$('pick').hidden=true;file=f;v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
  await new Promise(r=>v.onloadeddata=r);
- if(!isFinite(v.duration)){await new Promise(r=>{v.ondurationchange=()=>{if(isFinite(v.duration))r()};v.currentTime=1e101});v.ondurationchange=null}a=0;b=v.duration;items=[];sel=null;rot=0;voice.removeAttribute('src');
+ if(!isFinite(v.duration)){await new Promise(r=>{v.ondurationchange=()=>{if(isFinite(v.duration))r()};v.currentTime=1e101});v.ondurationchange=null}a=0;b=v.duration;
  $('line').querySelectorAll('canvas').forEach(n=>n.remove());
  for(let i=0;i<7;i++){await seek(v.duration*(i+.5)/7);const t=document.createElement('canvas');t.width=90;t.height=108;const s=Math.max(90/v.videoWidth,108/v.videoHeight);t.getContext('2d').drawImage(v,(90-v.videoWidth*s)/2,(108-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);$('line').prepend(t);$('line').insertBefore(t,$('sel'))}
  await seek(0);handles()}
-function draw(){x.fillStyle='#000';x.fillRect(0,0,720,1280);
- if(v.videoWidth){const side=rot%180!==0,s=Math.min(720/(side?v.videoHeight:v.videoWidth),1280/(side?v.videoWidth:v.videoHeight)),w=v.videoWidth*s,h=v.videoHeight*s;x.save();x.translate(360,640);x.rotate(rot*Math.PI/180);x.filter=filter;x.drawImage(v,-w/2,-h/2,w,h);x.restore()}
+function paint(){x.fillStyle='#000';x.fillRect(0,0,W,H);
+ if(post){const turn=rot%180!==0;if(img){const iw=img.naturalWidth,ih=img.naturalHeight,s=Math.min(W/(turn?ih:iw),H/(turn?iw:ih));x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);x.filter=filter;x.drawImage(img,-iw*s/2,-ih*s/2,iw*s,ih*s);x.restore()}
+  else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#14787A');g.addColorStop(1,'#0B3B3C');x.save();x.filter=filter;x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}}
+ if(!post&&v.videoWidth){const side=rot%180!==0,s=Math.min(W/(side?v.videoHeight:v.videoWidth),H/(side?v.videoWidth:v.videoHeight)),w=v.videoWidth*s,h=v.videoHeight*s;x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);x.filter=filter;x.drawImage(v,-w/2,-h/2,w,h);x.restore()}
  for(const o of items){const T=performance.now()/1000,dy=o.anim==='b'?-Math.abs(Math.sin(T*4))*40:0,k=o.anim==='p'?1+Math.sin(T*6)*.1:1,r=o.anim==='s'?Math.sin(T*3)*.18:0;x.save();x.translate(o.x,o.y+dy);x.rotate(r);x.scale(k,k);x.translate(-o.x,-o.y);x.font=(o.font==='Kavivanar'||o.font==='Pavanam'?'400 ':'900 ')+o.s+"px '"+(o.font||'Baloo Thambi 2')+"',sans-serif";x.textAlign='center';x.textBaseline='middle';o.w=x.measureText(o.t).width+50;
   if(o.st){text(o)}else{if(o.bg){x.fillStyle=o.bg;x.strokeStyle='#fff';x.lineWidth=10;x.shadowColor='#0008';x.shadowBlur=20;x.beginPath();x.roundRect(o.x-o.w/2,o.y-o.s*.75,o.w,o.s*1.5,28);x.fill();x.shadowBlur=0;x.stroke()}
   x.fillStyle='#fff';x.fillText(o.t,o.x,o.y)}x.restore()}
- if(theme==='VHS 1995'){x.fillStyle='#0002';for(let y=0;y<1280;y+=8)x.fillRect(0,y,720,3);x.font='bold 40px monospace';x.textAlign='left';x.fillStyle='#fff';x.fillText('PLAY ▶',36,70);x.fillStyle='#FFD21F';x.fillText('31.12.1995  '+v.currentTime.toFixed(1),36,1220)}
- if(theme==='Film'){x.fillStyle='#000';x.fillRect(0,0,56,1280);x.fillRect(664,0,56,1280);x.fillStyle='#eee';for(let y=20;y<1280;y+=70){x.fillRect(14,y,28,38);x.fillRect(678,y,28,38)}}
- if(theme==='Thiruvizha'){const n=performance.now()/200|0;for(let i=0;i<14;i++){x.fillStyle=['#FFD21F','#E8463C','#2EE6A6','#4DA3FF'][(i+n)%4];for(const y of[22,1258]){x.beginPath();x.arc(26+i*51.5,y,13,0,7);x.fill()}}}
- if(sel&&!rec&&editable()){const[L,T,R,B]=bounds(sel);x.setLineDash([14,10]);x.lineWidth=4;x.strokeStyle='#fff';x.strokeRect(L,T,R-L,B-T);x.setLineDash([]);const K=knobs(sel);knob(...K.del,'✕','#E8463C');knob(...K.size,'⤡','#1E63D6')}
+ if(theme==='VHS 1995'){x.fillStyle='#0002';for(let y=0;y<H;y+=8)x.fillRect(0,y,W,3);x.font='bold 40px monospace';x.textAlign='left';x.fillStyle='#fff';x.fillText('PLAY ▶',36,70);x.fillStyle='#FFD21F';x.fillText('31.12.1995'+(post?'':'  '+v.currentTime.toFixed(1)),36,H-60)}
+ if(theme==='Film'){x.fillStyle='#000';x.fillRect(0,0,56,H);x.fillRect(W-56,0,56,H);x.fillStyle='#eee';for(let y=20;y<H;y+=70){x.fillRect(14,y,28,38);x.fillRect(W-42,y,28,38)}}
+ if(theme==='Thiruvizha'){const n=performance.now()/200|0;for(let i=0;i<14;i++){x.fillStyle=['#FFD21F','#E8463C','#2EE6A6','#4DA3FF'][(i+n)%4];for(const y of[22,H-22]){x.beginPath();x.arc(26+i*(W-52)/13,y,13,0,7);x.fill()}}}
+ if(sel&&!rec&&!shot&&editable()){const[L,T,R,B]=bounds(sel);x.setLineDash([14,10]);x.lineWidth=4;x.strokeStyle='#fff';x.strokeRect(L,T,R-L,B-T);x.setLineDash([]);const K=knobs(sel);knob(...K.del,'✕','#E8463C');knob(...K.size,'⤡','#1E63D6')}
+}
+function draw(){paint();
  if(v.paused)music.pause();else if(music.src&&music.paused)music.play().catch(()=>{});
  if(!v.paused&&v.currentTime>=b){if(rec)rec.stop(),v.pause();else v.currentTime=a}
  $('play').textContent=v.paused?'Play':'Pause';requestAnimationFrame(draw)}
-const pt=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/720,r.height/1280);return[(e.clientX-r.left-(r.width-720*s)/2)/s,(e.clientY-r.top-(r.height-1280*s)/2)/s]};
+const pt=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return[(e.clientX-r.left-(r.width-W*s)/2)/s,(e.clientY-r.top-(r.height-H*s)/2)/s]};
 const editable=()=>['','Sticker','Text','Animate'].includes(mode);
 const bounds=o=>[o.x-o.w/2-12,o.y-o.s*.75-12,o.x+o.w/2+12,o.y+o.s*.75+12];
-const knobs=o=>{const[L,T,R,B]=bounds(o),cl=(n,hi)=>Math.max(34,Math.min(hi-34,n));return{del:[cl(R,720),cl(T,1280)],size:[cl(R,720),cl(B,1280)]}};
+const knobs=o=>{const[L,T,R,B]=bounds(o),cl=(n,hi)=>Math.max(34,Math.min(hi-34,n));return{del:[cl(R,W),cl(T,H)],size:[cl(R,W),cl(B,H)]}};
 function knob(px,py,t,col){x.fillStyle=col;x.beginPath();x.arc(px,py,30,0,7);x.fill();x.fillStyle='#fff';x.font='bold 32px sans-serif';x.textAlign='center';x.fillText(t,px,py)}
 const near=(px,py,qx,qy)=>Math.hypot(px-qx,py-qy)<45;
 c.onpointerdown=e=>{if(!editable())return;const[px,py]=pt(e);drag=null;
@@ -152,21 +173,51 @@ function textTool(){const row=()=>{const d=document.createElement('div');d.class
 let stream,cr,facing='environment';
 function closeCam(){$('cam').hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
 async function openCam(){v.pause();$('cam').hidden=false;if(stream)stream.getTracks().forEach(t=>t.stop());$('camMsg').textContent='';
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});$('live').srcObject=stream}
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});if($('cam').hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('live').srcObject=s}
  catch(e){$('camMsg').textContent='Camera open ஆகல. Permission கொடுங்க, இல்லை Gallery-ல் தேர்வு செய்யுங்க.'}}
-$('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];cr=new MediaRecorder(stream);cr.ondataavailable=e=>parts.push(e.data);
- cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);load(new Blob(parts,{type:cr.mimeType}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
+$('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));cr=new MediaRecorder(stream,mt?{mimeType:mt}:{});cr.ondataavailable=e=>parts.push(e.data);
+ cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);const type=(cr.mimeType||'video/webm').split(';')[0];load(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
 $('flip').onclick=()=>{if(cr&&cr.state==='recording')return;facing=facing==='user'?'environment':'user';openCam()};
-$('back').onclick=()=>{if(!rec){home();openCam()}};
+$('back').onclick=()=>{if(!rec){fresh();setMode(false);$('pick').hidden=true;v.removeAttribute('src');v.load();openCam()}};
 $('play').onclick=()=>{if(!v.src||rec)return;if(v.paused){audio();if(v.currentTime<a||v.currentTime>=b-.1)v.currentTime=a;v.playbackRate=speed;v.play()}else v.pause()};
-$('save').onclick=async()=>{if(!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}if(rec)return;if(!window.MediaRecorder){$('msg').textContent='இந்த browser-ல் export இல்லை';return}
+const host=window.parent!==window&&window.parent.YAUStudio;
+const busy=t=>{$('busy').textContent=t;$('busy').hidden=!t};
+const progress=p=>busy('Upload ஆகுது… '+Math.round(p)+'%');
+/* nothing changed -> the original file goes straight up (the uploader compresses it in the browser) */
+const plain=()=>filter==='none'&&!items.length&&!rot&&!['VHS 1995','Film','Thiruvizha'].includes(theme);
+const untouched=()=>plain()&&speed===1&&!music.getAttribute('src')&&!voice.getAttribute('src')&&a<.05&&b>v.duration-.05&&vol[0]===1;
+function record(onPct){return new Promise(async(ok,no)=>{try{
  audio();v.pause();music.currentTime=0;await seek(a);const st=c.captureStream(30);
  dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
- const parts=[];const mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2';rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(MediaRecorder.isTypeSupported(mp4)&&{mimeType:mp4})});rec.ondataavailable=e=>parts.push(e.data);
- rec.onstop=()=>{v.pause();music.pause();mon.gain.value=1;const blob=new Blob(parts,{type:rec.mimeType}),l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='yau-video.'+(rec.mimeType.includes('mp4')?'mp4':'webm');if(host){$('busy').textContent='Post ஆகுது… இந்த screen-ல் இருங்க';host.done(blob,{text:$('oCap').value,vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked})}else l.click();rec=null;say('Export முடிந்தது')};
- say('Export ஆகுது…');if(host){$('opts').hidden=true;$('busy').hidden=false}v.playbackRate=speed;mon.gain.value=0;rec.start();v.play().catch(()=>rec.stop())};
-const host=window.parent!==window&&window.parent.YAUStudio;
-if(host){$('save').textContent='Post';$('more').hidden=false;$('more').onclick=()=>$('opts').hidden=!$('opts').hidden;$('oOk').onclick=()=>$('opts').hidden=true;for(const id of['quit','write'])$(id).hidden=false;$('quit').onclick=()=>{closeCam();host.close()};$('write').onclick=()=>{closeCam();host.write()}}
+ const parts=[],mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2';rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(MediaRecorder.isTypeSupported(mp4)&&{mimeType:mp4})});
+ const tick=setInterval(()=>onPct((v.currentTime-a)/(b-a)*100),300);
+ rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{clearInterval(tick);const type=(rec.mimeType||'video/webm').split(';')[0];rec=null;ok(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};
+ v.playbackRate=speed;rec.start();v.play().catch(()=>rec.stop())}catch(e){rec=null;no(e)}})}
+function snapshot(){return new Promise(r=>{shot=true;paint();shot=false;c.toBlob(bl=>r(new File([bl],'yau-photo.'+(bl.type==='image/webp'?'webp':bl.type==='image/png'?'png':'jpg'),{type:bl.type})),'image/webp',.85)})}
+function download(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click()}
+let sending=false;
+$('save').onclick=async()=>{if(sending||rec)return;
+ const text=$('oCap').value.trim();
+ if(!post&&!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}
+ if(post&&!img&&!items.length&&!text){say('Text எழுதுங்க, இல்லை photo சேருங்க');return}
+ sending=true;$('opts').hidden=true;v.pause();home();
+ try{let out=null,from=0,cv=null;
+  if(post){if(img&&plain())out=file;else if(img||items.length)out=await snapshot()}
+  else{if(!window.MediaRecorder&&!untouched())throw new Error('இந்த browser-ல் edit export இல்லை');
+   if(untouched()){out=file;cv=coverT}
+   else{if(host){from=50;progress(0)}else say('Export ஆகுது…');out=await record(p=>host&&progress(Math.max(0,Math.min(50,p/2))));cv=coverT===null?null:Math.max(0,(coverT-a)/speed)}}
+  if(!host){if(out)download(out);return}
+  progress(from);
+  await host.post(out,{text,vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked,coverT:cv},p=>progress(from+p*(100-from)/100));
+  try{localStorage.removeItem('yau_post_draft')}catch(_){}
+  busy('Post ஆச்சு ✓');setTimeout(()=>host.close(),700);return}
+ catch(e){busy('');say(e.message||'Post ஆகல');$('msg').textContent=e.message||''}
+ sending=false};
+try{$('oCap').value=localStorage.getItem('yau_post_draft')||''}catch(_){}
+$('oCap').oninput=()=>{try{localStorage.setItem('yau_post_draft',$('oCap').value)}catch(_){}};
+if(host){$('save').textContent='Post';$('more').hidden=false;$('more').onclick=()=>$('opts').hidden=!$('opts').hidden;$('oOk').onclick=()=>$('opts').hidden=true;for(const id of['quit','write'])$(id).hidden=false;$('quit').onclick=()=>{closeCam();host.close()}}
+$('write').onclick=postMode;
 v.onended=()=>{if(rec)rec.stop();else{v.currentTime=a;v.play()}};
 /* voice-over: plays along with the video, so it is included in the export */
 async function startVoice(){let m;try{m=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('Mic permission கொடுங்க');return}
@@ -180,9 +231,9 @@ $('done').addEventListener('click',stopVoice);
 v.addEventListener('play',()=>{if(!vrec&&voice.getAttribute('src')){voice.currentTime=Math.max(0,(v.currentTime-a)/speed);voice.play().catch(()=>{})}});
 v.addEventListener('pause',()=>voice.pause());
 /* camera countdown */
-let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:68px;right:14px';$('cam').append(tm);
+let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:16px;right:16px';$('cam').append(tm);
 tm.onclick=()=>{wait=wait===0?3:wait===3?10:0;tm.textContent='⏱ '+(wait?wait+'s':'Off')};
 const stopCount=()=>{clearInterval(count);count=null;$('camMsg').textContent=''};
 $('rec').onclick=()=>{if(count){stopCount();return}if(!wait||!stream||(cr&&cr.state==='recording'))return shoot();let n=wait;$('camMsg').textContent=n;count=setInterval(()=>{if($('cam').hidden){stopCount();return}if(--n){$('camMsg').textContent=n}else{stopCount();shoot()}},1000)};
-draw();openCam();
+draw();if(location.hash==='#post')postMode();else openCam();
 </script>

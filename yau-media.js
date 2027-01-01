@@ -70,7 +70,7 @@
     }
     if (!ui) {
       ui = document.createElement('div');
-      ui.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99999;background:#10282a;color:#fff;' +
+      ui.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#10282a;color:#fff;' +
         'border-radius:14px;padding:12px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)';
       ui.innerHTML = '<div class="t"></div><div style="height:6px;border-radius:4px;background:#ffffff33;margin-top:8px;overflow:hidden">' +
         '<div class="b" style="height:100%;width:0;background:#f5c518;transition:width .2s"></div></div>';
@@ -310,6 +310,12 @@
       v.preload = 'metadata';
       v.muted = true;
       v.onloadedmetadata = function () {
+        // Camera recordings (webm) report Infinity until the player seeks to the end.
+        if (v.duration === Infinity) {
+          v.ondurationchange = function () { if (isFinite(v.duration)) { v.ondurationchange = null; v.onloadedmetadata(); } };
+          v.currentTime = 1e101;
+          return;
+        }
         var info = { duration: Number(v.duration), width: Number(v.videoWidth), height: Number(v.videoHeight) };
         if (!isFinite(info.duration) || info.duration < STORY_MIN_S || !info.width || !info.height) {
           finish(fail('UNREADABLE'));

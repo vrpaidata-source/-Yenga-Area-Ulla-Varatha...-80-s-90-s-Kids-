@@ -54,7 +54,7 @@ body.Text #panel{flex-direction:column;overflow:visible}.row{display:flex;gap:8p
 .row .dot{width:34px;height:34px;flex:none;border:3px solid #fff;padding:0}
 #opts{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:480px;margin:auto;max-height:85%;overflow:auto;background:#10201f;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
 #opts label{display:flex;justify-content:space-between;align-items:center;flex:none}#opts input{width:22px;height:22px}#opts textarea{min-height:70px;flex:none;border-radius:12px;padding:10px;font-size:16px}#opts select{font-size:15px;padding:6px;border-radius:8px}
-#busy{position:fixed;inset:0;z-index:30;background:#000d;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+#busy{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
 </style>
 <div id="cam"><video id="live" playsinline muted autoplay></video><div id="camMsg" role="status"></div><button id="quit" aria-label="Close" style="top:14px;left:14px" hidden>✕</button><button id="write" style="top:14px;right:14px" hidden>✍️ Text / Photo post</button>
 <label id="gal" class="b">🖼 Gallery<input id="file" type="file" accept="video/*" hidden></label><button id="rec" aria-label="Record"></button><button id="flip">🔄</button></div>
@@ -71,7 +71,7 @@ v.playsInline=true;v.preload='auto';
 let a=0,b=0,filter='none',speed=1,items=[],drag=null,rec=null,cover=null,sel=null,theme='',ac,dest;
 const music=new Audio();music.loop=true;
 const voice=new Audio(),vol=[1,1,1],gains=[];let rot=0,vrec=null;
-function audio(){if(ac){ac.resume();return}ac=new AudioContext();dest=ac.createMediaStreamDestination();[v,music,voice].forEach((m,i)=>{const n=ac.createMediaElementSource(m),g=gains[i]=ac.createGain();g.gain.value=vol[i];n.connect(g);g.connect(ac.destination);g.connect(dest)})}
+let mon;function audio(){if(ac){ac.resume();return}ac=new AudioContext();mon=ac.createGain();mon.connect(ac.destination);dest=ac.createMediaStreamDestination();[v,music,voice].forEach((m,i)=>{const n=ac.createMediaElementSource(m),g=gains[i]=ac.createGain();g.gain.value=vol[i];n.connect(g);g.connect(mon);g.connect(dest)})}
 const FILTERS={Normal:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.2)','90s':'sepia(.6) contrast(.9) brightness(1.1)',Mono:'grayscale(1)',Pop:'saturate(1.8) contrast(1.15)'};
 const STICK=[['செம்ம!','#E8463C'],['அடேங்கப்பா','#7B3FE4'],['நம்ம ஊரு','#147A7C'],['மாஸ்','#FF7A00'],['90’s Kid','#111'],['வணக்கம்','#1E63D6'],['❤️'],['🔥'],['😂']];
 let anim='';
@@ -163,8 +163,8 @@ $('save').onclick=async()=>{if(!v.src){say('முதல்ல video தேர�
  audio();v.pause();music.currentTime=0;await seek(a);const st=c.captureStream(30);
  dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
  const parts=[];const mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2';rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(MediaRecorder.isTypeSupported(mp4)&&{mimeType:mp4})});rec.ondataavailable=e=>parts.push(e.data);
- rec.onstop=()=>{const blob=new Blob(parts,{type:rec.mimeType}),l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='yau-video.'+(rec.mimeType.includes('mp4')?'mp4':'webm');if(host){$('busy').textContent='Post ஆகுது… இந்த screen-ல் இருங்க';host.done(blob,{text:$('oCap').value,vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked})}else l.click();rec=null;say('Export முடிந்தது')};
- say('Export ஆகுது…');if(host){$('opts').hidden=true;$('busy').hidden=false}v.playbackRate=speed;rec.start();v.play().catch(()=>rec.stop())};
+ rec.onstop=()=>{v.pause();music.pause();mon.gain.value=1;const blob=new Blob(parts,{type:rec.mimeType}),l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='yau-video.'+(rec.mimeType.includes('mp4')?'mp4':'webm');if(host){$('busy').textContent='Post ஆகுது… இந்த screen-ல் இருங்க';host.done(blob,{text:$('oCap').value,vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked})}else l.click();rec=null;say('Export முடிந்தது')};
+ say('Export ஆகுது…');if(host){$('opts').hidden=true;$('busy').hidden=false}v.playbackRate=speed;mon.gain.value=0;rec.start();v.play().catch(()=>rec.stop())};
 const host=window.parent!==window&&window.parent.YAUStudio;
 if(host){$('save').textContent='Post';$('more').hidden=false;$('more').onclick=()=>$('opts').hidden=!$('opts').hidden;$('oOk').onclick=()=>$('opts').hidden=true;for(const id of['quit','write'])$(id).hidden=false;$('quit').onclick=()=>{closeCam();host.close()};$('write').onclick=()=>{closeCam();host.write()}}
 v.onended=()=>{if(rec)rec.stop();else{v.currentTime=a;v.play()}};
@@ -180,7 +180,7 @@ $('done').addEventListener('click',stopVoice);
 v.addEventListener('play',()=>{if(!vrec&&voice.getAttribute('src')){voice.currentTime=Math.max(0,(v.currentTime-a)/speed);voice.play().catch(()=>{})}});
 v.addEventListener('pause',()=>voice.pause());
 /* camera countdown */
-let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:16px;right:16px';$('cam').append(tm);
+let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:68px;right:14px';$('cam').append(tm);
 tm.onclick=()=>{wait=wait===0?3:wait===3?10:0;tm.textContent='⏱ '+(wait?wait+'s':'Off')};
 const stopCount=()=>{clearInterval(count);count=null;$('camMsg').textContent=''};
 $('rec').onclick=()=>{if(count){stopCount();return}if(!wait||!stream||(cr&&cr.state==='recording'))return shoot();let n=wait;$('camMsg').textContent=n;count=setInterval(()=>{if($('cam').hidden){stopCount();return}if(--n){$('camMsg').textContent=n}else{stopCount();shoot()}},1000)};

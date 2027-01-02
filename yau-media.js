@@ -493,9 +493,12 @@
     video.playsInline = true;
     video.preload = 'auto';
     video.playbackRate = PLAYBACK_RATE;
-    // IMPORTANT: attach to DOM. A detached video often draws BLACK frames on mobile.
-    video.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
+    // Android/iOS hardware decoders can return black frames when the source
+    // video is rendered in a 4x4 nearly-transparent element. Keep a real-sized
+    // decode surface attached to the document, off-screen, and fully opaque.
+    video.style.cssText = 'position:fixed;left:-10000px;top:0;width:640px;height:360px;opacity:1;pointer-events:none;z-index:-1;contain:strict';
     video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
     document.body.appendChild(video);
     video.src = url;
 
@@ -519,8 +522,31 @@
 
     try {
       await new Promise(function (res, rej) {
-        video.onloadeddata = res;
-        video.onerror = function () { rej(fail('UNREADABLE')); };
+        var readyTimer = setTimeout(function () { rej(fail('UNREADABLE')); }, 15000);
+        function ready() {
+          if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+          clearTimeout(readyTimer);
+          video.onloadeddata = null;
+          video.oncanplay = null;
+          res();
+        }
+        video.onloadeddata = ready;
+        video.oncanplay = ready;
+        video.onerror = function () { clearTimeout(readyTimer); rej(fail('UNREADABLE')); };
+        if (video.readyState >= 2) ready();
+      });
+
+      // Force the first decoded frame to be presented before the encoder starts.
+      await new Promise(function (res) {
+        var settled = false;
+        var timer = setTimeout(finish, 1200);
+        function finish() { if (settled) return; settled = true; clearTimeout(timer); res(); }
+        if (typeof video.requestVideoFrameCallback === 'function') {
+          video.requestVideoFrameCallback(function () { finish(); });
+        } else {
+          requestAnimationFrame(function () { requestAnimationFrame(finish); });
+        }
+        video.play().then(function () { video.pause(); video.currentTime = 0; }).catch(finish);
       });
 
       var firstMedia = null, lastMedia = -1, nextKeep = 0, frameCount = 0;
@@ -555,14 +581,10 @@
               var frame = null;
               // check for black frames on the direct path too
               if (sameSize && frameCount % 15 === 0) { g.drawImage(video, 0, 0, size.w, size.h); sampleLuma(); }
-              if (sameSize) {
-                try { frame = new VideoFrame(video, { timestamp: Math.round(rel * 1e6) }); } catch (e) { frame = null; }
-              }
-              if (!frame) {
-                g.drawImage(video, 0, 0, size.w, size.h);
-                if (frameCount % 15 === 0) sampleLuma();
-                frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
-              }
+              // Copy through canvas for consistent mobile GPU decoding.
+              g.drawImage(video, 0, 0, size.w, size.h);
+              if (frameCount % 15 === 0) sampleLuma();
+              frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
               venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
               if (lvenc && !lowFailed) {

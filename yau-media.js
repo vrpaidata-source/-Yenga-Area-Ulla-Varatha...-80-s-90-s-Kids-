@@ -31,6 +31,7 @@
   var LOW_SHORT_SIDE = 480;   // low rendition (slow networks)
   var LOW_VIDEO_BPS = 800000;
   var PLAYBACK_RATE = 1;                      // 1 = safest. 2 vachaa vegama aagum, aana frame drop aagalaam
+  var KEEP_ORIGINAL = true;                   // post videos are already compressed by the Studio; do not convert them a second time
   var SKIP_IF_ALREADY_SMALL = true;           // already kammi bitrate MP4 na compress pannaadhe
 
   // Quality floor: do not chase a file-size target below these bitrates.
@@ -383,6 +384,65 @@
     }
   }
 
+  // ====== safety checks: sound irundhu black screen varakkoodaadhu ======
+  // Only H.264 plays everywhere. Phones often record HEVC inside .mp4.
+  async function isH264(file) {
+    try {
+      var b = new Uint8Array(await file.arrayBuffer());
+      for (var i = 0; i + 20 < b.length; i++) {
+        // 'stsd' box -> first sample entry name
+        if (b[i] === 115 && b[i + 1] === 116 && b[i + 2] === 115 && b[i + 3] === 100) {
+          var name = String.fromCharCode(b[i + 16], b[i + 17], b[i + 18], b[i + 19]);
+          if (name === 'avc1' || name === 'avc3') return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  // Brightest of three frames (0-255). -1 = the picture cannot be decoded.
+  function pictureLevel(blob) {
+    return new Promise(function (resolve) {
+      var v = document.createElement('video'), url = URL.createObjectURL(blob), best = -1, at = [0.2, 0.5, 0.8], i = 0, over = false;
+      var timer = setTimeout(function () { end(); }, 15000);
+      function end() {
+        if (over) return; over = true; clearTimeout(timer);
+        v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url);
+        resolve(best);
+      }
+      function next() {
+        if (i >= at.length) return end();
+        v.currentTime = (isFinite(v.duration) ? v.duration : 2) * at[i++];
+      }
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
+      v.onerror = end;
+      v.onloadeddata = function () { if (!v.videoWidth) return end(); next(); };
+      v.onseeked = function () {
+        setTimeout(function () {
+          if (over) return;
+          try {
+            var c = document.createElement('canvas'); c.width = c.height = 32;
+            var g = c.getContext('2d', { willReadFrequently: true });
+            g.drawImage(v, 0, 0, 32, 32);
+            var d = g.getImageData(0, 0, 32, 32).data, max = 0;
+            for (var k = 0; k < d.length; k += 4) max = Math.max(max, (d[k] + d[k + 1] + d[k + 2]) / 3);
+            best = Math.max(best, max);
+          } catch (e) {}
+          next();
+        }, 100);
+      };
+      document.body.appendChild(v);
+      v.src = url;
+    });
+  }
+
+  // True when the converted video lost the picture that the source had.
+  async function lostPicture(out, sourceLevel) {
+    var level = await pictureLevel(out);
+    return level < 0 || (level < 24 && sourceLevel > 48);
+  }
+
   // ====== compression ======
   async function compress(file, info, targetBytes, onPct) {
     if (!window.Mp4Muxer) await loadScript(MUXER_SRC);
@@ -493,12 +553,9 @@
     video.playsInline = true;
     video.preload = 'auto';
     video.playbackRate = PLAYBACK_RATE;
-    // Android/iOS hardware decoders can return black frames when the source
-    // video is rendered in a 4x4 nearly-transparent element. Keep a real-sized
-    // decode surface attached to the document, off-screen, and fully opaque.
-    video.style.cssText = 'position:fixed;left:-10000px;top:0;width:640px;height:360px;opacity:1;pointer-events:none;z-index:-1;contain:strict';
+    // IMPORTANT: attach to DOM. A detached video often draws BLACK frames on mobile.
+    video.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
     video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
     document.body.appendChild(video);
     video.src = url;
 
@@ -522,31 +579,8 @@
 
     try {
       await new Promise(function (res, rej) {
-        var readyTimer = setTimeout(function () { rej(fail('UNREADABLE')); }, 15000);
-        function ready() {
-          if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
-          clearTimeout(readyTimer);
-          video.onloadeddata = null;
-          video.oncanplay = null;
-          res();
-        }
-        video.onloadeddata = ready;
-        video.oncanplay = ready;
-        video.onerror = function () { clearTimeout(readyTimer); rej(fail('UNREADABLE')); };
-        if (video.readyState >= 2) ready();
-      });
-
-      // Force the first decoded frame to be presented before the encoder starts.
-      await new Promise(function (res) {
-        var settled = false;
-        var timer = setTimeout(finish, 1200);
-        function finish() { if (settled) return; settled = true; clearTimeout(timer); res(); }
-        if (typeof video.requestVideoFrameCallback === 'function') {
-          video.requestVideoFrameCallback(function () { finish(); });
-        } else {
-          requestAnimationFrame(function () { requestAnimationFrame(finish); });
-        }
-        video.play().then(function () { video.pause(); video.currentTime = 0; }).catch(finish);
+        video.onloadeddata = res;
+        video.onerror = function () { rej(fail('UNREADABLE')); };
       });
 
       var firstMedia = null, lastMedia = -1, nextKeep = 0, frameCount = 0;
@@ -581,10 +615,14 @@
               var frame = null;
               // check for black frames on the direct path too
               if (sameSize && frameCount % 15 === 0) { g.drawImage(video, 0, 0, size.w, size.h); sampleLuma(); }
-              // Copy through canvas for consistent mobile GPU decoding.
-              g.drawImage(video, 0, 0, size.w, size.h);
-              if (frameCount % 15 === 0) sampleLuma();
-              frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
+              if (sameSize) {
+                try { frame = new VideoFrame(video, { timestamp: Math.round(rel * 1e6) }); } catch (e) { frame = null; }
+              }
+              if (!frame) {
+                g.drawImage(video, 0, 0, size.w, size.h);
+                if (frameCount % 15 === 0) sampleLuma();
+                frame = new VideoFrame(canvas, { timestamp: Math.round(rel * 1e6) });
+              }
               venc.encode(frame, { keyFrame: frameCount % (MAX_FPS * 2) === 0 });
               frame.close();
               if (lvenc && !lowFailed) {
@@ -769,10 +807,13 @@
       var outSize = outputSize(info.width, info.height);
       var targetBps = targetVideoBps(outSize.short);
       var isMp4 = /^video\/mp4$/i.test(file.type);
+      // Untouched originals are uploaded only when every device can show them.
+      var playsAnywhere = isMp4 && await isH264(file);
+      var sourceLevel = await pictureLevel(file);
       var isReelLen = info.duration < 60; // 59s kulla = Reel => compress, aana high-quality bitrate
       var belowFloor = sourceBps <= (minimumQualityBps(outSize.short) + AUDIO_BPS + 24000) * 1.15;
-      var alreadySmall = SKIP_IF_ALREADY_SMALL && isMp4 &&
-        belowFloor && file.size <= MAX_OUTPUT_BYTES &&
+      var alreadySmall = playsAnywhere &&
+        ((KEEP_ORIGINAL && kind === 'post') || (SKIP_IF_ALREADY_SMALL && belowFloor)) && file.size <= MAX_OUTPUT_BYTES &&
         Math.max(info.width, info.height) <= 1920 && Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
 
       var blob;
@@ -783,7 +824,7 @@
       } else {
         if (!canCompress()) {
           // On browsers without WebCodecs, preserve a compliant MP4 unchanged.
-          var canKeepOriginal = isMp4 &&
+          var canKeepOriginal = playsAnywhere &&
             file.size > 0 && file.size <= MAX_OUTPUT_BYTES &&
             Math.max(info.width, info.height) <= 1920 &&
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
@@ -801,7 +842,7 @@
 
         // Reel: 45% kuraikka bitrate quality floor-ku keezhe poguthu na (romba chinna video),
         // blurry aagaama original MP4-ai appadiye vachukko.
-        if (isMp4 && bitrateForTarget(targets[0], info.duration, true, outSize.short) === null &&
+        if (playsAnywhere && bitrateForTarget(targets[0], info.duration, true, outSize.short) === null &&
             file.size <= MAX_OUTPUT_BYTES && Math.max(info.width, info.height) <= 1920 &&
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE) {
           blob = file;
@@ -820,11 +861,13 @@
             console.warn('[YAU_MEDIA] compression attempt failed; trying safe fallback', encodeError);
           }
 
+          if (candidate && await lostPicture(candidate, sourceLevel)) candidate = null;
+
           if (
             candidate &&
             candidate.size > 0 &&
             candidate.size <= Math.min(MAX_OUTPUT_BYTES, Math.floor(targets[attempt] * 1.12)) &&
-            candidate.size < file.size
+            (candidate.size < file.size || !playsAnywhere)
           ) {
             blob = candidate;
             break;
@@ -843,14 +886,15 @@
           } catch (qualityError) {
             console.warn('[YAU_MEDIA] quality encode failed; trying safe fallback', qualityError);
           }
-          if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES && (!isMp4 || q.size < file.size)) blob = q;
+          if (q && await lostPicture(q, sourceLevel)) q = null;
+          if (q && q.size > 0 && q.size <= MAX_OUTPUT_BYTES && (!playsAnywhere || q.size < file.size)) blob = q;
         }
 
         if (!blob) {
           // Preserve the original audio/video bit-for-bit when browser-side re-encoding
           // cannot be completed. Only allow this safe fallback for an MP4 already
           // inside the Worker limit and within the supported display dimensions.
-          var originalMp4Safe = isMp4 &&
+          var originalMp4Safe = playsAnywhere &&
             file.size > 0 && file.size <= MAX_OUTPUT_BYTES &&
             Math.max(info.width, info.height) <= 1920 &&
             Math.min(info.width, info.height) <= MAX_SHORT_SIDE;
@@ -873,6 +917,7 @@
         ? { w: info.width, h: info.height }
         : outSize;
       var lowBlob = (blob !== file && blob.lowBlob && blob.lowBlob.size > 0) ? blob.lowBlob : null;
+      if (lowBlob && await lostPicture(lowBlob, sourceLevel)) lowBlob = null;
       var init = await api('/api/video/init', {
         media_kind: kind,
         duration_seconds: info.duration,
@@ -980,6 +1025,8 @@
 
   window.YAU_MEDIA = {
     uploadVideo: uploadVideo,
+    isH264: isH264,
+    lostPicture: async function (out, source) { return lostPicture(out, await pictureLevel(source)); },
     linkAsset: linkAsset,
     cancelAsset: cancelAsset,
     playUrl: playUrl,

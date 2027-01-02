@@ -55,14 +55,21 @@ body.Text #panel{flex-direction:column;overflow:visible}.row{display:flex;gap:8p
 body.post #play,body.post #time,body.post #line,body.post nav .vid,body.post .vonly{display:none!important}
 body.post main{top:70px;bottom:20px}body.post.tool main{bottom:170px}body.post.tool.Text main{bottom:250px}body:not(.post) nav .pho{display:none!important}
 nav .pho{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;background:#0009}
+#plain{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 14px 16px;overflow:auto}
+#plain textarea{flex:1;min-height:150px;width:100%;background:#fff;color:#111;border:0;border-radius:14px;padding:14px;font-size:18px;resize:none}
+#plain label.b{text-align:center;flex:none}
+#shot{position:relative;flex:none}#shot img{display:block;width:100%;max-height:40dvh;object-fit:contain;border-radius:14px}#shot button{position:absolute;top:8px;right:8px;border-radius:50%}
+body.plain main,body.plain nav,body.plain #play,body.plain #time,body.plain #line,body.plain #panel,body.plain #spacer,body.plain .vonly:not(#oCap),body:not(.plain) #plain{display:none!important}
+body.story .postonly,body.story #title{display:none!important}
 #busy{position:fixed;inset:0;z-index:30;background:#000d;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
 </style>
 <div id="cam"><video id="live" playsinline muted autoplay></video><div id="camMsg" role="status"></div><button id="quit" aria-label="Close" style="top:14px;left:14px" hidden>✕</button><button id="write" style="top:14px;right:14px" hidden>✍️ Text / Photo post</button>
 <label id="gal" class="b">🖼 Gallery<input id="file" type="file" accept="video/*" hidden></label><button id="rec" aria-label="Record"></button><button id="flip">🔄</button></div>
 <header><button id="back" aria-label="Camera">✕</button><button id="play">Play</button><b id="title">Reels</b><button id="save" class="go">Export</button><button id="done" class="go">Done</button><button id="more" aria-label="Post settings" hidden>⋮</button></header>
-<div id="opts" hidden><textarea id="oCap" class="vonly" maxlength="3000" placeholder="உங்க ஏரியால என்ன நடக்குது?"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label class="vonly">Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label>Sensitive content<input type="checkbox" id="oSens"></label><label>AI-generated or edited<input type="checkbox" id="oAi"></label><label>Allow comments<input type="checkbox" id="oCom" checked></label><label>Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Upload ஆகுது…</div>
+<div id="opts" hidden><textarea id="oCap" class="vonly" maxlength="3000" placeholder="எழுதுங்க…"></textarea><label>யார் பார்க்கலாம்<select id="oVis"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="followers">➕ Followers</option><option value="fav">⭐ Favourites</option><option value="me">🔒 Only me</option></select></label><label class="vonly postonly">Video post<select id="oType"><option value="feed">📝 Feed</option><option value="reel">🎞️ Reel</option></select></label><label class="postonly">Sensitive content<input type="checkbox" id="oSens"></label><label class="postonly">AI-generated or edited<input type="checkbox" id="oAi"></label><label class="postonly">Allow comments<input type="checkbox" id="oCom" checked></label><label class="postonly">Allow sharing<input type="checkbox" id="oShr" checked></label><button id="oOk" class="go">சரி</button></div><div id="busy" role="status" hidden>Upload ஆகுது…</div>
 <main><canvas id="c" width="720" height="1280"></canvas></main>
-<div id="spacer"></div><div id="time"><span id="range">0.0 – 0.0 s</span><span id="msg" role="status"></span></div>
+<div id="spacer"></div><div id="plain"><div id="shot" hidden><img id="shotImg" alt=""><button id="shotDel" aria-label="Photo நீக்கு">✕</button></div><label class="b">🖼 Photo<input id="plainFile" type="file" accept="image/*" hidden></label></div>
+<div id="time"><span id="range">0.0 – 0.0 s</span><span id="msg" role="status"></span></div>
 <div id="line"><div id="sel"></div><div class="h" id="hs" aria-label="Start"></div><div class="h" id="he" aria-label="End"></div></div>
 <div id="panel"></div><div id="toast" role="status" style="position:absolute;left:0;right:0;top:70px;text-align:center;z-index:4;text-shadow:0 1px 6px #000"></div>
 <nav></nav>
@@ -113,9 +120,13 @@ $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)}
 const onPhoto=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f)};
 again.onchange=onPhoto;
 function fresh(){home();items=[];sel=null;rot=0;filter='none';theme='';anim='';speed=1;cover=null;coverT=null;file=null;bg=BGS[0];voice.removeAttribute('src');music.pause();music.removeAttribute('src')}
-function setMode(p){post=p;$('title').textContent=p?'Post':'Reels';$('title').style.visibility=p?'hidden':'';document.body.classList.toggle('post',p);}
+let isPlain=false,pick=null;
+function setPick(f){pick=f;$('shot').hidden=!f;if(f)$('shotImg').src=URL.createObjectURL(f)}
+$('plainFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setPick(f)};$('shotDel').onclick=()=>setPick(null);
+function plainMode(){closeCam();fresh();setMode(false);isPlain=true;document.body.classList.add('plain');$('plain').prepend($('oCap'));$('title').style.visibility='hidden'}
+function setMode(p){post=p;isPlain=false;document.body.classList.remove('plain');$('opts').prepend($('oCap'));setPick(null);$('title').textContent=p?'Post':'Reels';$('title').style.visibility=p?'hidden':'';document.body.classList.toggle('post',p);}
 /* photo / text post: same tools as video */
-function postMode(){closeCam();v.pause();v.removeAttribute('src');v.load();fresh();setMode(true);size(720,900,1.5)}
+function storyMode(){closeCam();document.body.classList.add('story');$('save').textContent='Story';$('oVis').innerHTML='<option value="public">🌐 Public</option><option value="followers">➕ Followers</option><option value="private">🔒 Private (நான் மட்டும்)</option>';v.pause();v.removeAttribute('src');v.load();fresh();setMode(true);size(720,1280)}
 async function loadPhoto(f){const i=new Image();i.src=URL.createObjectURL(f);try{await i.decode()}catch(_){say('இந்த photo open ஆகல');return}
  home();const r=i.naturalWidth/i.naturalHeight,h=Math.min(H*.7,W*.9/r);
  /* photos go under the text and stickers */
@@ -181,7 +192,7 @@ async function openCam(){v.pause();$('cam').hidden=false;if(stream)stream.getTra
 $('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];const mt=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2'].find(m=>MediaRecorder.isTypeSupported(m));cr=new MediaRecorder(stream,mt?{mimeType:mt}:{});cr.ondataavailable=e=>parts.push(e.data);
  cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);const type=(cr.mimeType||'video/webm').split(';')[0];load(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
 $('flip').onclick=()=>{if(cr&&cr.state==='recording')return;facing=facing==='user'?'environment':'user';openCam()};
-$('back').onclick=()=>{if(!rec){fresh();setMode(false);v.removeAttribute('src');v.load();openCam()}};
+$('back').onclick=()=>{if(!rec){fresh();setMode(false);v.removeAttribute('src');v.load();if(document.body.classList.contains('story'))host.close();else openCam()}};
 $('play').onclick=()=>{if(!v.src||rec)return;if(v.paused){audio();if(v.currentTime<a||v.currentTime>=b-.1)v.currentTime=a;v.playbackRate=speed;v.play()}else v.pause()};
 const host=window.parent!==window&&window.parent.YAUStudio;
 const busy=t=>{$('busy').textContent=t;$('busy').hidden=!t};
@@ -214,11 +225,13 @@ function download(f){const l=document.createElement('a');l.href=URL.createObject
 let sending=false;
 $('save').onclick=async()=>{if(sending||rec)return;
  const text=post?'':$('oCap').value.trim();
- if(!post&&!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}
+ if(isPlain&&!text&&!pick){say('எதாவது எழுதுங்க, இல்லை photo சேருங்க');return}
+ if(!isPlain&&!post&&!v.src){say('முதல்ல video தேர்வு செய்யுங்க');return}
  if(post&&!items.length){say('Text எழுதுங்க, இல்லை photo சேருங்க');return}
  sending=true;$('opts').hidden=true;v.pause();home();
  try{let out=null,from=0,cv=null;
-  if(post)out=await snapshot();
+  if(isPlain)out=pick;
+  else if(post)out=await snapshot();
   else{if(!window.MediaRecorder&&!untouched())throw new Error('இந்த browser-ல் edit export இல்லை');
    const up=p=>host&&progress(Math.max(0,Math.min(50,p/2)));
    if(host){from=50;progress(0)}else say('Export ஆகுது…');
@@ -227,15 +240,17 @@ $('save').onclick=async()=>{if(sending||rec)return;
    else{out=await record(up);cv=coverT===null?null:Math.max(0,(coverT-a)/speed)}}
   if(!host){if(out)download(out);return}
   progress(from);
-  await host.post(out,{text,words:post?items.map(o=>o.t).join(' '):'',vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked,coverT:cv},p=>progress(from+p*(100-from)/100));
+  await host[post?'story':'post'](out,{text,words:post?items.map(o=>o.t).join(' '):'',vis:$('oVis').value,type:$('oType').value,sens:$('oSens').checked,ai:$('oAi').checked,com:$('oCom').checked,shr:$('oShr').checked,coverT:cv},p=>progress(from+p*(100-from)/100));
   if(!post)try{localStorage.removeItem('yau_post_draft')}catch(_){}
-  busy('Post ஆச்சு ✓');setTimeout(()=>host.close(),700);return}
+  busy(post?'Story சேர்ந்தது ✓':'Post ஆச்சு ✓');setTimeout(()=>host.close(),700);return}
  catch(e){busy('');say(e.message||'Post ஆகல');$('msg').textContent=e.message||''}
  sending=false};
 try{$('oCap').value=localStorage.getItem('yau_post_draft')||''}catch(_){}
 $('oCap').oninput=()=>{try{localStorage.setItem('yau_post_draft',$('oCap').value)}catch(_){}};
 if(host){$('save').textContent='Post';$('more').hidden=false;$('more').onclick=()=>$('opts').hidden=!$('opts').hidden;$('oOk').onclick=()=>$('opts').hidden=true;for(const id of['quit','write'])$(id).hidden=false;$('quit').onclick=()=>{closeCam();host.close()}}
-$('write').onclick=postMode;
+$('write').onclick=plainMode;
+/* story screen only: video stories use the normal story box */
+const sv=document.createElement('button');sv.textContent='Video';sv.className='pho';sv.onclick=()=>host.videoStory();document.querySelector('nav').append(sv);
 v.onended=()=>{if(rec)rec.stop();else{v.currentTime=a;v.play()}};
 /* voice-over: plays along with the video, so it is included in the export */
 async function startVoice(){let m;try{m=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('Mic permission கொடுங்க');return}
@@ -249,9 +264,9 @@ $('done').addEventListener('click',stopVoice);
 v.addEventListener('play',()=>{if(!vrec&&voice.getAttribute('src')){voice.currentTime=Math.max(0,(v.currentTime-a)/speed);voice.play().catch(()=>{})}});
 v.addEventListener('pause',()=>voice.pause());
 /* camera countdown */
-let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:16px;right:16px';$('cam').append(tm);
+let wait=0,count=null;const shoot=$('rec').onclick,tm=document.createElement('button');tm.textContent='⏱ Off';tm.style.cssText='top:78px;right:14px';$('cam').append(tm);
 tm.onclick=()=>{wait=wait===0?3:wait===3?10:0;tm.textContent='⏱ '+(wait?wait+'s':'Off')};
 const stopCount=()=>{clearInterval(count);count=null;$('camMsg').textContent=''};
 $('rec').onclick=()=>{if(count){stopCount();return}if(!wait||!stream||(cr&&cr.state==='recording'))return shoot();let n=wait;$('camMsg').textContent=n;count=setInterval(()=>{if($('cam').hidden){stopCount();return}if(--n){$('camMsg').textContent=n}else{stopCount();shoot()}},1000)};
-draw();if(location.hash==='#post')postMode();else openCam();
+draw();if(location.hash==='#story')storyMode();else if(location.hash==='#post')plainMode();else openCam();
 </script>

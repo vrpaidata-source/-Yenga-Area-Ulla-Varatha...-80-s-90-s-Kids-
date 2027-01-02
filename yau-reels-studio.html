@@ -68,7 +68,8 @@ nav .pho{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-i
 <nav></nav>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d'),v=document.createElement('video');
-v.playsInline=true;v.preload='auto';
+v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';document.body.append(v);
 const BGS=[['#14787A','#0B3B3C'],['#000000','#000000'],['#ffffff','#ffffff'],['#E8463C','#E8463C'],['#FFD21F','#FFD21F'],['#1E63D6','#1E63D6'],['#2E9E5B','#2E9E5B'],['#7B3FE4','#7B3FE4'],['#E0328C','#E0328C'],['#FF7A00','#E0328C'],['#1E63D6','#7B3FE4'],['#0F2027','#2C5364']];
 let post=false,bg=BGS[0],scale=1,file=null,coverT=null,shot=false,W=720,H=1280;
 let a=0,b=0,filter='none',speed=1,items=[],drag=null,rec=null,cover=null,sel=null,theme='',ac,dest;
@@ -121,6 +122,7 @@ async function loadPhoto(f){const i=new Image();i.src=URL.createObjectURL(f);try
  items.splice(items.filter(o=>o.img).length,0,sel={img:i,r,t:'',x:W/2,y:H/2,s:h/1.5})}
 async function load(f){closeCam();fresh();setMode(false);size(720,1280);file=f;v.src=URL.createObjectURL(f);v.onerror=()=>$('msg').textContent='இந்த video open ஆகல';
  await new Promise(r=>v.onloadeddata=r);
+ if(!v.videoWidth){say('இந்த video format-ஐ phone காட்ட முடியல. வேற video தேர்வு செய்யுங்க.');file=null;v.removeAttribute('src');v.load();return}
  if(!isFinite(v.duration)){await new Promise(r=>{v.ondurationchange=()=>{if(isFinite(v.duration))r()};v.currentTime=1e101});v.ondurationchange=null}a=0;b=v.duration;
  $('line').querySelectorAll('canvas').forEach(n=>n.remove());
  for(let i=0;i<7;i++){await seek(v.duration*(i+.5)/7);const t=document.createElement('canvas');t.width=90;t.height=108;const s=Math.max(90/v.videoWidth,108/v.videoHeight);t.getContext('2d').drawImage(v,(90-v.videoWidth*s)/2,(108-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);$('line').prepend(t);$('line').insertBefore(t,$('sel'))}
@@ -176,7 +178,7 @@ function closeCam(){$('cam').hidden=true;if(stream)stream.getTracks().forEach(t=
 async function openCam(){v.pause();$('cam').hidden=false;if(stream)stream.getTracks().forEach(t=>t.stop());$('camMsg').textContent='';
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});if($('cam').hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('live').srcObject=s}
  catch(e){$('camMsg').textContent='Camera open ஆகல. Permission கொடுங்க, இல்லை Gallery-ல் தேர்வு செய்யுங்க.'}}
-$('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));cr=new MediaRecorder(stream,mt?{mimeType:mt}:{});cr.ondataavailable=e=>parts.push(e.data);
+$('rec').onclick=()=>{if(cr&&cr.state==='recording'){cr.stop();return}if(!stream)return;const parts=[];const mt=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));cr=new MediaRecorder(stream,mt?{mimeType:mt}:{});cr.ondataavailable=e=>parts.push(e.data);
  cr.onstop=()=>{$('rec').className='';$('camMsg').textContent='';clearTimeout(cr.limit);const type=(cr.mimeType||'video/webm').split(';')[0];load(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};cr.start();cr.limit=setTimeout(()=>cr.state==='recording'&&cr.stop(),60000);$('rec').className='on';$('camMsg').textContent='Record ஆகுது…'};
 $('flip').onclick=()=>{if(cr&&cr.state==='recording')return;facing=facing==='user'?'environment':'user';openCam()};
 $('back').onclick=()=>{if(!rec){fresh();setMode(false);v.removeAttribute('src');v.load();openCam()}};
@@ -190,7 +192,7 @@ const untouched=()=>plain()&&speed===1&&!music.getAttribute('src')&&!voice.getAt
 function record(onPct){return new Promise(async(ok,no)=>{try{
  audio();v.pause();music.currentTime=0;await seek(a);const st=c.captureStream(30);
  dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
- const parts=[],mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2';rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(MediaRecorder.isTypeSupported(mp4)&&{mimeType:mp4})});
+ const parts=[],mp4=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));rec=new MediaRecorder(st,{videoBitsPerSecond:3e6,...(mp4&&{mimeType:mp4})});
  const tick=setInterval(()=>onPct((v.currentTime-a)/(b-a)*100),300);
  rec.ondataavailable=e=>parts.push(e.data);
  rec.onstop=()=>{clearInterval(tick);const type=(rec.mimeType||'video/webm').split(';')[0];rec=null;ok(new File(parts,'yau-video.'+(type==='video/mp4'?'mp4':'webm'),{type}))};

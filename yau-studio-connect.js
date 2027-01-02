@@ -6,7 +6,7 @@
   function open(start) {
     if (frame) return;
     frame = document.createElement('iframe');
-    frame.src = './yau-reels-studio.html?v=5' + (start ? '#' + start : '');
+    frame.src = './yau-reels-studio.html?v=6' + (start ? '#' + start : '');
     frame.allow = 'camera; microphone';
     frame.title = 'YAU Studio';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#000';

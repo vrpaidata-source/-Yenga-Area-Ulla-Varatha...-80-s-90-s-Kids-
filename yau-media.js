@@ -553,6 +553,8 @@
             if (t > lastMedia && rel >= nextKeep - 0.004) {
               pumpAudio(rel + 1);
               var frame = null;
+              // check for black frames on the direct path too
+              if (sameSize && frameCount % 15 === 0) { g.drawImage(video, 0, 0, size.w, size.h); sampleLuma(); }
               if (sameSize) {
                 try { frame = new VideoFrame(video, { timestamp: Math.round(rel * 1e6) }); } catch (e) { frame = null; }
               }
